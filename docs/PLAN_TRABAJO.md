@@ -12,8 +12,10 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - Antes de cerrar una sesión: llenar **Próximo paso**.
 
 ## Próximo paso
-- Renzo: crear cuenta en Hugging Face, aceptar la licencia de Llama 3.2 3B y crear un token de lectura.
-- Entrenar con `notebooks/entrenar_colab.ipynb` (Colab, GPU T4). Requiere el repo en GitHub (o subir un .zip).
+- Esperar que Meta apruebe el acceso a Llama 3.2 (solicitado el 2026-12-02, estado PENDING en
+  https://huggingface.co/settings/gated-repos). Token de lectura `autoland-colab` creado; Renzo debe renovarlo
+  ("Invalidate and refresh") y guardarlo en los Secretos de Colab como `HF_TOKEN`.
+- Entrenar con `notebooks/entrenar_colab.ipynb` (Colab, GPU T4), que clona el repo público de GitHub.
 - Instalar Ollama en la PC, registrar el GGUF y poner `LLM_BACKEND=ollama`; luego `python scripts/verificar_produccion.py`
   debe decir LISTO.
 
@@ -22,7 +24,6 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 
 ## Pendientes conocidos (backlog)
 - [ ] Entrenar el modelo (Llama 3.2 3B + QLoRA) en Colab — `notebooks/entrenar_colab.ipynb`.
-- [ ] Subir el repo a GitHub (pendiente de decidir si se excluyen el .docx con nombres y el PDF del curso).
 - [ ] Evaluar con 50–100 mensajes reales escritos a mano (los datos simulados dan métricas optimistas).
 - [ ] Corregir el README: dice 52 pruebas (son 62) y el ejemplo de instalación usa una ruta de otra PC.
 - [ ] Limpiar los ~100 avisos de `ruff check` (no bloquean).
@@ -30,6 +31,7 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Repo subido a GitHub (`main`), sin `docs/*.docx`, `docs/*.pdf` ni `SESIONES/` (también quitados del historial; siguen en local).
 - [x] 2026-12-02 · Dependencias instaladas en `.venv` (torch 2.15 CPU, transformers 5.25, peft 0.22, chroma, sentence-transformers).
 - [x] 2026-12-02 · Cabezas calibradas entrenadas (`models/heads/`) e índice Chroma construido (55 fragmentos).
 - [x] 2026-12-02 · Modo producción: `src/autoland/produccion.py`, `scripts/verificar_produccion.py`, `/health` con componentes, `AUTOLAND_ENTORNO`.
@@ -41,6 +43,7 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [x] Antes de 2026-12-01 · AG-01, AG-02, supervisor híbrido, Deep Agent, LCEL, RAG, MCP, gobierno, API; 57 pruebas en verde.
 
 ## Decisiones
+- 2026-12-02 · El material del curso (`docs/*.docx`, `docs/*.pdf`, `SESIONES/`) no se versiona: tiene datos del grupo y material del docente.
 - 2026-12-02 · Entrenar en Google Colab (la PC no tiene GPU NVIDIA) y servir el modelo en CPU como GGUF con Ollama
   (transformers en CPU float32 es demasiado lento para un Ryzen 3).
 - 2026-12-02 · "Listo para producción" = `AUTOLAND_ENTORNO=produccion` bloquea el arranque si un componente usa respaldo;
