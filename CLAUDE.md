@@ -57,9 +57,10 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
 
 ## Estado del entorno local
 - PC sin GPU NVIDIA (Ryzen 3, 30 GB RAM). Instalados torch (CPU), transformers, peft, chroma y sentence-transformers.
-- Listos: cabezas calibradas (`models/heads/`) e índice Chroma (`data/runtime/chroma`). Falta el LLM: se entrena en
-  Colab (`notebooks/entrenar_colab.ipynb`) y en esta PC se sirve como GGUF con Ollama (`LLM_BACKEND=ollama`).
-  Mientras tanto el `.env` usa `LLM_BACKEND=mock`.
+- Listos: cabezas calibradas (`models/heads/`), índice Chroma (`data/runtime/chroma`) y el LLM ajustado, entrenado en
+  Colab (`notebooks/entrenar_colab.ipynb`) y servido como GGUF con Ollama (`models/autoland-llama32-3b-q8.gguf` →
+  modelo `autoland-llama32`, `LLM_BACKEND=ollama`). `verificar_produccion.py` dice LISTO. En CPU un mensaje tarda
+  ~15–80 s (la primera llamada carga el modelo); Ollama debe estar corriendo (se inicia con Windows).
 - Las pruebas son herméticas (`conftest.py` fija mock, palabras clave, reglas y desarrollo) aunque existan modelos.
 
 ## Mapa del código (capa del diagrama → archivo)

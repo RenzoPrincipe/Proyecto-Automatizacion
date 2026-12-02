@@ -12,9 +12,8 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - Antes de cerrar una sesión: llenar **Próximo paso**.
 
 ## Próximo paso
-- Descargar de `MyDrive/autoland/` el `autoland-llama32-3b-q8.gguf`, instalar Ollama en la PC, registrar el modelo
-  (`ollama create autoland-llama32 -f scripts\Modelfile`), poner `LLM_BACKEND=ollama` y verificar con
-  `python scripts/verificar_produccion.py` (debe decir LISTO).
+- Evaluar con mensajes reales escritos a mano y medir la latencia del chat en CPU (backlog).
+- Mejorar la elección de alternativa del LLM o dejarla solo a las reglas.
 
 ## En curso
 - (nada en curso)
@@ -28,6 +27,10 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · **LISTO para producción** en la PC: Ollama 0.40.19 instalado, GGUF en `models/`, modelo
+  `autoland-llama32` registrado, `.env` con `LLM_BACKEND=ollama`. `verificar_produccion.py` → LISTO (LLM, decisión,
+  RAG, checkpointer, CRM). Reserva de punta a punta por el chat con el modelo real: 78 s el primer mensaje (carga del
+  modelo), 13 s la confirmación. 67 pruebas en verde.
 - [x] 2026-12-02 · GGUF q8_0 exportado: `MyDrive/autoland/autoland-llama32-3b-q8.gguf` (3.2 GB). La fusión se hizo en un
   entorno CPU de Colab (sin cuota de GPU); la celda 10 se corrigió (torchao y torch de llama.cpp, commit f7a596f).
 - [x] 2026-12-02 · Evaluación por tarea (440 ejemplos, `MyDrive/autoland/eval.log`): intención 100 %, extracción
@@ -62,4 +65,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 62 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 67 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
