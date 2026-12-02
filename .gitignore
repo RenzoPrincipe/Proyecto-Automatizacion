@@ -18,3 +18,8 @@ wandb/
 *.sqlite-wal
 *.gguf
 Thumbs.db
+
+# Material del curso con datos personales o de terceros (se queda solo en local)
+docs/*.docx
+docs/*.pdf
+SESIONES/
