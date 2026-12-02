@@ -23,3 +23,7 @@ Thumbs.db
 docs/*.docx
 docs/*.pdf
 SESIONES/
+
+# Reportes generados por los scripts de robustez y simulación
+reportes/simulacion/
+reportes/robustez/

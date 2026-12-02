@@ -37,7 +37,8 @@ DESPEDIDA = "¡Con gusto! Si necesitas reservar un vehículo o solicitar un cré
 # Mensajes de pura cortesía: no piden ningún dato, así que no se consulta al LLM ni a las herramientas.
 _CORTESIA = {"hola", "holi", "holis", "alo", "hey", "hi", "hello", "buenas", "buenos", "buen", "dia", "dias", "tardes",
              "noches", "que", "tal", "como", "estas", "esta", "estan", "estamos", "va", "todo", "bien", "saludos", "gracias", "muchas", "mil", "ok", "okay", "vale",
-             "listo", "perfecto", "genial", "chau", "chao", "adios", "hasta", "luego", "pronto", "bye"}
+             "listo", "perfecto", "genial", "chau", "chao", "adios", "hasta", "luego", "pronto", "bye", "porfa", "por",
+             "favor", "oe", "una", "consulta", "disculpa", "disculpe", "amigo", "amiga"}
 _DESPEDIDA = {"gracias", "chau", "chao", "adios", "luego", "pronto", "bye"}
 # Argumentos que el LLM no puede inventar: deben venir del mensaje del cliente.
 _ARGS_DEL_CLIENTE = ("modelo", "sede", "segmento", "marca")

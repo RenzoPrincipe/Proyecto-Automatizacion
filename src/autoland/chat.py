@@ -269,8 +269,12 @@ def _turno(tid: str, texto: str) -> Iterator[dict]:
     elif u == "ayuda":
         yield _asistente(robustez.AYUDA_CLIENTE + (f"\n\nTienes un trámite en curso: {pend.get('descripcion')}." if pend else ""))
     elif u == "reiniciar":
-        yield from _reiniciar(tid, "Listo, empezamos de nuevo. ¿En qué te ayudo? Puedo reservar un vehículo, "
-                                   "tramitar un crédito vehicular o responder tus consultas.")
+        if pend is None and not grafo().get_state(_cfg(tid)).values:  # ya está vacía: no hay nada que borrar
+            yield _asistente("Ya estamos empezando de cero. Cuéntame qué necesitas: reservar un vehículo, "
+                             "tramitar un crédito vehicular o hacer una consulta.")
+        else:
+            yield from _reiniciar(tid, "Listo, empezamos de nuevo. ¿En qué te ayudo? Puedo reservar un vehículo, "
+                                       "tramitar un crédito vehicular o responder tus consultas.")
     elif u == "cancelar" and (pend or {}).get("tipo") not in robustez.ESPERAS_CON_DESVIO:
         if pend is None:
             yield _asistente("No tienes ningún trámite en curso. ¿En qué te ayudo?")

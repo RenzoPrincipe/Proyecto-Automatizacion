@@ -1,0 +1,149 @@
+[
+ {
+  "nombre": "sim-7-060-consulta",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "¿tienen camionetas?"
+   },
+   {
+    "texto": "empecemos de nuevo"
+   },
+   {
+    "texto": "empecemos de nuevo"
+   },
+   {
+    "texto": "Creta"
+   },
+   {
+    "texto": "Creta"
+   }
+  ]
+ },
+ {
+  "nombre": "sim-7-063-consulta",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "  porfa  atienden  los  domingos?  "
+   },
+   {
+    "texto": "quiero hablar con un asesor"
+   },
+   {
+    "texto": "oe empecemos de nuevo 🚗"
+   },
+   {
+    "texto": "oe empecemos de nuevo 🚗"
+   }
+  ]
+ },
+ {
+  "nombre": "sim-7-153-saludo",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "hola, una consulta"
+   },
+   {
+    "texto": "empecemos de nuevo 👍"
+   },
+   {
+    "texto": "buenas, empecemos de nuevo"
+   }
+  ]
+ },
+ {
+  "nombre": "sim-7-222-ajeno",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "123"
+   },
+   {
+    "texto": "porfa empezar de nuevo 🙏"
+   },
+   {
+    "texto": "porfa empezar de nuevo 🙏"
+   }
+  ]
+ },
+ {
+  "nombre": "sim-7-239-credito",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "  quiero  solicitar  un  credito  vehicular  para  un  RAV4  "
+   },
+   {
+    "texto": "empecemos de nuevo 🚗"
+   },
+   {
+    "texto": "empecemos de nuevo 🚗"
+   },
+   {
+    "texto": "porfa gracias"
+   }
+  ]
+ },
+ {
+  "nombre": "sim-7-301-ajeno",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "va a llover mañana? 🙂"
+   },
+   {
+    "texto": "no"
+   },
+   {
+    "texto": "empecemos de nuevo"
+   },
+   {
+    "texto": "empecemos de nuevo"
+   },
+   {
+    "texto": "empecemos de nuevo"
+   }
+  ]
+ },
+ {
+  "nombre": "sim-7-327-saludo",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "  buenas  tardes  "
+   },
+   {
+    "texto": "  buenas  tardes  "
+   },
+   {
+    "texto": "quiero hablar con unasesor"
+   },
+   {
+    "texto": "empecemos de nuevo"
+   },
+   {
+    "texto": "empezar de nuevo"
+   }
+  ]
+ },
+ {
+  "nombre": "sim-7-360-ajeno",
+  "cat": "regresion",
+  "turnos": [
+   {
+    "texto": "123"
+   },
+   {
+    "texto": "hola, SI"
+   },
+   {
+    "texto": "empezar de nuevo"
+   },
+   {
+    "texto": "empezar de nuevo"
+   }
+  ]
+ }
+]
