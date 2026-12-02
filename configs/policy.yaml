@@ -30,6 +30,17 @@ consultor:                         # agente de consultas con tool calling
 analista:                          # analista virtual (Deep Agent), uso interno
   max_pasos: 60                    # recursion_limit del agente: corte de seguridad del plan
 
+salud:                             # alertas de salud conversacional (reporting.salud_conversacional)
+  ventana_h: 24                    # periodo evaluado
+  min_conversaciones: 5            # con menos conversaciones las tasas no son representativas (solo errores alertan)
+  max_tasa:                        # por conversación; superar el umbral genera una alerta para el jefe
+    error: 0.0                     # cualquier error interno alerta
+    respuesta_vacia: 0.02
+    bucle: 0.05
+    derivacion: 0.20
+    respaldo_llm: 0.30             # textos del LLM descartados por el guardián (cifras/argumentos inventados)
+    aclaracion: 0.25               # intención dudosa (bajo el umbral de confianza del orquestador)
+
 reintentos_mensajes:               # acuse, propuesta y envíos al cliente
   intentos: 3
   espera_min: 5

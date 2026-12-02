@@ -74,6 +74,14 @@ async def chat_stream(body: ChatIn) -> StreamingResponse:
     return StreamingResponse(eventos(), media_type="text/event-stream")
 
 
+@app.get("/salud")
+def salud(horas: float | None = None) -> dict:
+    """Salud conversacional (errores, bucles, derivaciones, textos descartados…) y alertas según policy.yaml."""
+    from autoland.reporting import salud_conversacional
+
+    return salud_conversacional(horas)
+
+
 @app.get("/health")
 def health():
     """Estado de cada componente. En producción responde 503 si alguno no está listo."""
