@@ -19,9 +19,7 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
   `python scripts/verificar_produccion.py` (debe decir LISTO).
 
 ## En curso
-- [~] 2026-12-02 · Entrenamiento completo QLoRA en Colab (T4, fp16, ~9 s/paso, 404 pasos ≈ 1 h). Checkpoints cada 25
-  pasos en `MyDrive/autoland/autoland-qlora/`, log en `MyDrive/autoland/train.log`. Prueba de 30 pasos: eval_loss 0.168,
-  exactitud por token 95.9 %.
+- [~] 2026-12-02 · Evaluación por tarea (celda 9, `MyDrive/autoland/eval.log`) y fusión + GGUF q8_0 (celda 10) en Colab.
 
 ## Pendientes conocidos (backlog)
 - [ ] Evaluar con 50–100 mensajes reales escritos a mano (los datos simulados dan métricas optimistas).
@@ -31,6 +29,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Entrenamiento completo QLoRA en Colab (T4, fp16, 404 pasos, 2 épocas, 67 min). train_loss 0.033,
+  eval_loss 0.0083, exactitud por token 99.6 % (simulados). Adaptador en `MyDrive/autoland/autoland-qlora/` y
+  `autoland-qlora.zip` (89 MB); log en `MyDrive/autoland/train.log`.
 - [x] 2026-12-02 · Acceso a Llama 3.2 aprobado (ACCEPTED); token `autoland-colab` en Secretos de Colab.
 - [x] 2026-12-02 · `train_qlora.py` compatible con la T4: camino fp32 de TRL (commit d7ddf6b), fp16 nativo en vez de bf16
   emulado + checkpoints/reanudación (f6866c8), LoRA en fp32 para el GradScaler (d9a2fa4). De ~48 s a ~9 s por paso.
