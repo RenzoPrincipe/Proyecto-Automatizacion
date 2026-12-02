@@ -12,18 +12,18 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - Antes de cerrar una sesión: llenar **Próximo paso**.
 
 ## Próximo paso
-- Esperar que Meta apruebe el acceso a Llama 3.2 (solicitado el 2026-12-02, estado PENDING en
-  https://huggingface.co/settings/gated-repos). Token de lectura `autoland-colab` creado; Renzo debe renovarlo
-  ("Invalidate and refresh") y guardarlo en los Secretos de Colab como `HF_TOKEN`.
-- Entrenar con `notebooks/entrenar_colab.ipynb` (Colab, GPU T4), que clona el repo público de GitHub.
-- Instalar Ollama en la PC, registrar el GGUF y poner `LLM_BACKEND=ollama`; luego `python scripts/verificar_produccion.py`
-  debe decir LISTO.
+- Cuando termine el entrenamiento en Colab: ejecutar las celdas 8 (zip), 9 (evaluación por tarea) y 10 (fusión + GGUF).
+  Si Colab se desconectó: celdas 2–5 y la 7 (retoma desde el último checkpoint en Drive).
+- Descargar de `MyDrive/autoland/` el `autoland-llama32-3b-q8.gguf`, instalar Ollama en la PC, registrar el modelo
+  (`ollama create autoland-llama32 -f scripts\Modelfile`), poner `LLM_BACKEND=ollama` y verificar con
+  `python scripts/verificar_produccion.py` (debe decir LISTO).
 
 ## En curso
-- (vacío)
+- [~] 2026-12-02 · Entrenamiento completo QLoRA en Colab (T4, fp16, ~9 s/paso, 404 pasos ≈ 1 h). Checkpoints cada 25
+  pasos en `MyDrive/autoland/autoland-qlora/`, log en `MyDrive/autoland/train.log`. Prueba de 30 pasos: eval_loss 0.168,
+  exactitud por token 95.9 %.
 
 ## Pendientes conocidos (backlog)
-- [ ] Entrenar el modelo (Llama 3.2 3B + QLoRA) en Colab — `notebooks/entrenar_colab.ipynb`.
 - [ ] Evaluar con 50–100 mensajes reales escritos a mano (los datos simulados dan métricas optimistas).
 - [ ] Corregir el README: dice 52 pruebas (son 62) y el ejemplo de instalación usa una ruta de otra PC.
 - [ ] Limpiar los ~100 avisos de `ruff check` (no bloquean).
@@ -31,6 +31,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Acceso a Llama 3.2 aprobado (ACCEPTED); token `autoland-colab` en Secretos de Colab.
+- [x] 2026-12-02 · `train_qlora.py` compatible con la T4: camino fp32 de TRL (commit d7ddf6b), fp16 nativo en vez de bf16
+  emulado + checkpoints/reanudación (f6866c8), LoRA en fp32 para el GradScaler (d9a2fa4). De ~48 s a ~9 s por paso.
 - [x] 2026-12-02 · Repo subido a GitHub (`main`), sin `docs/*.docx`, `docs/*.pdf` ni `SESIONES/` (también quitados del historial; siguen en local).
 - [x] 2026-12-02 · Dependencias instaladas en `.venv` (torch 2.15 CPU, transformers 5.25, peft 0.22, chroma, sentence-transformers).
 - [x] 2026-12-02 · Cabezas calibradas entrenadas (`models/heads/`) e índice Chroma construido (55 fragmentos).
@@ -44,6 +47,7 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 
 ## Decisiones
 - 2026-12-02 · El material del curso (`docs/*.docx`, `docs/*.pdf`, `SESIONES/`) no se versiona: tiene datos del grupo y material del docente.
+- 2026-12-02 · En GPU con capacidad < 8.0 (T4) se entrena en fp16; `torch.cuda.is_bf16_supported()` no sirve para decidirlo (cuenta el bf16 emulado).
 - 2026-12-02 · Entrenar en Google Colab (la PC no tiene GPU NVIDIA) y servir el modelo en CPU como GGUF con Ollama
   (transformers en CPU float32 es demasiado lento para un Ryzen 3).
 - 2026-12-02 · "Listo para producción" = `AUTOLAND_ENTORNO=produccion` bloquea el arranque si un componente usa respaldo;
