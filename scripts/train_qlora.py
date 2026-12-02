@@ -35,6 +35,22 @@ def usar_bf16(capacidad: tuple[int, int]) -> bool:
     return capacidad >= (8, 0)
 
 
+def entrenables_a_fp32(model) -> int:
+    """Pasa a fp32 los parámetros entrenables (LoRA) que hayan quedado en bf16/fp16. Devuelve cuántos cambió.
+
+    Con fp16 el GradScaler exige gradientes fp32 (`_amp_foreach_non_finite_check_and_unscale_cuda not implemented for
+    'BFloat16'`): las versiones nuevas de TRL/PEFT crean los adaptadores en el dtype del modelo (bf16 en Llama 3.2).
+    Los pesos maestros de LoRA en fp32 son la práctica estándar de QLoRA; el cómputo sigue en fp16 por autocast."""
+    import torch
+
+    n = 0
+    for param in model.parameters():
+        if param.requires_grad and param.dtype != torch.float32:
+            param.data = param.data.float()
+            n += 1
+    return n
+
+
 def ultimo_checkpoint(directorio: Path) -> str | None:
     """Ruta del checkpoint-N más reciente en `directorio` (para retomar tras una desconexión de Colab), o None."""
     cks = [p for p in Path(directorio).glob("checkpoint-*") if p.is_dir() and p.name.split("-")[-1].isdigit()]
@@ -126,6 +142,8 @@ def main() -> None:
     salida = a.output_dir if a.output_dir.is_absolute() else ROOT / a.output_dir
     trainer = construir_trainer(model, tok, cfg, a.epochs, a.max_steps, bf16=bf16, fp16=not bf16,
                                 optim="paged_adamw_8bit", output_dir=salida, save_steps=a.save_steps)
+    if not bf16 and (n := entrenables_a_fp32(trainer.model)):
+        print(f"{n} tensores entrenables pasados a fp32 (requisito de fp16 con GradScaler).")
     trainer.model.print_trainable_parameters()
     previo = ultimo_checkpoint(salida)
     if previo:

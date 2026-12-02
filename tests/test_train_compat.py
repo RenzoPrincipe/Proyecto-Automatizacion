@@ -50,3 +50,14 @@ def test_retoma_desde_el_ultimo_checkpoint(tmp_path):
         (tmp_path / f"checkpoint-{n}").mkdir()
     (tmp_path / "checkpoint-tmp").mkdir()
     assert tq.ultimo_checkpoint(tmp_path).endswith("checkpoint-100")
+
+
+def test_entrenables_quedan_en_fp32():
+    import torch
+
+    capa = torch.nn.Linear(4, 4).to(torch.bfloat16)
+    capa.bias.requires_grad_(False)                      # congelado: no se toca
+    tq = _script()
+    assert tq.entrenables_a_fp32(capa) == 1
+    assert capa.weight.dtype == torch.float32 and capa.bias.dtype == torch.bfloat16
+    assert tq.entrenables_a_fp32(capa) == 0              # idempotente
