@@ -12,16 +12,15 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - Antes de cerrar una sesión: llenar **Próximo paso**.
 
 ## Próximo paso
-- Cuando termine el entrenamiento en Colab: ejecutar las celdas 8 (zip), 9 (evaluación por tarea) y 10 (fusión + GGUF).
-  Si Colab se desconectó: celdas 2–5 y la 7 (retoma desde el último checkpoint en Drive).
 - Descargar de `MyDrive/autoland/` el `autoland-llama32-3b-q8.gguf`, instalar Ollama en la PC, registrar el modelo
   (`ollama create autoland-llama32 -f scripts\Modelfile`), poner `LLM_BACKEND=ollama` y verificar con
   `python scripts/verificar_produccion.py` (debe decir LISTO).
 
 ## En curso
-- [~] 2026-12-02 · Evaluación por tarea (celda 9, `MyDrive/autoland/eval.log`) y fusión + GGUF q8_0 (celda 10) en Colab.
+- (nada en curso)
 
 ## Pendientes conocidos (backlog)
+- [ ] Mejorar la elección de alternativa del LLM (69 % en simulados): más ejemplos o dejarla solo a las reglas.
 - [ ] Evaluar con 50–100 mensajes reales escritos a mano (los datos simulados dan métricas optimistas).
 - [ ] Corregir el README: dice 52 pruebas (son 62) y el ejemplo de instalación usa una ruta de otra PC.
 - [ ] Limpiar los ~100 avisos de `ruff check` (no bloquean).
@@ -29,6 +28,11 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · GGUF q8_0 exportado: `MyDrive/autoland/autoland-llama32-3b-q8.gguf` (3.2 GB). La fusión se hizo en un
+  entorno CPU de Colab (sin cuota de GPU); la celda 10 se corrigió (torchao y torch de llama.cpp, commit f7a596f).
+- [x] 2026-12-02 · Evaluación por tarea (440 ejemplos, `MyDrive/autoland/eval.log`): intención 100 %, extracción
+  consulta 98.8 % exacta, solicitud y documento 100 %, entidad 100 %, mensajes 100 % (hechos y texto limpio),
+  **alternativa 69.4 %** (la elección final la valida el puntaje determinista del agente).
 - [x] 2026-12-02 · Entrenamiento completo QLoRA en Colab (T4, fp16, 404 pasos, 2 épocas, 67 min). train_loss 0.033,
   eval_loss 0.0083, exactitud por token 99.6 % (simulados). Adaptador en `MyDrive/autoland/autoland-qlora/` y
   `autoland-qlora.zip` (89 MB); log en `MyDrive/autoland/train.log`.
