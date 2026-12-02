@@ -12,8 +12,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - Antes de cerrar una sesión: llenar **Próximo paso**.
 
 ## Próximo paso
-- Evaluar con mensajes reales escritos a mano y medir la latencia del chat en CPU (backlog).
-- Mejorar la elección de alternativa del LLM o dejarla solo a las reglas.
+- **Cambio de enfoque** (plataforma multi-concesionaria + SDD + Deep Agents + despliegue + costos + demo sin
+  simulaciones): seguir `docs/plan_cambio_enfoque.md`, empezando por la preparación (sacar `puntos y apuntes.txt` del
+  historial) y la Iteración 1 (documentos SDD con revisión del equipo).
 
 ## En curso
 - (nada en curso)
@@ -75,6 +76,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [x] Antes de 2026-12-01 · AG-01, AG-02, supervisor híbrido, Deep Agent, LCEL, RAG, MCP, gobierno, API; 57 pruebas en verde.
 
 ## Decisiones
+- 2026-12-02 · Cambio de enfoque: Autoland pasa a ser una plataforma para varias concesionarias (3 en la demo), con marco
+  SDD; mensajería real por correo (SMTP); entidades financieras como servicio local con portal de evaluador; el archivo
+  de notas del profesor se borra del historial del repositorio. Detalle en `docs/plan_cambio_enfoque.md`.
 - 2026-12-02 · «Robusto» = nunca atrapado, nunca inventa, siempre hay salida (asesor) y los fallos se detectan con
   pruebas/simulación antes que el usuario. La intención «consulta» solo vive en la cabeza calibrada y las reglas; el LLM
   sigue con reserva/credito/otro (no se reentrena).
