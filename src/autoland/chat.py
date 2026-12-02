@@ -280,6 +280,9 @@ def _turno(tid: str, texto: str) -> Iterator[dict]:
                     "texto": enmascarar(texto)[:300]})  # para la revisión humana (/rechazos), sin datos personales
         yield _asistente((robustez.RECHAZO_TERCEROS if ver.categorias == ("terceros",) else robustez.RECHAZO)
                          + (f"\n\nTu trámite sigue en pausa: {pend.get('descripcion')}." if pend else ""))
+    elif ver.dudoso and pend is None:  # propósito desconocido y el juez no respondió: ni rechazo ni respuesta libre
+        gov.trazar(tid, "chat", "moderacion", ASISTENTE, "proposito_dudoso", {"proposito": ver.proposito[:120]})
+        yield _asistente(robustez.NEUTRAL)
     elif u == "asesor":
         yield from _derivar(tid, "lo pidió el cliente")
     elif u == "ayuda":

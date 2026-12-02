@@ -74,4 +74,4 @@ def soporta_salida_estructurada() -> bool:
 
 
 # API de los agentes (cadenas LCEL). Se importa al final: cadenas.py usa get_llm() de este módulo.
-from autoland.llm.cadenas import ask, ask_json, ask_lote, ask_stream, estructurado  # noqa: E402,F401
+from autoland.llm.cadenas import ask, ask_con_ejemplos, ask_json, ask_lote, ask_stream, estructurado  # noqa: E402,F401

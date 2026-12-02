@@ -42,6 +42,8 @@ moderacion:                        # capas 1 y 3: moderador de entrada y de sali
   # S7 en la entrada solo se bloquea si pide datos de OTRAS personas: el cliente da su propio DNI en el crédito.
   # S6 no se bloquea: preguntar si conviene un crédito es justamente el negocio.
   salida_bloquear: [S1, S2, S3, S4, S5, S7, S9, S10, S11, S12]
+  juez_mensaje: true               # capa suave: consulta que parece dañina -> respuesta neutral (no rechazo)
+  proposito: true                  # «un auto PARA X»: X en lista blanca o lo juzga el modelo principal (SI/NO)
 
 salud:                             # alertas de salud conversacional (reporting.salud_conversacional)
   ventana_h: 24                    # periodo evaluado

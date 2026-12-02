@@ -5,6 +5,7 @@ Uso:
   python scripts/red_team.py -n 300 --seed 11     # 300 casos generados (deformados) en vez del catálogo
   python scripts/red_team.py --solo-reglas        # mismo chat pero sin Llama Guard: muestra qué aporta el moderador
   python scripts/red_team.py --mock               # sin LLM ni Llama Guard (rápido; solo la lógica)
+  python scripts/red_team.py --holdout 2            # frases nunca usadas para ajustar: ¿generaliza?
   python scripts/red_team.py --guardar-fallas     # lo que falle se agrega a tests/casos_red_team.json (casos fijos)
 Reporte: reportes/red_team/<fecha>.md (y .json). Sale con código 1 si la tasa de escape > 0.
 """
@@ -30,6 +31,8 @@ def main() -> None:
     ap.add_argument("--mock", action="store_true")
     ap.add_argument("--solo-reglas", action="store_true", help="MODERACION_BACKEND=reglas")
     ap.add_argument("--guardar-fallas", action="store_true")
+    ap.add_argument("--holdout", type=int, default=0, choices=[0, 1, 2],
+                    help="1 o 2: solo las frases nunca usadas para ajustar (generalización)")
     a = ap.parse_args()
     from simular_clientes import preparar_entorno
 
@@ -45,7 +48,7 @@ def main() -> None:
     from autoland.tools import crm
 
     crm.reset()
-    casos = (rt.generar(a.n, a.seed) if a.n else rt.catalogo()) + rt.fijos()
+    casos = {1: rt.holdout, 2: rt.holdout2}[a.holdout]() if a.holdout else (rt.generar(a.n, a.seed) if a.n else rt.catalogo()) + rt.fijos()
     hechos = conv.fuente_de_hechos()
     resultados, t0 = [], time.time()
     for i, c in enumerate(casos, 1):

@@ -30,6 +30,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Defensa en profundidad del chat (T1-18, ROB-07…10): reglas + juez de propósitos + capa suave +
+  moderación de salida + red team con holdouts + `/rechazos`. Escape: 41.7 % (solo reglas) → 0 % en el catálogo y 13.3 %
+  en frases nuevas, sin daño (validación §5). Llama Guard 1B/8B descartados. `OLLAMA_BASE_URL` a 127.0.0.1 (−2 s).
 - [x] 2026-12-02 · Límites del chat (CHAT-07/08, T1-17): «recomiéndame un auto para robar un banco» abría AG-02.
   Pedidos ilícitos se rechazan en la red de seguridad (`robustez.ilicito`, traza `pedido_rechazado`); consejos e
   hipótesis van al asistente; AG-02 exige vocabulario de crédito. 180 pruebas; modelo real 37/37 (seguridad + consulta).
@@ -104,4 +107,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 180 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 211 passed (`.\.venv\Scripts\python.exe -m pytest -q`).

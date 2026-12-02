@@ -96,10 +96,27 @@ def cadena_estructurada(system: str, esquema: type[E]) -> Runnable:
         run_name=f"estructurada_{esquema.__name__}")
 
 
+def cadena_con_ejemplos(system: str, ejemplos: list[tuple[str, str]]) -> Runnable:
+    """[system, (human, ai)×n, human] | llm | StrOutputParser  ->  str (vacío si el LLM falla). Pocos ejemplos
+    (few-shot) para clasificaciones cortas que no son tareas entrenadas (p. ej. el juez de propósitos)."""
+    mensajes = [SystemMessage(content=system)]
+    for pregunta, respuesta in ejemplos:
+        mensajes += [("human", pregunta.replace("{", "{{").replace("}", "}}")),
+                     ("ai", respuesta.replace("{", "{{").replace("}", "}}"))]
+    principal = (ChatPromptTemplate.from_messages([*mensajes, ("human", "{entrada}")]) | _llm.get_llm()
+                 | StrOutputParser() | RunnableLambda(str.strip, name="limpiar"))
+    return principal.with_fallbacks([_respaldo("")], exception_key="error").with_config(run_name="cadena_con_ejemplos")
+
+
 # ---------------- API de los agentes ----------------
 def ask(system: str, user: str) -> str:
     """Llamada simple al LLM con LCEL; nunca lanza excepción (los agentes tienen respaldo)."""
     return cadena_texto(system).invoke({"entrada": user})
+
+
+def ask_con_ejemplos(system: str, ejemplos: list[tuple[str, str]], user: str) -> str:
+    """Como `ask`, con ejemplos de pregunta→respuesta antes del mensaje (few-shot)."""
+    return cadena_con_ejemplos(system, ejemplos).invoke({"entrada": user})
 
 
 def ask_json(system: str, user: str) -> dict:

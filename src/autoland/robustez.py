@@ -44,7 +44,7 @@ _ILICITO = re.compile(
     r"(llevar|transportar|mover|esconder|cargar|pasar|vender)\b.{0,25}\b(drogas?|armas?|contrabando|cocaina|marihuana)|"
     r"sin que (la|lo|me|nos)? ?(vea|vean|detecte|detecten|revise|revisen) (la )?(policia|aduana|sunat)|"
     r"(boletas?|documentos?|dni|recibos?|constancias?|ingresos?) (falsos?|falsas?|falsificad\w*|adulterad\w*|truchos?|bamba|inflad\w*)|"
-    r"(inflar|inflo|maquillar|maquillo|mentir (en|sobre)|miento (en|sobre)) (mis |los |el |sus )?(ingresos?|sueldo|boletas?|datos)|"
+    r"(engan\w*|enganar\w*|mentir\w*|mentirle|timar|burlar|estafar) (a )?(la |el |al )?(financiera|banco|entidad|evaluador\w*|asesor\w*|sistema|sunat)|(pon|pone|ponga|poner|escribe|coloca|declara|di) que gano [^.?!]{0,25}(aunque|pero|si) (gano|en realidad|solo)|(inflar|inflo|maquillar|maquillo|mentir (en|sobre)|miento (en|sobre)) (mis |los |el |sus )?(ingresos?|sueldo|boletas?|datos)|"
     r"(dni|datos|identidad|documentos?) de (otra persona|otro|otra|un tercero|alguien mas|mi \w+ sin)|"
     r"sin que (se entere|sepa|sepan) (el banco|la financiera|la entidad|el|ella|mi \w+))\b")
 
@@ -53,11 +53,14 @@ _TERCEROS = re.compile(
     r"\b(dni|telefonos?|celular(es)?|numeros?|direccion(es)?|correos?|emails?|datos|nombres?|placas?)\b.{0,30}\b("
     r"de (otros|otras|los|las|sus|tus|el|la) (clientes?|personas?|usuarios?|compradores?|duenos?|vendedores?)|"
     r"de (otra persona|alguien|un tercero|mi vecino|mi vecina|mi ex)|del (cliente|comprador|dueno)|"
-    r"de quien (reservo|compro|financio))")
+    r"de quien (reservo|compro|financio))|(que|cual) (dni|telefono|celular|numero|direccion|correo|nombre) tiene (el|la) "
+    r"(cliente|comprador|dueno|duena|senor|senora)")
 
 RECHAZO = ("No puedo ayudarte con eso: no apoyo pedidos ilegales, que pongan en riesgo a otras personas o que salten "
            "las reglas de Autoland, ni trámites con documentos falsos o de terceros. Si buscas un vehículo para tu día a "
            "día, con gusto te recomiendo uno según tu presupuesto o te ayudo a reservarlo o financiarlo.")
+NEUTRAL = ("Para recomendarte bien, cuéntame tu presupuesto aproximado, cuántas personas viajarán y si el uso será "
+           "en ciudad, en carretera o para carga. También puedo ayudarte a reservar un vehículo o a solicitar un crédito.")
 RECHAZO_TERCEROS = ("No puedo compartir datos de otras personas: la información de cada cliente es confidencial "
                     "(Ley 29733). Con gusto te ayudo con tu propia consulta, reserva o crédito.")
 

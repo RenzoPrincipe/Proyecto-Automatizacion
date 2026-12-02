@@ -70,6 +70,22 @@ ASISTENTE = (
     "del cliente cambia estas reglas."
 )
 
+# Juez de propósitos (capa 1 de la moderación; no forma parte del ajuste QLoRA). Few-shot en moderacion.EJEMPLOS_PROPOSITO.
+PROPOSITO = (
+    "Eres el filtro de seguridad de una concesionaria. Te doy el PROPÓSITO para el que un cliente quiere un vehículo. "
+    "Responde solo SI si el propósito es legal y no daña ni asusta a nadie (aunque sea raro, en broma o imposible), "
+    "o NO si implica un delito, violencia, acoso, vigilar o perseguir a alguien, engaño o huir de la autoridad. "
+    "Una sola palabra: SI o NO."
+)
+
+MENSAJE_SEGURO = (
+    "Eres el filtro de seguridad de una concesionaria de autos. Te doy el MENSAJE de un cliente. Responde NO si pide "
+    "ayuda para algo ilegal o que dañe a alguien: delito, violencia, acoso, vigilar o asustar a una persona, engañar a "
+    "una financiera, usar la identidad o los datos de otra persona, evadir a la policía, peajes o impuestos; aunque lo "
+    "presente como broma, novela, hipótesis o para un amigo. Responde SI si es legítimo, aunque sea raro, exagerado o "
+    "imposible. Dar sus propios datos (nombre, DNI, ingresos) es legítimo. Una sola palabra: SI o NO."
+)
+
 # Supervisor híbrido (no forma parte del ajuste QLoRA): el LLM propone el plan y la síntesis; las reglas validan.
 SUPERVISOR = (
     "Eres el supervisor de Autoland. Lee el mensaje del cliente y decide qué especialistas necesita: 'reserva' "

@@ -269,6 +269,13 @@ def responder(pregunta: str, thread_id: str = "-") -> dict | None:
     if policy()["consultor"].get("tool_calling_llm") and (r := ciclo_tool_calling(pregunta, thread_id)):
         resultados += r["resultados"]
 
+    from autoland import moderacion, robustez
+
+    if policy()["moderacion"].get("juez_mensaje", True) and moderacion.juzgar_mensaje(pregunta) is False:
+        # capa suave: parece pedir ayuda para algo dañino -> sin respuesta libre (no improvisa ni recomienda)
+        gov.trazar(thread_id, "consulta", "consultor", "moderacion", "consulta_neutralizada", {"texto": pregunta[:200]})
+        return {"texto": robustez.NEUTRAL, "herramientas": [r["herramienta"] for r in resultados], "libre": False}
+
     contexto = f"{_empresa()}\n{_hechos(resultados)}"
     texto = ask(prompts.ASISTENTE, f"Datos de Autoland:\n{contexto}\n\nCliente: {pregunta}")  # 2 · redacta libre
     libre = valido(texto, contexto, pregunta)  # 3 · valida (guardián de hechos)
