@@ -13,12 +13,13 @@ import json
 
 from fastapi import FastAPI
 from fastapi.concurrency import iterate_in_threadpool, run_in_threadpool
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from autoland.chat import responder, responder_stream
 from autoland.config import settings
+from autoland import produccion
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
@@ -32,15 +33,15 @@ class ChatIn(BaseModel):
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Carga el modelo, el grafo y el índice RAG al iniciar (la primera respuesta no espera la carga)."""
-    from autoland.graphs.supervisor import grafo
-    from autoland.knowledge import get_retriever
-    from autoland.llm import get_llm
+    """Carga el modelo, el grafo y el índice RAG al iniciar (la primera respuesta no espera la carga).
 
-    logging.getLogger("autoland").info("Backend LLM: %s · decisión: %s · RAG: %s",
+    Verifica cada componente: en producción (AUTOLAND_ENTORNO=produccion) no arranca si alguno usa un respaldo."""
+    from autoland.graphs.supervisor import grafo
+
+    logging.getLogger("autoland").info("Entorno: %s · LLM: %s · decisión: %s · RAG: %s", produccion.entorno(),
                                        settings.llm_backend, settings.decision_backend, settings.rag_backend)
-    await run_in_threadpool(get_llm)
-    await run_in_threadpool(get_retriever)
+    app.state.salud = await run_in_threadpool(produccion.verificar)
+    produccion.exigir(app.state.salud)
     grafo()
     yield
 
@@ -70,5 +71,8 @@ async def chat_stream(body: ChatIn) -> StreamingResponse:
 
 
 @app.get("/health")
-def health() -> dict:
-    return {"ok": True, "llm": settings.llm_backend}
+def health():
+    """Estado de cada componente. En producción responde 503 si alguno no está listo."""
+    salud = produccion.verificar(cargar=False)
+    ok = salud["listo"] or not produccion.es_produccion()
+    return JSONResponse({"ok": ok, "llm": settings.llm_backend, **salud}, status_code=200 if ok else 503)

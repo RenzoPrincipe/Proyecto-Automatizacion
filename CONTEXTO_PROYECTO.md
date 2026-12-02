@@ -1,6 +1,6 @@
 # CONTEXTO_PROYECTO — Autoland
 
-> Documento para que otra IA entienda el proyecto **sin abrir el código**. Estado al 2026-12-01.
+> Documento para que otra IA entienda el proyecto **sin abrir el código**. Estado al 2026-12-02.
 > Proyecto académico (curso «Automatización de procesos de negocios», sesiones 09–10 sobre LangChain/LangGraph).
 > No contiene claves ni el contenido de `.env`.
 
@@ -83,7 +83,7 @@ autoland/
 ├── reportes/langsmith/           Trazas de conversaciones demo (json + log en ms)
 ├── scripts/                      Semilla, descarga del modelo, datos, entrenamiento, evaluación, calibración, diagramas
 ├── src/autoland/                 Código de la aplicación (detalle en §5)
-└── tests/                        57 pruebas sin GPU (LLM_BACKEND=mock)
+└── tests/                        62 pruebas sin GPU (LLM_BACKEND=mock)
 ```
 
 ### `src/autoland/` archivo por archivo
@@ -128,6 +128,7 @@ autoland/
 | `governance/calibracion.py` | Brier, ECE, `sugerir_tau` |
 | `governance/evaluacion.py` | Evaluadores `exactitud` y `juez_llm` (firma de LangSmith) |
 | `reporting/__init__.py` | A9: `tablero()` (solo lectura) |
+| `produccion.py` | Verificación de producción: estado real/degradado/error de LLM, decisión, RAG, checkpointer y CRM; bloquea el arranque con `AUTOLAND_ENTORNO=produccion` |
 
 ### `scripts/`
 
@@ -148,6 +149,8 @@ autoland/
 | `exportar_grafo.py` | Dibuja el grafo LangGraph → `docs/grafo_langgraph_auto.html` |
 | `diagrama_capas.py` | Diagrama de las 4 capas → `docs/capas_ecosistema_langchain.svg` |
 | `traza_langsmith.py` | Ejecuta una conversación demo y guarda el log de runs en `reportes/langsmith/` |
+| `verificar_produccion.py` | Reporte de componentes; sale con código 1 si alguno usa un respaldo |
+| `../notebooks/entrenar_colab.ipynb` | Cuaderno de Google Colab (GPU T4 gratis): datos, QLoRA, evaluación, fusión y GGUF a Drive |
 
 ---
 
@@ -207,7 +210,7 @@ copy .env.example .env                       # completar HF_TOKEN solo si se va 
 Ejecución:
 
 ```powershell
-python -m pytest -q                                   # 57 pruebas, sin GPU (fuerzan LLM_BACKEND=mock y RAG por palabras clave)
+python -m pytest -q                                   # 62 pruebas, sin GPU (fuerzan mock, palabras clave y reglas)
 $env:PYTHONPATH="src"; uvicorn autoland.api.main:app --port 8000   # chat en http://localhost:8000
 python scripts/seed_data.py                           # 1. CRM simulado
 python scripts/download_model.py                      # 2. Llama 3.2 3B
@@ -246,6 +249,7 @@ Sin GPU ni modelo: `LLM_BACKEND=mock` (agentes con reglas y plantillas) y `RAG_B
 | `ANALISTA_MODEL`, `ANALISTA_ENDPOINT_URL`, `ANALISTA_ENDPOINT_MODEL`, `ANALISTA_API_KEY` | Modelo del Deep Agent |
 | `RETRY_WAIT_SECONDS` | Espera entre reintentos (0.2 s en local; 5 min en producción) |
 | `RUNTIME_DIR` | Carpeta de datos de ejecución (defecto `data/runtime`) |
+| `AUTOLAND_ENTORNO` | `desarrollo` (acepta respaldos) · `produccion` (no arranca si algún componente usa un respaldo) |
 | `ORQUESTADOR_FALLA`, `DISPONIBILIDAD_FALLA`, `ALTERNATIVA_FALLA`, `EXTRACCION_FALLA`, `DECISION_FALLA`, `ENTIDAD_API_FALLA`, `MENSAJERIA_FALLA` | `=1` simula la excepción BPMN correspondiente |
 
 ### Comandos del chat
@@ -406,7 +410,7 @@ configuración LoRA/entrenamiento de §3.
 - **Datos de entrenamiento** (`data/sim`): formato JSONL `{tarea, prompt:[system,user], completion:[assistant]}`;
   canales y tonos mezclados (formal, coloquial, con faltas) y casos límite de los BPMN. CSV `texto,etiqueta` para
   las cabezas (intención 900, confirmación 600, aprobación 400 filas).
-- **Pruebas** (`tests/`, 57): `test_reserva.py` (8), `test_credito.py` (7), `test_s09.py` (19, conceptos LCEL/
+- **Pruebas** (`tests/`, 62): `test_produccion.py` (5), `test_reserva.py` (8), `test_credito.py` (7), `test_s09.py` (19, conceptos LCEL/
   LangGraph/LangSmith/MCP), `test_supervisor_hibrido.py` (6), `test_analista.py` (5), `test_unidades.py` (6),
   `test_grafo.py` (3), `test_traza_langsmith.py` (2), `test_api.py` (1). `conftest.py` fuerza `LLM_BACKEND=mock`,
   `RAG_BACKEND=keyword`, `RETRY_WAIT_SECONDS=0`, runtime temporal y CRM reiniciado por prueba.
@@ -432,13 +436,16 @@ Guiones de demostración (en el chat):
 - Gobierno: trazas con PII enmascarada, decisiones, feedback (también a LangSmith si hay cuenta).
 - API + interfaz con streaming SSE; Docker; guía AWS; grafo exportado; diagrama de capas; trazas demo en `reportes/`.
 - Scripts de todo el ciclo del modelo (datos, cabezas, QLoRA, fusión, GGUF/Ollama, evaluación).
-- **Las 57 pruebas pasan** (`python -m pytest -q`, ~37 s, verificado el 2026-12-01).
+- **Las 62 pruebas pasan** (`python -m pytest -q`, ~37 s, verificado el 2026-12-02).
+
+- 2026-12-02: dependencias del modelo y RAG instaladas (torch CPU), cabezas calibradas entrenadas (exactitud 1.0,
+  ECE ≤ 0.033 sobre datos simulados), índice Chroma construido (55 fragmentos), modo producción
+  (`produccion.py`, `/health` con componentes) y cuaderno de Colab. 62 pruebas en verde.
 
 ### Falta
-- **Modelo no entrenado en esta máquina:** `models/` solo tiene `README.md` (sin Llama base, sin adaptador QLoRA,
-  sin cabezas). Por eso hoy la decisión usa reglas y el LLM es el mock. El entrenamiento se delega a una PC con GPU
-  siguiendo `docs/prompt_entrenamiento_gpu.md` (exporta a GGUF para usarlo en CPU con Ollama).
-- Índice Chroma sin construir (`ingest_knowledge.py`); el RAG funciona con `KeywordRetriever`.
+- **Entrenar el LLM (QLoRA)** con `notebooks/entrenar_colab.ipynb` (requiere cuenta de Hugging Face con la licencia de
+  Llama 3.2 aceptada y un token propio) e instalarlo en la PC con Ollama (GGUF). Hasta entonces el LLM es el mock y
+  `verificar_produccion.py` marca el componente `llm` como degradado.
 - Evaluación con mensajes reales de clientes (50–100 escritos a mano): los datos simulados dan métricas optimistas.
 - Despliegue en AWS (solo planificado en `infra/aws/README.md`): endpoint del modelo, Postgres/pgvector,
   EventBridge para los temporizadores reales, Textract, WhatsApp Business/SES.
@@ -446,15 +453,15 @@ Guiones de demostración (en el chat):
 - Entregables del curso en `docs/*.docx` (diagrama de las 4 capas con elementos LCEL, grafo, LangSmith y Deep Agents).
 
 ### Errores y limitaciones conocidos
-- **Dependencias incompletas en `.venv`:** no están instalados `torch`, `transformers`, `peft`, `accelerate`,
-  `langchain-huggingface`, `langchain-chroma` ni `sentence-transformers`. Con `LLM_BACKEND=hf` (valor por defecto del
-  código y de `.env.example`) el modelo no carga; el `.env` local usa `LLM_BACKEND=mock` y `RAG_BACKEND=keyword`.
-  Chroma cae automáticamente a palabras clave con una advertencia.
+- La PC del equipo no tiene GPU NVIDIA: `LLM_BACKEND=hf` corre en CPU en float32 (muy lento); por eso en CPU se usa
+  Ollama con el GGUF. bitsandbytes (4 bits) solo funciona con CUDA.
+- En desarrollo los respaldos (mock, palabras clave, reglas) siguen permitidos; solo `AUTOLAND_ENTORNO=produccion`
+  los bloquea.
 - `score_options` (probabilidad por log-verosimilitud) solo existe con `LLM_BACKEND=hf`; con Ollama/endpoint la
   decisión usa las cabezas o reglas.
 - Llama 3.2 3B no alcanza para planes largos del Deep Agent: con él o con el mock se entrega el informe determinista.
 - El checkpointer Postgres requiere instalar paquetes comentados en `requirements.txt`.
-- El README dice "52 pruebas" (hay 57) y su ejemplo de instalación usa una ruta de otra máquina.
+- El README dice "52 pruebas" (hay 62) y su ejemplo de instalación usa una ruta de otra máquina.
 - La carpeta no es un repositorio git.
 - `data/runtime/` conserva estado entre ejecuciones (CRM, checkpoints); usar `/reiniciar` o `/nuevo` para empezar limpio.
 
@@ -488,5 +495,7 @@ Guiones de demostración (en el chat):
     compuerta se guarda como etiqueta para recalibrar los τ (Brier/ECE).
 12. **Time-travel con reejecución no expuesto** en el chat (repetiría efectos externos); `/historial` solo inspecciona.
 13. **Privacidad (Ley 29733):** PII enmascarada antes de trazar o indexar; `.env`, `models/` y `data/runtime/` no se versionan.
-14. **Convenciones de código:** identificadores y mensajes en español neutro; toda funcionalidad nueva lleva prueba
+14. **Producción sin respaldos silenciosos:** con `AUTOLAND_ENTORNO=produccion` la API no arranca si un componente
+    usa un respaldo; los respaldos por llamada se mantienen para fallos puntuales. Las pruebas son herméticas.
+15. **Convenciones de código:** identificadores y mensajes en español neutro; toda funcionalidad nueva lleva prueba
     en `tests/` y debe pasar `python -m pytest -q`.

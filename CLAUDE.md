@@ -17,11 +17,12 @@ python -m pytest tests/test_reserva.py -q             # un archivo
 python -m pytest -q -k descuento_aprobado             # una prueba por nombre
 python -m ruff check src tests                        # lint (sin config propia; hoy reporta ~100 avisos previos, no bloquea)
 uvicorn autoland.api.main:app --port 8000             # chat en http://localhost:8000 (PowerShell: $env:PYTHONPATH="src", o pip install -e .)
+python scripts/verificar_produccion.py [--rapido]     # ¿cada componente usa su implementación real? (sale 1 si no)
 python scripts/seed_data.py                           # semilla del CRM (CSV)
 python scripts/download_model.py                      # Llama 3.2 3B Instruct desde Hugging Face
 python scripts/generate_data.py                       # datos simulados (train/eval + cabezas)
 python scripts/train_heads.py                         # cabezas calibradas (decisión)
-python scripts/train_qlora.py [--max-steps 50]        # QLoRA (requiere GPU NVIDIA)
+python scripts/train_qlora.py [--max-steps 50]        # QLoRA (requiere GPU NVIDIA; sin GPU: notebooks/entrenar_colab.ipynb)
 python scripts/eval_model.py [--reglas]               # evaluación por tarea
 python scripts/calibrate.py [--aplicar]               # bucle de calibración con el feedback HITL
 python scripts/eval_langsmith.py [--local] [--limit N] # evaluación continua (exactitud + LLM-as-judge)
@@ -47,12 +48,19 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
 (`tests/conftest.py`, fixture `chat` → `say(texto)`); los fallos se simulan con `monkeypatch.setenv("..._FALLA", "1")`.
 `config.policy()` y `supervisor.grafo()` están en `lru_cache`.
 
+## Desarrollo vs producción (`AUTOLAND_ENTORNO`)
+- `desarrollo` (defecto): se aceptan respaldos (LLM `mock`, RAG por palabras clave, decisión por reglas) con aviso.
+- `produccion` (fijado en `infra/Dockerfile`): `src/autoland/produccion.py` verifica LLM, decisión, RAG,
+  checkpointer y CRM al arrancar la API; si alguno no está listo, **no arranca** y `/health` responde 503.
+- Los respaldos por llamada (`with_fallbacks`, reglas, plantillas) siguen activos en ambos: cubren el fallo puntual
+  de una respuesta, no la ausencia del componente. Un componente nuevo debe agregarse a `produccion.verificar()`.
+
 ## Estado del entorno local
-- `models/` está vacío (sin Llama, adaptador ni cabezas) → la decisión cae a reglas; el `.env` local usa
-  `LLM_BACKEND=mock` y `RAG_BACKEND=keyword`.
-- El `.venv` no tiene `torch`, `transformers`, `peft`, `langchain-huggingface`, `langchain-chroma` ni
-  `sentence-transformers`: `LLM_BACKEND=hf` (defecto del código) no carga; Chroma cae solo a palabras clave.
-  El entrenamiento se hace en otra PC con GPU siguiendo `docs/prompt_entrenamiento_gpu.md`.
+- PC sin GPU NVIDIA (Ryzen 3, 30 GB RAM). Instalados torch (CPU), transformers, peft, chroma y sentence-transformers.
+- Listos: cabezas calibradas (`models/heads/`) e índice Chroma (`data/runtime/chroma`). Falta el LLM: se entrena en
+  Colab (`notebooks/entrenar_colab.ipynb`) y en esta PC se sirve como GGUF con Ollama (`LLM_BACKEND=ollama`).
+  Mientras tanto el `.env` usa `LLM_BACKEND=mock`.
+- Las pruebas son herméticas (`conftest.py` fija mock, palabras clave, reglas y desarrollo) aunque existan modelos.
 
 ## Mapa del código (capa del diagrama → archivo)
 | Capa | Archivo |
