@@ -146,6 +146,30 @@ def test_corte_de_seguridad_del_ciclo(monkeypatch):
     assert len(r["herramientas"]) == 3  # policy.yaml: consultor.max_iteraciones
 
 
+def test_saludo_sin_llm_ni_herramientas(chat, monkeypatch):
+    from autoland.agents import consultor
+
+    monkeypatch.setattr(consultor, "responder", lambda *a, **k: pytest.fail("un saludo no debe ir al tool calling"))
+    r = chat("hola")
+    assert r["mensajes"][-1]["agente"] == "Asistente" and "reservar un vehículo" in textos(r)
+    assert consultor.cortesia("¡Buenas tardes!") == consultor.SALUDO
+    assert consultor.cortesia("muchas gracias, chau") == consultor.DESPEDIDA
+    assert consultor.cortesia("hola, ¿cuánto cuesta el Tucson?") is None
+
+
+def test_guardian_descarta_argumentos_inventados(monkeypatch):
+    from autoland.agents import consultor
+
+    usar(monkeypatch, Guion(respuestas=[  # el caso real: «Corolla» en «Lima» sin que el cliente los mencione
+        AIMessage(content="", tool_calls=[{"name": "crm_disponibilidad", "args": {"modelo": "Corolla", "sede": "Lima"},
+                                           "id": "c1"}]),
+        AIMessage(content=""),
+    ]))
+    r = consultor.responder("¿tienen promociones este mes?")
+    assert r is None or "Corolla" not in r["texto"]  # sin datos respaldados pasa a la cadena RAG
+    assert consultor.argumentos_respaldados({"modelo": "RAV4", "sede": "Piura"}, "¿hay RAV4 en Piura?") == []
+
+
 def test_parser_de_tool_calls_de_llama():
     from autoland.llm.local_llama import parse_tool_calls
 

@@ -30,6 +30,34 @@ from autoland.tools.registry import HERRAMIENTAS_LECTURA
 
 log = logging.getLogger(__name__)
 CIERRE = "¿Te ayudo a reservar un vehículo o a solicitar un crédito vehicular?"
+SALUDO = ("¡Hola! Soy el asistente de Autoland. Puedo ayudarte a reservar un vehículo (dime el modelo y la sede) "
+          "o a solicitar un crédito vehicular. También respondo dudas sobre precios, stock, sedes y políticas.")
+DESPEDIDA = "¡Con gusto! Si necesitas reservar un vehículo o solicitar un crédito vehicular, aquí estaré."
+
+# Mensajes de pura cortesía: no piden ningún dato, así que no se consulta al LLM ni a las herramientas.
+_CORTESIA = {"hola", "holi", "holis", "alo", "hey", "hi", "hello", "buenas", "buenos", "buen", "dia", "dias", "tardes",
+             "noches", "que", "tal", "como", "estas", "esta", "saludos", "gracias", "muchas", "mil", "ok", "okay", "vale",
+             "listo", "perfecto", "genial", "chau", "chao", "adios", "hasta", "luego", "pronto", "bye"}
+_DESPEDIDA = {"gracias", "chau", "chao", "adios", "luego", "pronto", "bye"}
+# Argumentos que el LLM no puede inventar: deben venir del mensaje del cliente.
+_ARGS_DEL_CLIENTE = ("modelo", "sede", "segmento", "marca")
+
+
+def cortesia(texto: str) -> str | None:
+    """Respuesta determinista si el mensaje es solo un saludo, agradecimiento o despedida; si no, None."""
+    palabras = re.findall(r"[a-z]+", norm(texto or ""))
+    if not palabras or len(palabras) > 6 or not set(palabras) <= _CORTESIA:
+        return None
+    return DESPEDIDA if set(palabras) & _DESPEDIDA else SALUDO
+
+
+def argumentos_respaldados(args: dict, pregunta: str) -> list[str]:
+    """Guardián de argumentos: devuelve los argumentos que el cliente NO mencionó (vacío = la llamada es válida).
+
+    Un modelo pequeño tiende a rellenar `modelo`/`sede` con valores de ejemplo (p. ej. «Corolla» en «Lima») ante una
+    pregunta que no los trae; ejecutar esa llamada mostraría al cliente datos que no pidió."""
+    q = norm(pregunta)
+    return [k for k in _ARGS_DEL_CLIENTE if isinstance(args.get(k), str) and args[k].strip() and norm(args[k]) not in q]
 
 
 def herramientas() -> list:
@@ -110,9 +138,14 @@ def responder(pregunta: str, thread_id: str = "-") -> dict | None:
             break
         for tc in ai.tool_calls:  # 1 · decide  ->  2 · ejecutas
             h = por_nombre.get(tc["name"])
-            salida = _ejecutar(h, tc["args"]) if h else {"error": f"herramienta desconocida: {tc['name']}"}
-            resultados.append({"herramienta": tc["name"], "args": tc["args"], "salida": salida})
-            gov.trazar(thread_id, "consulta", "consultor", "tool_calling", tc["name"], {"args": tc["args"]})
+            if inventados := argumentos_respaldados(tc["args"], pregunta):  # el LLM propone, las reglas validan
+                gov.trazar(thread_id, "consulta", "consultor", "guardian_argumentos", tc["name"],
+                           {"args": tc["args"], "inventados": inventados})
+                salida = {"error": f"El cliente no mencionó {', '.join(inventados)}; no uses valores inventados."}
+            else:
+                salida = _ejecutar(h, tc["args"]) if h else {"error": f"herramienta desconocida: {tc['name']}"}
+                resultados.append({"herramienta": tc["name"], "args": tc["args"], "salida": salida})
+                gov.trazar(thread_id, "consulta", "consultor", "tool_calling", tc["name"], {"args": tc["args"]})
             msgs.append(ToolMessage(content=json.dumps(salida, ensure_ascii=False, default=str),
                                     tool_call_id=tc["id"], name=tc["name"]))
     if texto and not respaldado(texto, resultados, pregunta):
