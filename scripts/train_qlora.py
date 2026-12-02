@@ -28,6 +28,27 @@ def kwargs_validos(cls, **kw):
     return {k: v for k, v in kw.items() if k in params}
 
 
+def compat_gpu_antigua(capacidad: tuple[int, int]) -> bool:
+    """GPU con capacidad < 8.0 (T4 de Colab, V100): desactiva el `addmm(..., out_dtype=float32)` de TRL ≥ 1.x.
+
+    Los núcleos de pérdida por bloques de TRL multiplican en bf16/fp16 con salida fp32, operación que CUDA solo admite
+    desde la capacidad 8.0 (`RuntimeError: gemm input type ... compute capability 8.0 or higher`). TRL ya trae el camino
+    alternativo (convierte a fp32 antes de multiplicar); aquí se fuerza para esas GPU. Devuelve True si aplicó el ajuste.
+    """
+    if capacidad >= (8, 0):
+        return False
+    import importlib
+
+    for nombre in ("trl.kernels.chunked_logprob", "trl.kernels.chunked_divergence"):
+        try:
+            modulo = importlib.import_module(nombre)
+        except ImportError:
+            continue
+        if hasattr(modulo, "_MM_OUT_DTYPE"):
+            modulo._MM_OUT_DTYPE = False
+    return True
+
+
 def construir_trainer(model, tok, cfg: dict, epochs: float, max_steps: int, bf16: bool, fp16: bool, optim: str):
     from datasets import load_dataset
     from peft import LoraConfig
@@ -74,6 +95,8 @@ def main() -> None:
     tok.pad_token = tok.pad_token or "<|finetune_right_pad_id|>"
     tok.padding_side = "right"
 
+    if compat_gpu_antigua(torch.cuda.get_device_capability(0)):
+        print("GPU con capacidad < 8.0: se usa la multiplicación fp32 de TRL (compatibilidad T4/V100).")
     bf16 = torch.cuda.is_bf16_supported()
     dtype = torch.bfloat16 if bf16 else torch.float16
     model = AutoModelForCausalLM.from_pretrained(
