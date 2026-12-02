@@ -1,0 +1,100 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafo LangGraph Autoland</title>
+<style>body{font-family:Segoe UI,Arial,sans-serif;margin:0 auto;max-width:1200px;padding:16px;background:#fff;color:#222}
+section{border:1px solid #ddd;border-radius:8px;padding:12px;margin:16px 0;overflow-x:auto} h2{font-size:1.1rem}
+p.ley{color:#555}</style></head><body>
+<h1>Grafo LangGraph de Autoland</h1>
+<p class="ley">🧍 = punto HITL · ⏸ = nodo <code>esperar</code> (interrupt) · ⏱ = reloj simulado. Detalle y comparación con los BPMN TO-BE en <code>docs/grafo_langgraph_y_hitl.md</code>.</p>
+<section><h2>1. Supervisor híbrido (grafo padre) · graphs/supervisor.py</h2><pre class="mermaid">
+flowchart TD
+    S([START]) --&gt; ORQ[orquestador&lt;br/&gt;clasifica intención · plan multi-intención]
+    ORQ --&gt;|reserva| AG01[[ag01 · subgrafo AG-01]]
+    ORQ --&gt;|crédito| AG02[[ag02 · subgrafo AG-02]]
+    ORQ --&gt;|consulta general| GEN[general&lt;br/&gt;tool calling + RAG]
+    ORQ --&gt;|/investigar · personal| ANA[analista&lt;br/&gt;Deep Agent]
+    ORQ --&gt;|intención por aclarar| E([END])
+    AG01 --&gt; COO[coordinador&lt;br/&gt;ejecuta el plan · comparte el VIN]
+    AG02 --&gt; COO
+    COO --&gt;|siguiente tarea del plan| AG02
+    COO --&gt;|varias tareas terminadas o reserva no concretada| SIN[sintesis&lt;br/&gt;LLM + guardián de hechos]
+    COO --&gt;|una sola tarea| E
+    GEN --&gt; E
+    ANA --&gt; E
+    SIN --&gt; E
+</pre></section>
+<section><h2>2. Subgrafo AG-01 · Atender la consulta de reserva · graphs/reserva.py</h2><pre class="mermaid">
+flowchart TD
+    S([START]) --&gt; EX[r_extraer]
+    EX --&gt; VA{r_validar&lt;br/&gt;¿consulta válida?}
+    VA --&gt;|faltan datos| W1[/⏸ esperar · cliente&lt;br/&gt;datos_reserva/]
+    W1 --&gt; EX
+    VA --&gt;|sí| REG[r_registrar · CRM]
+    REG --&gt; ORQ{r_orquestar}
+    ORQ --&gt;|fallo del orquestador| M1([🧍 END · Derivado a atención manual&lt;br/&gt;alerta al asesor])
+    ORQ --&gt;|Send ×4 sedes| DISP[r_disp · A1&lt;br/&gt;⏱ 30 s por sede]
+    ORQ --&gt;|Send| PRE[r_precio · A2 RAG]
+    ORQ --&gt;|Send| ACU[r_acuse · A4]
+    DISP --&gt; CON{r_consolidar&lt;br/&gt;¿hay disponibilidad?}
+    PRE --&gt; CON
+    ACU --&gt; CON
+    CON --&gt;|fallo o 30 s| W2[/⏸ 🧍 esperar · asesor/jefe&lt;br/&gt;hitl_disponibilidad/]
+    W2 --&gt; HD[r_hitl_disp]
+    HD --&gt;|VIN disponible| BLO
+    HD --&gt;|sin stock| ALT
+    CON --&gt;|sí| BLO{r_bloquear&lt;br/&gt;¿bloqueo atómico?}
+    CON --&gt;|no| ALT{r_alternativa · A3&lt;br/&gt;¿alternativa?}
+    ALT --&gt;|fallo del agente| W3[/⏸ 🧍 esperar · asesor/jefe&lt;br/&gt;hitl_alternativa/]
+    W3 --&gt; HA[r_hitl_alt]
+    HA --&gt;|VIN| BLO
+    HA --&gt;|ninguna| E1([END · sin stock ni alternativa])
+    ALT --&gt;|sí| BLO
+    ALT --&gt;|no| E1
+    BLO --&gt;|otro cliente lo reservó| E2([END · reservado por otro cliente])
+    BLO --&gt;|ok| DES{r_descuento&lt;br/&gt;¿supera 5 %?}
+    DES --&gt;|no| PRO[r_propuesta · A4]
+    DES --&gt;|sí| W4[/⏸ 🧍 esperar · jefe&lt;br/&gt;hitl_descuento · ⏱ recordatorio 4 h/]
+    W4 --&gt; HDE[r_hitl_desc]
+    HDE --&gt;|aprueba / rechaza → tope 5 %| PRO
+    PRO --&gt; W5[/⏸ esperar · cliente&lt;br/&gt;respuesta_propuesta · ⏱ 12 h recordatorio · 24 h vence/]
+    W5 --&gt; RES{r_respuesta&lt;br/&gt;¿confirma?}
+    RES --&gt;|sí| OK([r_confirmar → END · Reserva confirmada])
+    RES --&gt;|no o vence 24 h| LIB([r_liberar → END · reserva liberada])
+</pre></section>
+<section><h2>3. Subgrafo AG-02 · Gestionar el expediente de crédito · graphs/credito.py</h2><pre class="mermaid">
+flowchart TD
+    S([START]) --&gt; EX[c_extraer]
+    EX --&gt; VA{c_validar&lt;br/&gt;¿contrato válido?}
+    VA --&gt;|faltan datos| W1[/⏸ esperar · cliente&lt;br/&gt;datos_credito/]
+    W1 --&gt; EX
+    VA --&gt;|sí| ID{c_idempotencia&lt;br/&gt;¿duplicado?}
+    ID --&gt;|sí| E1([END · Duplicado detectado])
+    ID --&gt;|no| VE{c_vehiculo&lt;br/&gt;¿disponible?}
+    VE --&gt;|no| E2([END · vehículo no disponible])
+    VE --&gt;|sí| REG[c_registrar · CRM]
+    REG --&gt; ORQ{c_orquestar}
+    ORQ --&gt;|fallo del orquestador| M1([🧍 END · Derivado a gestión manual])
+    ORQ --&gt;|Send × documento| DOC[c_doc · A5&lt;br/&gt;⏱ 3 min por documento]
+    ORQ --&gt;|Send| ACU[c_acuse · A8]
+    DOC --&gt; CON{c_consolidar&lt;br/&gt;¿evidencia suficiente?}
+    ACU --&gt; CON
+    CON --&gt;|fallo, 3 min o DNI no coincide| W2[/⏸ 🧍 esperar · analista&lt;br/&gt;hitl_datos/]
+    W2 --&gt; HD[c_hitl_datos] --&gt; DEC
+    CON --&gt;|sí| DEC{c_decidir · A6&lt;br/&gt;¿crítica o baja confianza?}
+    DEC --&gt;|sí, sin entidad elegible o fallo| W3[/⏸ 🧍 esperar · analista&lt;br/&gt;hitl_decision/]
+    W3 --&gt; HDC[c_hitl_dec] --&gt; ENV
+    DEC --&gt;|no| ENV{c_enviar · A7&lt;br/&gt;3 intentos}
+    ENV --&gt;|reintentos agotados| M2([🧍 END · Derivado a gestión manual&lt;br/&gt;alerta al equipo técnico])
+    ENV --&gt;|ok| RES{c_respuesta&lt;br/&gt;¿qué resolvió la entidad?}
+    RES --&gt;|aún no responde| W4[/⏸ esperar · reloj&lt;br/&gt;espera_entidad · ⏱ 10 días/]
+    W4 --&gt; EE[c_espera_entidad]
+    EE --&gt;|10 días| M3([🧍 END · Seguimiento manual iniciado])
+    RES --&gt;|aprobada| OK([END · Crédito aprobado])
+    RES --&gt;|rechazada| NO([END · Crédito rechazado])
+    RES --&gt;|falta un documento| W5[/⏸ esperar · cliente&lt;br/&gt;documento_adicional · ⏱ 3 días/]
+    W5 --&gt; DA[c_doc_adicional]
+    DA --&gt;|documento válido| ENV
+    DA --&gt;|3 días| M4([🧍 END · Expediente escalado al asesor])
+</pre></section>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, securityLevel:'loose', flowchart:{htmlLabels:true}});</script>
+</body></html>

@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "1 · Semilla del CRM", "type": "shell", "command": "python scripts/seed_data.py" },
+    { "label": "2 · Descargar Llama 3.2 3B (Hugging Face)", "type": "shell", "command": "python scripts/download_model.py" },
+    { "label": "3 · Generar datos simulados", "type": "shell", "command": "python scripts/generate_data.py" },
+    { "label": "4 · Entrenar cabezas calibradas", "type": "shell", "command": "python scripts/train_heads.py" },
+    { "label": "5 · Entrenar QLoRA", "type": "shell", "command": "python scripts/train_qlora.py" },
+    { "label": "6 · Evaluar modelo", "type": "shell", "command": "python scripts/eval_model.py" },
+    { "label": "7 · Indexar conocimiento (RAG)", "type": "shell", "command": "python scripts/ingest_knowledge.py" },
+    { "label": "Chat · iniciar", "type": "shell", "command": "uvicorn autoland.api.main:app --port 8000", "isBackground": true,
+      "options": { "env": { "PYTHONPATH": "${workspaceFolder}/src" } }, "problemMatcher": [] },
+    { "label": "Pruebas", "type": "shell", "command": "python -m pytest -q", "group": "test" },
+    { "label": "Calibración (bucle HITL)", "type": "shell", "command": "python scripts/calibrate.py" }
+  ]
+}

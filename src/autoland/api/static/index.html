@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoland</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #77746d; --line: #e5e2dc;
+    --accent: #d9622b; --accent-soft: #fbe9df; --sys: #8a877f; --user: #1d1d1b; --user-ink: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #9b988f; --line: #2e2d2a;
+            --accent: #ef7a43; --accent-soft: #3a2519; --sys: #8d8a82; --user: #ecebe7; --user-ink: #161615; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.55 Inter, system-ui, sans-serif;
+         display: flex; flex-direction: column; }
+  header { padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+  .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); display: grid; place-items: center;
+          color: #fff; font-weight: 600; font-size: 14px; }
+  header b { font-weight: 600; letter-spacing: -.01em; }
+  header span { color: var(--muted); font-size: 13px; }
+  main { flex: 1; overflow-y: auto; }
+  .col { max-width: 760px; margin: 0 auto; padding: 8px 16px 24px; }
+  .msg { margin: 14px 0; display: flex; flex-direction: column; }
+  .msg.user { align-items: flex-end; }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; word-wrap: break-word; }
+  .user .bubble { background: var(--user); color: var(--user-ink); border-bottom-right-radius: 4px; }
+  .agente .bubble { background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .sistema .bubble { background: transparent; color: var(--sys); font-size: 13px; padding: 2px 4px;
+                     border-left: 2px solid var(--line); border-radius: 0; padding-left: 10px; }
+  .tag { font-size: 11px; color: var(--muted); margin: 0 0 4px 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .agente .tag { color: var(--accent); }
+  code { background: var(--accent-soft); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+  .hola { margin: 12vh auto 0; text-align: center; color: var(--muted); }
+  .hola h1 { color: var(--ink); font-weight: 600; font-size: 26px; letter-spacing: -.02em; margin: 0 0 6px; }
+  .typing { color: var(--muted); font-size: 13px; padding-left: 4px; }
+  footer { padding: 10px 16px 16px; }
+  .box { max-width: 760px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+         display: flex; align-items: flex-end; padding: 8px 8px 8px 16px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+  textarea { flex: 1; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink);
+             font: inherit; max-height: 180px; padding: 6px 0; }
+  button { border: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff;
+           cursor: pointer; font-size: 16px; flex-shrink: 0; }
+  button:disabled { opacity: .35; cursor: default; }
+  .estado { max-width: 760px; margin: 6px auto 0; font-size: 12px; color: var(--muted); padding: 0 6px; min-height: 16px; }
+  .estado b { color: var(--accent); font-weight: 500; }
+</style>
+</head>
+<body>
+<header><div class="logo">A</div><b>Autoland</b><span>reservas y créditos vehiculares</span></header>
+<main id="scroll"><div class="col" id="chat"></div></main>
+<footer>
+  <div class="box">
+    <textarea id="t" rows="1" placeholder="Escribe tu mensaje… (/ayuda para ver comandos)" autofocus></textarea>
+    <button id="b" aria-label="Enviar">↑</button>
+  </div>
+  <div class="estado" id="estado"></div>
+</footer>
+<script>
+const chat = document.getElementById('chat'), t = document.getElementById('t'), b = document.getElementById('b');
+const estado = document.getElementById('estado'), scroll = document.getElementById('scroll');
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let thread = store.get('autoland.thread', null) || nuevoThread();
+let historial = store.get('autoland.hist.' + thread, []);
+
+function nuevoThread() { const id = 'th-' + Math.random().toString(36).slice(2, 10); store.set('autoland.thread', id); return id; }
+function esc(s) { return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+
+function pintar(m) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + (m.yo ? 'user' : (m.estilo === 'sistema' ? 'sistema' : 'agente'));
+  d.innerHTML = (m.yo || m.estilo === 'sistema' ? '' : `<div class="tag">${esc(m.agente || '')}</div>`) +
+                `<div class="bubble">${md(m.texto)}</div>`;
+  chat.appendChild(d);
+}
+function bienvenida() {
+  chat.innerHTML = `<div class="hola"><h1>¿En qué te ayudo hoy?</h1>
+    Reserva un vehículo o solicita tu crédito vehicular.<br>Escribe <code>/ayuda</code> para ver ejemplos y comandos.</div>`;
+}
+function render() { chat.innerHTML = ''; historial.length ? historial.forEach(pintar) : bienvenida(); abajo(); }
+function abajo() { scroll.scrollTop = scroll.scrollHeight; }
+function pintarEstado(r) {
+  if (!r) { estado.textContent = ''; return; }
+  const esp = r.espera ? ` · esperando: <b>${esc(r.espera.descripcion || '')}</b>` : '';
+  estado.innerHTML = `escribes como ${esc(r.rol)} · ${esc(r.canal)}${esp}`;
+}
+
+async function enviar() {
+  const texto = t.value.trim();
+  if (!texto) return;
+  t.value = ''; ajustar();
+  if (texto === '/nuevo') { thread = nuevoThread(); historial = []; store.set('autoland.hist.' + thread, []); render(); pintarEstado(null); return; }
+  if (!historial.length) chat.innerHTML = '';
+  const yo = { yo: true, texto }; historial.push(yo); pintar(yo); abajo();
+  b.disabled = true;
+  const typing = document.createElement('div'); typing.className = 'typing'; typing.textContent = 'Los agentes están trabajando…';
+  chat.appendChild(typing); abajo();
+  try {
+    // Streaming (SSE sobre POST): cada mensaje se pinta apenas el nodo del grafo que lo produce termina.
+    const res = await fetch('/api/chat/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                  body: JSON.stringify({ thread_id: thread, mensaje: texto }) });
+    const lector = res.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await lector.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const bloque = buf.slice(0, i); buf = buf.slice(i + 2);
+        const data = bloque.split('\n').find(l => l.startsWith('data: '));
+        if (!data) continue;
+        const ev = JSON.parse(data.slice(6));
+        if (ev.evento === 'mensaje') { historial.push(ev); pintar(ev); chat.appendChild(typing); abajo(); }
+        else pintarEstado(ev);
+      }
+    }
+    typing.remove();
+  } catch (e) {
+    typing.remove(); const m = { estilo: 'sistema', texto: 'No se pudo conectar con el servidor.' }; pintar(m);
+  }
+  store.set('autoland.hist.' + thread, historial.slice(-200));
+  b.disabled = false; abajo(); t.focus();
+}
+function ajustar() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; }
+t.addEventListener('input', ajustar);
+t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } });
+b.addEventListener('click', enviar);
+render();
+</script>
+</body>
+</html>

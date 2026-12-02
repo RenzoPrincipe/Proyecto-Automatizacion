@@ -1,0 +1,137 @@
+# Autoland · traza de ejecución (runs de LangChain / LangGraph, formato LangSmith)
+# Fecha: 2026-11-04 23:09:15.126 · escenario: multi · thread_id: traza-806be9aa · LLM_BACKEND: mock
+# LangSmith: solo local (sin LANGSMITH_API_KEY)
+# Runs: 116 (chain=81, llm=12, parser=10, prompt=10, retriever=2, tool=1) · duración total: 490.6 ms
+# Datos personales enmascarados ([DNI], [CELULAR], [EMAIL]).
+#
+# inicio (hora local, ms)    desfase         duración     tipo      estado  paso (sangría = anidamiento)
+
+── Turno 1 · cliente: «Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 200…»
+   trace_id=01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1
+2026-11-04 23:09:15.126  +      0.0 ms      202.5 ms  chain     ok    autoland_chat
+2026-11-04 23:09:15.131  +      5.0 ms       57.0 ms  chain     ok      orquestador
+2026-11-04 23:09:15.149  +     23.0 ms        7.0 ms  chain     ok        estructurada_PlanSupervisor
+2026-11-04 23:09:15.149  +     23.0 ms        7.0 ms  chain     ok        estructurada_PlanSupervisor
+2026-11-04 23:09:15.150  +     24.0 ms        0.0 ms  prompt    ok          ChatPromptTemplate
+2026-11-04 23:09:15.151  +     25.0 ms        4.0 ms  llm       ok          MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.155  +     29.0 ms        0.0 ms  parser    ok          StrOutputParser
+2026-11-04 23:09:15.155  +     29.0 ms        1.0 ms  chain     ok          extraer_json
+2026-11-04 23:09:15.156  +     30.0 ms        0.0 ms  chain     ok          validar_PlanSupervisor
+2026-11-04 23:09:15.194  +     68.0 ms      132.0 ms  chain     PAUSA   ag01  → interrupt: espera humana (HITL) o del cliente
+2026-11-04 23:09:15.195  +     69.0 ms      130.0 ms  chain     PAUSA     ag01_reservas  → interrupt: espera humana (HITL) o del cliente
+2026-11-04 23:09:15.203  +     77.0 ms       17.0 ms  chain     ok          r_extraer
+2026-11-04 23:09:15.205  +     79.0 ms        8.0 ms  chain     ok            estructurada_ConsultaReserva
+2026-11-04 23:09:15.205  +     79.0 ms        8.0 ms  chain     ok            estructurada_ConsultaReserva
+2026-11-04 23:09:15.206  +     80.0 ms        0.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.207  +     81.0 ms        3.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.210  +     84.0 ms        1.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.211  +     85.0 ms        1.0 ms  chain     ok              extraer_json
+2026-11-04 23:09:15.212  +     86.0 ms        1.0 ms  chain     ok              validar_ConsultaReserva
+2026-11-04 23:09:15.220  +     94.0 ms        8.2 ms  chain     ok          r_validar
+2026-11-04 23:09:15.229  +    103.0 ms       11.0 ms  chain     ok          r_registrar
+2026-11-04 23:09:15.243  +    117.0 ms        7.0 ms  chain     ok          r_orquestar
+2026-11-04 23:09:15.253  +    127.0 ms        5.0 ms  chain     ok          r_disp
+2026-11-04 23:09:15.254  +    128.0 ms        5.0 ms  chain     ok          r_disp
+2026-11-04 23:09:15.256  +    130.0 ms       11.0 ms  chain     ok          r_disp
+2026-11-04 23:09:15.256  +    130.0 ms        4.0 ms  chain     ok          r_disp
+2026-11-04 23:09:15.258  +    132.0 ms       22.0 ms  chain     ok          r_precio
+2026-11-04 23:09:15.277  +    151.0 ms        3.0 ms  retriever ok            KeywordRetriever  → ["page_content='# Catálogo Autoland\n- Toyota Yaris: segmento sedan, precio de lista nuev…
+2026-11-04 23:09:15.261  +    135.0 ms       10.0 ms  chain     ok          r_acuse
+2026-11-04 23:09:15.262  +    136.0 ms        4.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.262  +    136.0 ms        4.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.263  +    137.0 ms        1.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.264  +    138.0 ms        0.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.265  +    139.0 ms        0.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.265  +    139.0 ms        1.0 ms  chain     ok              limpiar
+2026-11-04 23:09:15.281  +    155.0 ms        5.0 ms  chain     ok          r_consolidar
+2026-11-04 23:09:15.287  +    161.0 ms       16.0 ms  chain     ok          r_bloquear
+2026-11-04 23:09:15.303  +    177.0 ms        1.0 ms  chain     ok          r_descuento
+2026-11-04 23:09:15.304  +    178.0 ms       10.0 ms  chain     ok          r_propuesta
+2026-11-04 23:09:15.310  +    184.0 ms        3.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.310  +    184.0 ms        3.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.311  +    185.0 ms        0.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.311  +    185.0 ms        1.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.312  +    186.0 ms        0.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.312  +    186.0 ms        1.0 ms  chain     ok              limpiar
+2026-11-04 23:09:15.315  +    189.0 ms        4.0 ms  chain     PAUSA       esperar  → interrupt: espera humana (HITL) o del cliente
+
+── Turno 2 · cliente: «sí, confirmo»
+   trace_id=01a1a9e5-8b44-750b-bced-16c296e03676
+2026-11-04 23:09:15.332  +    205.5 ms      240.1 ms  chain     ok    autoland_chat
+2026-11-04 23:09:15.334  +    207.5 ms       41.5 ms  chain     ok      ag01
+2026-11-04 23:09:15.335  +    208.5 ms       40.5 ms  chain     ok        ag01_reservas
+2026-11-04 23:09:15.338  +    211.5 ms        1.0 ms  chain     ok          esperar
+2026-11-04 23:09:15.338  +    211.5 ms        1.0 ms  chain     ok            volver
+2026-11-04 23:09:15.341  +    214.5 ms        8.0 ms  chain     ok          r_respuesta
+2026-11-04 23:09:15.349  +    222.5 ms       21.5 ms  chain     ok          r_confirmar
+2026-11-04 23:09:15.360  +    234.0 ms        4.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.361  +    235.0 ms        3.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.361  +    235.0 ms        1.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.362  +    236.0 ms        1.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.363  +    237.0 ms        0.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.363  +    237.0 ms        1.0 ms  chain     ok              limpiar
+2026-11-04 23:09:15.376  +    250.0 ms        5.5 ms  chain     ok      coordinador
+2026-11-04 23:09:15.383  +    256.6 ms      167.5 ms  chain     ok      ag02
+2026-11-04 23:09:15.384  +    257.6 ms      166.5 ms  chain     ok        ag02_expedientes
+2026-11-04 23:09:15.393  +    266.6 ms       12.0 ms  chain     ok          c_extraer
+2026-11-04 23:09:15.394  +    267.6 ms        4.0 ms  chain     ok            estructurada_SolicitudCredito
+2026-11-04 23:09:15.394  +    267.6 ms        4.0 ms  chain     ok            estructurada_SolicitudCredito
+2026-11-04 23:09:15.395  +    268.6 ms        0.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.396  +    269.6 ms        0.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.396  +    269.6 ms        1.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.397  +    270.6 ms        0.0 ms  chain     ok              extraer_json
+2026-11-04 23:09:15.397  +    270.6 ms        1.0 ms  chain     ok              validar_SolicitudCredito
+2026-11-04 23:09:15.406  +    279.6 ms        6.0 ms  chain     ok          c_validar
+2026-11-04 23:09:15.413  +    286.6 ms        7.0 ms  chain     ok          c_idempotencia
+2026-11-04 23:09:15.421  +    294.6 ms        5.5 ms  chain     ok          c_vehiculo
+2026-11-04 23:09:15.427  +    301.1 ms       14.0 ms  chain     ok          c_registrar
+2026-11-04 23:09:15.442  +    316.1 ms        6.0 ms  chain     ok          c_orquestar
+2026-11-04 23:09:15.450  +    324.1 ms       29.0 ms  chain     ok          c_doc
+2026-11-04 23:09:15.450  +    324.1 ms       16.0 ms  chain     ok          c_doc
+2026-11-04 23:09:15.452  +    326.1 ms       15.0 ms  chain     ok          c_acuse
+2026-11-04 23:09:15.453  +    327.1 ms        5.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.453  +    327.1 ms        5.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.454  +    328.1 ms        1.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.455  +    329.1 ms        0.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.456  +    330.1 ms        0.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.456  +    330.1 ms        2.0 ms  chain     ok              limpiar
+2026-11-04 23:09:15.481  +    355.1 ms       16.0 ms  chain     ok          c_consolidar
+2026-11-04 23:09:15.498  +    372.1 ms       10.0 ms  chain     ok          c_decidir
+2026-11-04 23:09:15.500  +    374.1 ms        4.0 ms  chain     ok            estructurada_EntidadPropuesta
+2026-11-04 23:09:15.500  +    374.1 ms        4.0 ms  chain     ok            estructurada_EntidadPropuesta
+2026-11-04 23:09:15.500  +    374.1 ms        1.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.501  +    375.1 ms        1.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.502  +    376.1 ms        1.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.503  +    377.1 ms        0.0 ms  chain     ok              extraer_json
+2026-11-04 23:09:15.503  +    377.1 ms        1.0 ms  chain     ok              validar_EntidadPropuesta
+2026-11-04 23:09:15.509  +    383.1 ms       10.0 ms  chain     ok          c_enviar
+2026-11-04 23:09:15.520  +    394.1 ms       24.0 ms  chain     ok          c_respuesta
+2026-11-04 23:09:15.538  +    412.1 ms        5.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.539  +    413.1 ms        4.0 ms  chain     ok            cadena_texto
+2026-11-04 23:09:15.539  +    413.1 ms        1.0 ms  prompt    ok              ChatPromptTemplate
+2026-11-04 23:09:15.541  +    415.1 ms        0.0 ms  llm       ok              MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.541  +    415.1 ms        1.0 ms  parser    ok              StrOutputParser
+2026-11-04 23:09:15.542  +    416.1 ms        1.0 ms  chain     ok              limpiar
+2026-11-04 23:09:15.551  +    425.1 ms        0.0 ms  chain     ok      coordinador
+2026-11-04 23:09:15.553  +    427.1 ms       13.5 ms  chain     ok      sintesis
+2026-11-04 23:09:15.554  +    428.1 ms        5.5 ms  chain     ok        cadena_texto
+2026-11-04 23:09:15.554  +    428.1 ms        5.5 ms  chain     ok        cadena_texto
+2026-11-04 23:09:15.556  +    430.1 ms        1.0 ms  prompt    ok          ChatPromptTemplate
+2026-11-04 23:09:15.558  +    431.6 ms        0.0 ms  llm       ok          MockChat  → (sin texto: el agente usa su respaldo determinista)
+2026-11-04 23:09:15.558  +    431.6 ms        1.0 ms  parser    ok          StrOutputParser
+2026-11-04 23:09:15.559  +    432.6 ms        1.0 ms  chain     ok          limpiar
+
+── Turno 3 · cliente: «¿Cuál es el horario de atención en las sedes?»
+   trace_id=01a1a9e5-8c36-718b-a4cd-b42fa859863e
+2026-11-04 23:09:15.573  +    446.6 ms       44.0 ms  chain     ok    autoland_chat
+2026-11-04 23:09:15.577  +    450.6 ms       15.0 ms  chain     ok      orquestador
+2026-11-04 23:09:15.593  +    466.6 ms       21.0 ms  chain     ok      general
+2026-11-04 23:09:15.600  +    473.6 ms        2.0 ms  llm       ok        MockChat  → tool_calls: politicas_buscar(¿Cuál es el horario de atención en las sedes?)
+2026-11-04 23:09:15.603  +    476.6 ms        4.0 ms  tool      ok        politicas_buscar  → ["# Preguntas frecuentes de Autoland\n- Sedes: Trujillo, Chiclayo, Piura y Lima.\n- Horar…
+2026-11-04 23:09:15.604  +    477.6 ms        3.0 ms  retriever ok          KeywordRetriever  → ["page_content='# Preguntas frecuentes de Autoland\n- Sedes: Trujillo, Chiclayo, Piura y …
+2026-11-04 23:09:15.613  +    486.6 ms        0.0 ms  llm       ok        MockChat  → (sin texto: el agente usa su respaldo determinista)
+
+── Resultado de la conversación
+   1. desenlace: (en espera) · última respuesta: «Tenemos el Toyota Corolla seminuevo 2024 (gris, VIN AL00003) en Trujillo. Precio final: US$ 20,670 (S/ 77,512); el traslado desde Trujillo a Piura es sin costo…»
+   2. desenlace: Reserva confirmada · Crédito aprobado · última respuesta: «Resumen de tu solicitud: • AG-01 reserva: Reserva confirmada • AG-02 crédito: Crédito aprobado»
+   3. desenlace: Consulta general atendida · última respuesta: «Horario de atención en sedes: lunes a sábado de 9:00 a 19:00; domingos de 10:00 a 14:00. ¿Te ayudo a reservar un vehículo o a solicitar un crédito vehicular?»

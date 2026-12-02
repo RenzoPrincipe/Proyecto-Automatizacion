@@ -1,0 +1,34 @@
+# Ajuste fino QLoRA de Llama 3.2 3B Instruct con datos simulados de Autoland
+data:
+  train_file: data/sim/train.jsonl
+  eval_file: data/sim/eval.jsonl
+  eval_ratio: 0.12            # entre 10 y 15 % para evaluación
+  seed: 42
+  # ejemplos por tarea (generate_data.py)
+  n_intencion: 900
+  n_extraer_consulta: 700
+  n_extraer_solicitud: 450
+  n_extraer_documento: 500
+  n_alternativa: 300
+  n_entidad: 300
+  n_mensajes_por_tipo: 40
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+train:
+  output_dir: models/adapters/autoland-qlora
+  epochs: 2
+  lr: 2.0e-4
+  batch_size: 4
+  grad_accum: 4
+  max_seq_len: 1024
+  warmup_ratio: 0.03
+  logging_steps: 10
+  eval_steps: 100
+  save_steps: 200
+  load_in_4bit: true
+  gradient_checkpointing: true

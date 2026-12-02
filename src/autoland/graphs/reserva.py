@@ -1,0 +1,358 @@
+"""AG-01 · Atender la consulta de reserva (TO-BE agéntico). Un nodo por tarea del BPMN.
+
+Esperas (cliente, jefe de ventas, asesor) = nodo `esperar` con LangGraph interrupt.
+Temporizadores (12 h, 24 h, 4 h, 30 s) = reloj simulado con /avanzar en el chat.
+"""
+from __future__ import annotations
+
+import concurrent.futures as cf
+import re
+import uuid
+from typing import Literal
+
+from langgraph.graph import START, StateGraph
+from langgraph.types import Command, Send
+
+from autoland import governance as gov
+from autoland.agents import conversacional as conv
+from autoland.agents.decision_agentes import FalloAgente, sugerir_alternativa
+from autoland.agents.extraccion import extraer_consulta
+from autoland.config import env, policy
+from autoland.decision import decide_booleano, decide_texto
+from autoland.decision.politica import descuento_requiere_jefe, puede, roles_de
+from autoland.domain import SEDES, TIPO_CAMBIO
+from autoland.graphs.state import A1, A3, A4, AG01, Entrada, Salida, esperar, m, nota, thread, volver
+from autoland.graphs.state import EstadoReserva as Estado
+from autoland.knowledge import buscar
+from autoland.tools import crm
+
+P = "reserva"
+VIN = re.compile(r"\bAL\d{5}\b", re.I)
+
+
+def _canal(st: Estado) -> str:
+    return (st.get("consulta") or {}).get("canal") or st.get("canal") or "whatsapp"
+
+
+def _a4(st: Estado, config, tipo: str, ctx: dict) -> dict:
+    return conv.enviar(tipo, ctx, _canal(st), thread(config), A4)
+
+
+def _vehiculo_txt(v: dict) -> str:
+    return f"{v['marca']} {v['modelo']} {v['condicion']} {v['anio']} ({v['color']}, VIN {v['vin']})"
+
+
+# ---------- 1-2. Formular y validar la consulta ----------
+def r_extraer(st: Estado, config) -> Command[Literal["r_validar"]]:
+    esp = st.get("espera") or {}
+    texto = (st.get("evento") or {}).get("texto") if esp.get("tipo") == "datos_reserva" else \
+        f"{st.get('previo', '')} {st.get('entrada', '')}".strip()
+    nuevo = extraer_consulta(texto or "")
+    previa = (st.get("consulta") or {}) if esp.get("tipo") == "datos_reserva" else {}
+    consulta = {**previa, **{k: v for k, v in nuevo.items() if v not in (None, "")}}
+    consulta.setdefault("canal", st.get("canal", "whatsapp"))
+    gov.trazar(thread(config), P, "r_extraer", AG01, "consulta_extraida", consulta)
+    return Command(update={"consulta": consulta, "espera": {}, "evento": {}}, goto="r_validar")
+
+
+def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar"]]:
+    c = st["consulta"]
+    pol = policy()["reserva"]
+    faltan = []
+    if not c.get("modelo"):
+        faltan.append("el modelo que te interesa")
+    if not c.get("sede") or c["sede"] not in SEDES:
+        faltan.append(f"tu sede preferida ({', '.join(SEDES)})")
+    d = c.get("descuento_pct")
+    if d is not None and not (0 <= float(d) <= pol["descuento_max_pct"]):
+        faltan.append(f"un descuento entre 0 % y {pol['descuento_max_pct']} %")
+        c = {**c, "descuento_pct": None}
+    dec = decide_booleano("contrato_valido", not faltan, evidencia={"faltantes": faltan})
+    gov.registrar_decision(thread(config), dec)
+    if faltan:
+        msg = _a4(st, config, "datos_faltantes", {"tramite": "consulta de reserva", "faltantes": ", ".join(faltan)})
+        return Command(update={"consulta": c, "mensajes": [msg], "desenlace": "Consulta en espera de los datos del cliente",
+                               "espera": {"tipo": "datos_reserva", "retorno": "r_extraer", "roles": ["cliente"],
+                                          "descripcion": "datos faltantes del cliente"}}, goto="esperar")
+    return Command(update={"consulta": {**c, "descuento_pct": float(c.get("descuento_pct") or 0)}, "desenlace": ""},
+                   goto="r_registrar")
+
+
+# ---------- 3. Registrar en el CRM ----------
+def r_registrar(st: Estado, config) -> Command[Literal["r_orquestar"]]:
+    cid = crm.registrar_consulta(thread(config), st["consulta"])
+    gov.trazar(thread(config), P, "r_registrar", "mcp-crm", "consulta_registrada", {"id": cid})
+    return Command(update={"reserva": {"cid": cid}}, goto="r_orquestar")
+
+
+# ---------- 4. Orquestador: subagentes en paralelo ----------
+def r_orquestar(st: Estado, config) -> Command[Literal["r_disp", "r_precio", "r_acuse", "__end__"]]:
+    if env("ORQUESTADOR_FALLA", "0") == "1":
+        crm.alerta("asesor", f"Fallo del orquestador AG-01 en {st['reserva']['cid']}")
+        return Command(update={"mensajes": [nota("❌ Falló el orquestador AG-01. El asesor atenderá la consulta de forma manual."),
+                                            m(A4, "Un asesor comercial continuará con tu consulta en breve. ¡Gracias por tu paciencia!")],
+                               "desenlace": "Derivado a atención manual"}, goto="__end__")
+    run = uuid.uuid4().hex[:8]
+    c = st["consulta"]
+    gov.trazar(thread(config), P, "r_orquestar", AG01, "subagentes_activados", {"sedes": SEDES, "run": run})
+    envios = [Send("r_disp", {"run": run, "sede": s, "modelo": c["modelo"], "condicion": c.get("condicion")}) for s in SEDES]
+    envios += [Send("r_precio", {"run": run, "modelo": c["modelo"]}),
+               Send("r_acuse", {"run": run, "canal": _canal(st), "thread": thread(config)})]
+    return Command(update={"run": run}, goto=envios)
+
+
+def r_acuse(arg: dict) -> dict:
+    return {"mensajes": [conv.enviar("acuse", {"tramite": "consulta de reserva"}, arg["canal"], arg["thread"], A4)]}
+
+
+def r_disp(arg: dict) -> dict:
+    """A1 · multi-instancia: una instancia por sede, con temporizador de frontera de 30 s."""
+    def _consulta():
+        if env("DISPONIBILIDAD_FALLA", "0") == "1":
+            raise RuntimeError("timeout del inventario")
+        return crm.disponibilidad(arg["modelo"], arg["sede"], arg.get("condicion"))
+
+    with cf.ThreadPoolExecutor(1) as ex:
+        try:
+            vehiculos = ex.submit(_consulta).result(timeout=policy()["reserva"]["timeout_disponibilidad_s"])
+            return {"disp": [{"run": arg["run"], "sede": arg["sede"], "vehiculos": vehiculos}]}
+        except Exception as e:
+            return {"disp": [{"run": arg["run"], "sede": arg["sede"], "error": str(e) or "30 s sin respuesta"}]}
+
+
+def r_precio(arg: dict) -> dict:
+    """A2 · RAG sobre la lista de precios (precio vigente por condición + política aplicable)."""
+    nuevo, semi = crm.precio(arg["modelo"], "nuevo"), crm.precio(arg["modelo"], "seminuevo")
+    politicas = [d.page_content for d in buscar(f"precio descuento reserva {arg['modelo']}")][:2]
+    return {"precio_ref": {"run": arg["run"], "nuevo": nuevo, "seminuevo": semi, "politicas": politicas}}
+
+
+# ---------- 5. ¿Hay disponibilidad? ----------
+def r_consolidar(st: Estado, config) -> Command[Literal["esperar", "r_alternativa", "r_bloquear"]]:
+    run, c = st["run"], st["consulta"]
+    items = [d for d in st.get("disp", []) if d["run"] == run]
+    errores = [d for d in items if "error" in d]
+    gov.trazar(thread(config), P, "r_consolidar", A1, "disponibilidad",
+               {"sedes": {d["sede"]: len(d.get("vehiculos", [])) for d in items}, "errores": len(errores)})
+    if errores:
+        return Command(update={
+            "mensajes": [nota(f"⚠️ {A1} falló en {', '.join(d['sede'] for d in errores)} ({errores[0]['error']}). "
+                              "Un asesor debe resolver la disponibilidad a mano: escribe /rol asesor y luego el VIN "
+                              "disponible (ej. «disponible AL00012») o «sin stock».")],
+            "espera": {"tipo": "hitl_disponibilidad", "retorno": "r_hitl_disp", "roles": roles_de("resolver_disponibilidad"),
+                       "descripcion": "el asesor resuelve la disponibilidad"}}, goto="esperar")
+    preferida = [v for d in items if d["sede"] == c["sede"] for v in d.get("vehiculos", [])]
+    otras = [v for d in items if d["sede"] != c["sede"] for v in d.get("vehiculos", [])]
+    v = (preferida or otras or [None])[0]
+    if v is None:
+        return Command(goto="r_alternativa")
+    return Command(update={"reserva": {**st["reserva"], "vehiculo": v, "otra_sede": v["sede"] != c["sede"]}},
+                   goto="r_bloquear")
+
+
+def r_hitl_disp(st: Estado, config) -> Command[Literal["esperar", "r_bloquear", "r_alternativa"]]:
+    ev = st.get("evento") or {}
+    if not puede(ev.get("rol", "cliente"), "resolver_disponibilidad"):
+        return Command(update={"mensajes": [nota("Esperando que el asesor resuelva la disponibilidad (/rol asesor).")]},
+                       goto="esperar")
+    vin = VIN.search(ev.get("texto", ""))
+    gov.trazar(thread(config), P, "r_hitl_disp", "asesor", "disponibilidad_manual", {"texto": ev.get("texto")})
+    if vin and (v := crm.vehiculo(vin.group(0).upper())) and v["estado"] == "disponible":
+        return Command(update={"reserva": {**st["reserva"], "vehiculo": v}, "espera": {},
+                               "mensajes": [nota(f"✔ Asesor resolvió la disponibilidad: {vin.group(0).upper()}. El flujo vuelve al agente.")]},
+                       goto="r_bloquear")
+    return Command(update={"espera": {}, "mensajes": [nota("✔ Asesor indicó que no hay stock. Se busca alternativa.")]},
+                   goto="r_alternativa")
+
+
+# ---------- No hay stock: A3 sugiere alternativa ----------
+def r_alternativa(st: Estado, config) -> Command[Literal["esperar", "r_bloquear", "__end__"]]:
+    c = st["consulta"]
+    try:
+        dec, v, motivo = sugerir_alternativa(c["modelo"], c.get("condicion"))
+    except FalloAgente as e:
+        return Command(update={
+            "mensajes": [nota(f"⚠️ {A3} falló ({e}). Asesor: propone la alternativa a mano escribiendo el VIN o «ninguna» (/rol asesor).")],
+            "espera": {"tipo": "hitl_alternativa", "retorno": "r_hitl_alt", "roles": roles_de("proponer_alternativa"),
+                       "descripcion": "el asesor propone la alternativa"}}, goto="esperar")
+    gov.registrar_decision(thread(config), dec)
+    gov.trazar(thread(config), P, "r_alternativa", A3, "alternativa", {"vin": dec.opcion, "p": dec.p, "motivo": motivo})
+    if v is None:
+        msg = _a4(st, config, "sin_stock", {"modelo": c["modelo"]})
+        return Command(update={"mensajes": [msg], "desenlace": "Consulta cerrada: sin stock ni alternativa"}, goto="__end__")
+    nota_alt = f"No tenemos el {c['modelo']} disponible, pero te proponemos una alternativa equivalente por {motivo}. "
+    return Command(update={"reserva": {**st["reserva"], "vehiculo": v, "alternativa": True, "nota_alternativa": nota_alt},
+                           "mensajes": [nota(f"Alternativa elegida: {v['modelo']} {v['vin']} · p={dec.p:.2f} ({dec.backend})", A3)]},
+                   goto="r_bloquear")
+
+
+def r_hitl_alt(st: Estado, config) -> Command[Literal["esperar", "r_bloquear", "__end__"]]:
+    ev = st.get("evento") or {}
+    if not puede(ev.get("rol", "cliente"), "proponer_alternativa"):
+        return Command(update={"mensajes": [nota("Esperando que el asesor proponga la alternativa (/rol asesor).")]},
+                       goto="esperar")
+    vin = VIN.search(ev.get("texto", ""))
+    if vin and (v := crm.vehiculo(vin.group(0).upper())) and v["estado"] == "disponible":
+        nota_alt = f"No tenemos el {st['consulta']['modelo']} disponible; un asesor te propone esta alternativa. "
+        return Command(update={"espera": {}, "reserva": {**st["reserva"], "vehiculo": v, "alternativa": True,
+                                                          "nota_alternativa": nota_alt}}, goto="r_bloquear")
+    msg = _a4(st, config, "sin_stock", {"modelo": st["consulta"]["modelo"]})
+    return Command(update={"espera": {}, "mensajes": [msg], "desenlace": "Consulta cerrada: sin stock ni alternativa"},
+                   goto="__end__")
+
+
+# ---------- 6. Bloqueo atómico ----------
+def r_bloquear(st: Estado, config) -> Command[Literal["r_descuento", "__end__"]]:
+    v, cid = st["reserva"]["vehiculo"], st["reserva"]["cid"]
+    ok = crm.bloquear(v["vin"], cid)
+    gov.trazar(thread(config), P, "r_bloquear", "mcp-crm", "bloqueo", {"vin": v["vin"], "ok": ok})
+    if not ok:
+        crm.actualizar_consulta(cid, estado="cerrada_reservado_por_otro")
+        msg = _a4(st, config, "reservado_por_otro", {"modelo": v["modelo"], "vin": v["vin"]})
+        return Command(update={"mensajes": [msg], "desenlace": "Consulta cerrada: vehículo reservado por otro cliente"},
+                       goto="__end__")
+    crm.actualizar_consulta(cid, estado="bloqueo_provisional", vin=v["vin"])
+    return Command(goto="r_descuento")
+
+
+# ---------- 7. ¿Descuento sobre el umbral? (política determinista) ----------
+def r_descuento(st: Estado, config) -> Command[Literal["r_propuesta", "esperar"]]:
+    d = float(st["consulta"].get("descuento_pct") or 0)
+    if not descuento_requiere_jefe(d):
+        return Command(update={"reserva": {**st["reserva"], "descuento_aplicado": d}}, goto="r_propuesta")
+    umbral = policy()["reserva"]["umbral_descuento_pct"]
+    gov.trazar(thread(config), P, "r_descuento", "politica", "descuento_fuera_de_umbral", {"pct": d, "umbral": umbral})
+    return Command(update={
+        "mensajes": [m(A4, f"Estamos validando el descuento de {d:g} % con el jefe de ventas; te escribo apenas tenga la respuesta."),
+                     nota(f"🔒 Descuento de {d:g} % supera el umbral de {umbral} %. Requiere autorización del jefe de ventas "
+                          "(escribe /rol jefe y luego «apruebo» o «rechazo»). Recordatorio automático a las 4 h.")],
+        "espera": {"tipo": "hitl_descuento", "retorno": "r_hitl_desc", "roles": roles_de("autorizar_descuento"),
+                   "descripcion": f"autorización del descuento de {d:g} %", "horas": 0, "recordado": False}},
+        goto="esperar")
+
+
+def r_hitl_desc(st: Estado, config) -> Command[Literal["esperar", "r_propuesta"]]:
+    ev, esp = st.get("evento") or {}, dict(st.get("espera") or {})
+    if ev.get("horas"):
+        esp["horas"] = esp.get("horas", 0) + ev["horas"]
+        msgs = []
+        if esp["horas"] >= policy()["reserva"]["recordatorio_jefe_h"] and not esp.get("recordado"):
+            esp["recordado"] = True
+            crm.alerta("jefe", "Recordatorio: aprobación de descuento pendiente")
+            msgs.append(nota(f"⏰ {esp['horas']:g} h sin respuesta: se envió un recordatorio al jefe de ventas (chat)."))
+        else:
+            msgs.append(nota(f"⏱ Reloj: {esp['horas']:g} h esperando al jefe de ventas."))
+        return Command(update={"espera": esp, "mensajes": msgs}, goto="esperar")
+    if not puede(ev.get("rol", "cliente"), "autorizar_descuento"):
+        return Command(update={"mensajes": [m(A4, "Tu descuento sigue en revisión con el jefe de ventas. Te aviso apenas responda.")]},
+                       goto="esperar")
+    dec = decide_texto("aprobacion_humana", ev.get("texto", ""))
+    if dec.ruta != "auto":
+        return Command(update={"mensajes": [nota("No entendí la decisión. Jefe de ventas: responde «apruebo» o «rechazo».")]},
+                       goto="esperar")
+    did = gov.registrar_decision(thread(config), dec)
+    gov.registrar_feedback(did, "aprobacion_humana", dec.p, dec.opcion, dec.opcion, ev.get("rol"))
+    d = float(st["consulta"]["descuento_pct"])
+    aplicado = d if dec.opcion == "aprueba" else float(policy()["reserva"]["umbral_descuento_pct"])
+    txt = "✔ Jefe de ventas autorizó el descuento especial." if dec.opcion == "aprueba" else \
+        f"✖ Jefe de ventas rechazó el descuento especial; se aplica el máximo del sistema ({aplicado:g} %)."
+    gov.trazar(thread(config), P, "r_hitl_desc", "jefe", "decision_descuento", {"decision": dec.opcion, "aplicado": aplicado})
+    return Command(update={"espera": {}, "reserva": {**st["reserva"], "descuento_aplicado": aplicado,
+                                                     "descuento_rechazado": dec.opcion != "aprueba"},
+                           "mensajes": [nota(txt + " El flujo vuelve al agente.")]}, goto="r_propuesta")
+
+
+# ---------- 8-9. Propuesta y espera de la respuesta del cliente ----------
+def r_propuesta(st: Estado, config) -> Command[Literal["esperar"]]:
+    r, c = st["reserva"], st["consulta"]
+    v = r["vehiculo"]
+    p = crm.precio(v["modelo"], v["condicion"])
+    desc = float(r.get("descuento_aplicado") or 0)
+    final = round(p["precio_usd"] * (1 - desc / 100))
+    nota_desc = f", con {desc:g} % de descuento sobre US$ {int(p['precio_usd']):,}" if desc else ""
+    if r.get("descuento_rechazado"):
+        nota_desc += " (el descuento especial no fue autorizado)"
+    if v["sede"] != c["sede"]:
+        nota_desc += f"; el traslado desde {v['sede']} a {c['sede']} es sin costo"
+    ctx = {"vehiculo": _vehiculo_txt(v), "sede": v["sede"], "precio_final": final,
+           "precio_final_pen": round(final * TIPO_CAMBIO), "nota_descuento": nota_desc,
+           "plazo_h": policy()["reserva"]["plazo_respuesta_h"], "nota_alternativa": r.get("nota_alternativa", "")}
+    crm.actualizar_consulta(r["cid"], estado="propuesta_enviada", precio_final=final)
+    msg = _a4(st, config, "propuesta_reserva", ctx)
+    return Command(update={"reserva": {**r, "precio_final": final, "precio_lista": p["precio_usd"]}, "mensajes": [msg],
+                           "espera": {"tipo": "respuesta_propuesta", "retorno": "r_respuesta", "roles": ["cliente"],
+                                      "descripcion": "respuesta del cliente a la propuesta (24 h)", "horas": 0,
+                                      "recordado": False}}, goto="esperar")
+
+
+def r_respuesta(st: Estado, config) -> Command[Literal["esperar", "r_confirmar", "r_liberar"]]:
+    ev, esp = st.get("evento") or {}, dict(st.get("espera") or {})
+    pol = policy()["reserva"]
+    if ev.get("horas"):
+        esp["horas"] = esp.get("horas", 0) + ev["horas"]
+        if esp["horas"] >= pol["plazo_respuesta_h"]:
+            return Command(update={"espera": {}, "mensajes": [nota(f"⏰ Venció el plazo de {pol['plazo_respuesta_h']} h sin respuesta.")]},
+                           goto="r_liberar")
+        if esp["horas"] >= pol["recordatorio_cliente_h"] and not esp.get("recordado"):
+            esp["recordado"] = True
+            msg = _a4(st, config, "recordatorio", {"vehiculo": _vehiculo_txt(st["reserva"]["vehiculo"]),
+                                                   "horas_restantes": round(pol["plazo_respuesta_h"] - esp["horas"])})
+            return Command(update={"espera": esp, "mensajes": [msg]}, goto="esperar")
+        return Command(update={"espera": esp, "mensajes": [nota(f"⏱ Reloj: {esp['horas']:g} h desde la propuesta.")]},
+                       goto="esperar")
+    if ev.get("rol", "cliente") != "cliente":
+        return Command(update={"mensajes": [nota("La propuesta espera la respuesta del cliente (/rol cliente).")]}, goto="esperar")
+    dec = decide_texto("confirmacion", ev.get("texto", ""))
+    gov.registrar_decision(thread(config), dec)
+    if dec.ruta != "auto":
+        return Command(update={"mensajes": [m(A4, "¿Confirmas la reserva? Respóndeme «sí, confirmo» o «no».")]}, goto="esperar")
+    return Command(update={"espera": {}}, goto="r_confirmar" if dec.opcion == "si" else "r_liberar")
+
+
+# ---------- 10. Desenlaces ----------
+def r_confirmar(st: Estado, config) -> Command[Literal["__end__"]]:
+    r = st["reserva"]
+    v = r["vehiculo"]
+    crm.actualizar_consulta(r["cid"], estado="confirmada")
+    crm.marcar_reservado(v["vin"])
+    msg = _a4(st, config, "constancia_reserva", {"codigo": r["cid"], "vehiculo": _vehiculo_txt(v), "sede": v["sede"],
+                                                  "precio_final": r["precio_final"]})
+    gov.trazar(thread(config), P, "r_confirmar", "trazabilidad", "evidencia_reserva",
+               {"cid": r["cid"], "vin": v["vin"], "precio_final": r["precio_final"], "descuento": r.get("descuento_aplicado")})
+    # Hechos para el supervisor (sin datos personales): si el cliente también pidió crédito, AG-02 financia ESTE vehículo
+    resultado = {"codigo_reserva": r["cid"], "vin": v["vin"], "modelo": v["modelo"], "condicion": v["condicion"],
+                 "sede": v["sede"], "precio_final_usd": r["precio_final"],
+                 "precio_final_pen": round(r["precio_final"] * TIPO_CAMBIO)}
+    return Command(update={"mensajes": [msg], "desenlace": "Reserva confirmada", "resultado": resultado}, goto="__end__")
+
+
+def r_liberar(st: Estado, config) -> Command[Literal["__end__"]]:
+    r = st["reserva"]
+    crm.liberar(r["vehiculo"]["vin"])
+    crm.actualizar_consulta(r["cid"], estado="liberada")
+    msg = _a4(st, config, "reserva_cerrada", {"vehiculo": _vehiculo_txt(r["vehiculo"])})
+    gov.trazar(thread(config), P, "r_liberar", "mcp-crm", "bloqueo_liberado", {"vin": r["vehiculo"]["vin"]})
+    return Command(update={"mensajes": [msg], "desenlace": "Consulta cerrada: reserva liberada"}, goto="__end__")
+
+
+NODOS = {f.__name__: f for f in [r_extraer, r_validar, r_registrar, r_orquestar, r_acuse, r_disp, r_precio, r_consolidar,
+                                 r_hitl_disp, r_alternativa, r_hitl_alt, r_bloquear, r_descuento, r_hitl_desc,
+                                 r_propuesta, r_respuesta, r_confirmar, r_liberar]}
+# Nodos alcanzados con Send (multi-instancia) que convergen en r_consolidar
+FAN_IN = ("r_consolidar", ["r_disp", "r_precio", "r_acuse"])
+# Nodos a los que puede volver `esperar` (espera.retorno): declarados para que LangGraph dibuje esas aristas
+RETORNOS = ["r_extraer", "r_hitl_disp", "r_hitl_alt", "r_hitl_desc", "r_respuesta", "__end__"]
+
+
+def subgrafo():
+    """AG-01 como subgrafo con estado privado (aislamiento de contexto). Hereda el checkpointer del supervisor."""
+    g = StateGraph(Estado, input_schema=Entrada, output_schema=Salida)
+    for nombre, fn in NODOS.items():
+        g.add_node(nombre, fn)
+    g.add_node("esperar", esperar)
+    g.add_edge(START, "r_extraer")
+    destino, origenes = FAN_IN
+    for o in origenes:
+        g.add_edge(o, destino)
+    g.add_conditional_edges("esperar", volver, RETORNOS)
+    return g.compile(name="ag01_reservas")

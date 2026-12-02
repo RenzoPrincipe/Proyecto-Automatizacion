@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Autoland · Chat (API + interfaz)",
+      "type": "debugpy", "request": "launch", "module": "uvicorn",
+      "args": ["autoland.api.main:app", "--port", "8000"],
+      "envFile": "${workspaceFolder}/.env", "env": { "PYTHONPATH": "${workspaceFolder}/src" },
+      "justMyCode": true
+    },
+    {
+      "name": "Autoland · Chat sin GPU (mock)",
+      "type": "debugpy", "request": "launch", "module": "uvicorn",
+      "args": ["autoland.api.main:app", "--port", "8000"],
+      "env": { "PYTHONPATH": "${workspaceFolder}/src", "LLM_BACKEND": "mock", "RAG_BACKEND": "keyword" }
+    },
+    {
+      "name": "Entrenar QLoRA (Llama 3.2 3B)",
+      "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/scripts/train_qlora.py",
+      "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal"
+    },
+    {
+      "name": "Evaluar modelo",
+      "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/scripts/eval_model.py",
+      "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal"
+    }
+  ]
+}

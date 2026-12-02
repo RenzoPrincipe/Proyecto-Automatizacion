@@ -1,0 +1,96 @@
+"""Ajuste fino QLoRA de Llama 3.2 3B Instruct con los datos simulados de Autoland (PEFT + TRL).
+
+- Modelo base en 4 bits (NF4, bitsandbytes) + adaptadores LoRA en todas las proyecciones.
+- Dataset conversacional prompt/completion: la pérdida se calcula solo sobre la respuesta del asistente.
+- Guarda el adaptador en models/adapters/autoland-qlora (el backend hf lo carga automáticamente).
+
+Requisitos: GPU NVIDIA (8 GB+ VRAM), pip install -r requirements-train.txt
+Uso:  python scripts/train_qlora.py [--epochs 2] [--max-steps 50 para una prueba rápida]
+"""
+from __future__ import annotations
+
+import argparse
+import inspect
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from autoland.config import settings  # noqa: E402
+
+
+def kwargs_validos(cls, **kw):
+    """Compatibilidad entre versiones de TRL (p. ej. max_length vs max_seq_length)."""
+    params = inspect.signature(cls.__init__).parameters
+    return {k: v for k, v in kw.items() if k in params}
+
+
+def construir_trainer(model, tok, cfg: dict, epochs: float, max_steps: int, bf16: bool, fp16: bool, optim: str):
+    from datasets import load_dataset
+    from peft import LoraConfig
+    from trl import SFTConfig, SFTTrainer
+
+    lora = LoraConfig(r=cfg["lora"]["r"], lora_alpha=cfg["lora"]["alpha"], lora_dropout=cfg["lora"]["dropout"],
+                      target_modules=cfg["lora"]["target_modules"], bias="none", task_type="CAUSAL_LM")
+    ds = load_dataset("json", data_files={"train": str(ROOT / cfg["data"]["train_file"]),
+                                          "eval": str(ROOT / cfg["data"]["eval_file"])})
+    ds = ds.remove_columns(["tarea"])
+    t = cfg["train"]
+    args = SFTConfig(**kwargs_validos(
+        SFTConfig,
+        output_dir=str(ROOT / t["output_dir"]), num_train_epochs=epochs, max_steps=max_steps,
+        per_device_train_batch_size=t["batch_size"], per_device_eval_batch_size=t["batch_size"],
+        gradient_accumulation_steps=t["grad_accum"], learning_rate=t["lr"], lr_scheduler_type="cosine",
+        warmup_ratio=t["warmup_ratio"], logging_steps=t["logging_steps"],
+        eval_strategy="steps", eval_steps=t["eval_steps"], save_steps=t["save_steps"], save_total_limit=2,
+        bf16=bf16, fp16=fp16, optim=optim, gradient_checkpointing=t["gradient_checkpointing"],
+        max_length=t["max_seq_len"], max_seq_length=t["max_seq_len"], completion_only_loss=True,
+        report_to="none", seed=42))
+    return SFTTrainer(model=model, args=args, train_dataset=ds["train"], eval_dataset=ds["eval"], peft_config=lora,
+                      **kwargs_validos(SFTTrainer, processing_class=tok, tokenizer=tok))
+
+
+def main() -> None:
+    import torch
+    from peft import prepare_model_for_kbit_training
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+    cfg = yaml.safe_load(open(ROOT / "configs" / "training.yaml", encoding="utf-8"))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--epochs", type=float, default=cfg["train"]["epochs"])
+    ap.add_argument("--max-steps", type=int, default=-1)
+    a = ap.parse_args()
+
+    base = settings.base_model_dir
+    if not (base / "config.json").exists():
+        raise SystemExit("No hay modelo base. Ejecuta primero: python scripts/download_model.py")
+    if not torch.cuda.is_available():
+        raise SystemExit("QLoRA necesita una GPU NVIDIA con CUDA. Revisa la instalación de torch (ver README).")
+
+    tok = AutoTokenizer.from_pretrained(base)
+    tok.pad_token = tok.pad_token or "<|finetune_right_pad_id|>"
+    tok.padding_side = "right"
+
+    bf16 = torch.cuda.is_bf16_supported()
+    dtype = torch.bfloat16 if bf16 else torch.float16
+    model = AutoModelForCausalLM.from_pretrained(
+        base, device_map="auto", dtype=dtype,
+        quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                               bnb_4bit_compute_dtype=dtype, bnb_4bit_use_double_quant=True))
+    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=cfg["train"]["gradient_checkpointing"])
+
+    trainer = construir_trainer(model, tok, cfg, a.epochs, a.max_steps, bf16=bf16, fp16=not bf16, optim="paged_adamw_8bit")
+    t = cfg["train"]
+    trainer.model.print_trainable_parameters()
+    trainer.train()
+    trainer.save_model(str(ROOT / t["output_dir"]))
+    tok.save_pretrained(str(ROOT / t["output_dir"]))
+    print(f"Adaptador QLoRA guardado en {ROOT / t['output_dir']}")
+    print("Siguiente: python scripts/eval_model.py  ·  luego uvicorn autoland.api.main:app")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,2245 @@
+{
+ "escenario": "multi",
+ "thread_id": "traza-806be9aa",
+ "llm_backend": "mock",
+ "langsmith": {
+  "enviado": false,
+  "proyecto": "autoland",
+  "urls": []
+ },
+ "duracion_total_ms": 490.605,
+ "turnos": [
+  {
+   "cliente": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "desenlace": null,
+   "respuestas": [
+    "Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).",
+    "¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy una respuesta.",
+    "Tenemos el Toyota Corolla seminuevo 2024 (gris, VIN AL00003) en Trujillo. Precio final: US$ 20,670 (S/ 77,512); el traslado desde Trujillo a Piura es sin costo. Lo dejamos separado por 24 horas: responde «confirmo» para reservarlo o «no» para liberarlo."
+   ]
+  },
+  {
+   "cliente": "sí, confirmo",
+   "desenlace": "Reserva confirmada · Crédito aprobado",
+   "respuestas": [
+    "¡Listo! Tu reserva RS-1F06C9 está confirmada: Toyota Corolla seminuevo 2024 (gris, VIN AL00003) en Trujillo, precio final US$ 20,670. Te esperamos en la sede para completar la compra.",
+    "✔ AG-01 reserva: Reserva confirmada. Sigue: AG-02 crédito.",
+    "¡Hola, Ana! Recibimos tu solicitud de crédito y ya la estamos procesando. En unos momentos te doy una respuesta.",
+    "Propone banco andino (p=0.77, puntaje): cumple sus criterios con cuota estimada de s/ 1,511.69 (27% del ingreso) a 11.9% anual.",
+    "📤 Expediente EX-C7A07A enviado a Banco Andino (acuse ACK-EECD4292).",
+    "¡Buenas noticias! Banco Andino aprobó tu crédito para el Corolla: cuota de S/ 1,511.69 a 48 meses. Un asesor te contactará para la firma.",
+    "Resumen de tu solicitud: • AG-01 reserva: Reserva confirmada • AG-02 crédito: Crédito aprobado"
+   ]
+  },
+  {
+   "cliente": "¿Cuál es el horario de atención en las sedes?",
+   "desenlace": "Consulta general atendida",
+   "respuestas": [
+    "Intención: otro · p=0.52 (reglas) → consulta general",
+    "Horario de atención en sedes: lunes a sábado de 9:00 a 19:00; domingos de 10:00 a 14:00. ¿Te ayudo a reservar un vehículo o a solicitar un crédito vehicular?"
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": null,
+   "nivel": 0,
+   "nombre": "autoland_chat",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.126893+00:00",
+   "fin": "2026-11-05T04:09:15.329414+00:00",
+   "duracion_ms": 202.521,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"modo\": \"\"}",
+   "salidas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}], \"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, a…"
+  },
+  {
+   "id": "01a1a9e5-8a7c-72a1-8de9-c5ba6e9577d6",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "nivel": 1,
+   "nombre": "orquestador",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.131894+00:00",
+   "fin": "2026-11-05T04:09:15.188897+00:00",
+   "duracion_ms": 57.003,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:1",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [], \"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"modo\": \"\"}",
+   "salidas": "\"Command(update={'plan': ['credito'], 'resultados': [], 'resultado': {}, 'contexto': {}, 'actual': 'reserva', 'previo': '', 'entrada': 'Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt', …"
+  },
+  {
+   "id": "01a1a9e5-8a8d-7131-b451-7202a02288ea",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a7c-72a1-8de9-c5ba6e9577d6",
+   "nivel": 2,
+   "nombre": "estructurada_PlanSupervisor",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.149898+00:00",
+   "fin": "2026-11-05T04:09:15.156894+00:00",
+   "duracion_ms": 6.996,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8a8e-71fe-bdf9-7e7160524224",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a7c-72a1-8de9-c5ba6e9577d6",
+   "nivel": 2,
+   "nombre": "estructurada_PlanSupervisor",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.149898+00:00",
+   "fin": "2026-11-05T04:09:15.156894+00:00",
+   "duracion_ms": 6.996,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8a8f-736b-bdfb-bab8e53945d0",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a8e-71fe-bdf9-7e7160524224",
+   "nivel": 3,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.150895+00:00",
+   "fin": "2026-11-05T04:09:15.150895+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "\"messages=[SystemMessage(content=\\\"Eres el supervisor de Autoland. Lee el mensaje del cliente y decide qué especialistas necesita: 'reserva' (separar o reservar un vehículo), 'credito' (financiar con un crédito vehicular) u 'otro'. Un mensaje puede necesitar más de uno. Devuelve JSON {tareas, razon…"
+  },
+  {
+   "id": "01a1a9e5-8a90-75b0-874b-05447237f1e4",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a8e-71fe-bdf9-7e7160524224",
+   "nivel": 3,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.151894+00:00",
+   "fin": "2026-11-05T04:09:15.155895+00:00",
+   "duracion_ms": 4.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el supervisor de Autoland. Lee el mensaje del cliente y decide qué especialistas necesita: 'reserva' (separar o reservar un vehículo), 'credito' (financiar con un crédito vehicular) u 'otro'. Un mensaje puede necesitar más de uno. Devuelve JSON {tareas, razon} con tareas en orden de …",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8a90-75b0-874b-05447237f1e4-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8a94-734c-ab33-4650bf1d90eb",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a8e-71fe-bdf9-7e7160524224",
+   "nivel": 3,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.155895+00:00",
+   "fin": "2026-11-05T04:09:15.155895+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8a90-75b0-874b-05447237f1e4-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8a94-734c-ab33-4651a62f379e",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a8e-71fe-bdf9-7e7160524224",
+   "nivel": 3,
+   "nombre": "extraer_json",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.155895+00:00",
+   "fin": "2026-11-05T04:09:15.156894+00:00",
+   "duracion_ms": 0.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": "{}"
+  },
+  {
+   "id": "01a1a9e5-8a95-74ca-a1b9-e00c702160a2",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a8e-71fe-bdf9-7e7160524224",
+   "nivel": 3,
+   "nombre": "validar_PlanSupervisor",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.156894+00:00",
+   "fin": "2026-11-05T04:09:15.156894+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:5",
+    "autoland"
+   ],
+   "entradas": "{}",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8abb-77bc-b4e5-9d1cdfae283f",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "nivel": 1,
+   "nombre": "ag01",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.194897+00:00",
+   "fin": "2026-11-05T04:09:15.326893+00:00",
+   "duracion_ms": 131.996,
+   "estado": "PAUSA",
+   "error": "GraphInterrupt((Interrupt(value={'tipo': 'respuesta_propuesta', 'retorno': 'r_respuesta', 'roles': ['cliente'], 'descripcion': 'respuesta del cliente a la propuesta (24 h)', 'horas': 0, 'recordado': False}, id='122169f1bc7f010d31dbcfb6f2aa84ab', response_schema=None),))Traceback (most recent call last): File \"D:\\PROYECTOS\\autoland\\.venv\\Lib\\site-packages\\langgraph\\_internal\\_runnable.py\", line 794, in invoke input = context.run(step.invoke, input, config, **kwargs) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…",
+   "tags": [
+    "graph:step:2",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}], \"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, a…",
+   "salidas": "{}"
+  },
+  {
+   "id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abb-77bc-b4e5-9d1cdfae283f",
+   "nivel": 2,
+   "nombre": "ag01_reservas",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.195896+00:00",
+   "fin": "2026-11-05T04:09:15.325891+00:00",
+   "duracion_ms": 129.995,
+   "estado": "PAUSA",
+   "error": "GraphInterrupt((Interrupt(value={'tipo': 'respuesta_propuesta', 'retorno': 'r_respuesta', 'roles': ['cliente'], 'descripcion': 'respuesta del cliente a la propuesta (24 h)', 'horas': 0, 'recordado': False}, id='122169f1bc7f010d31dbcfb6f2aa84ab', response_schema=None),))Traceback (most recent call last): File \"D:\\PROYECTOS\\autoland\\.venv\\Lib\\site-packages\\langgraph\\pregel\\main.py\", line 3060, in stream for _ in runner.tick( ^^^^^^^^^^^^ File \"D:\\PROYECTOS\\autoland\\.venv\\Lib\\site-packages\\langgra…",
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}], \"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, a…",
+   "salidas": "{}"
+  },
+  {
+   "id": "01a1a9e5-8ac3-72fd-8951-03e46c70ebb5",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_extraer",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.203895+00:00",
+   "fin": "2026-11-05T04:09:15.220896+00:00",
+   "duracion_ms": 17.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:1",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [], \"disp\": []}",
+   "salidas": "\"Command(update={'consulta': {'modelo': 'Corolla', 'sede': 'Piura', 'canal': 'whatsapp'}, 'espera': {}, 'evento': {}}, goto='r_validar')\""
+  },
+  {
+   "id": "01a1a9e5-8ac5-7634-a3e3-2e9866f42e4a",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8ac3-72fd-8951-03e46c70ebb5",
+   "nivel": 4,
+   "nombre": "estructurada_ConsultaReserva",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.205896+00:00",
+   "fin": "2026-11-05T04:09:15.213896+00:00",
+   "duracion_ms": 8.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8ac6-7236-a323-bb4e813f345b",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8ac3-72fd-8951-03e46c70ebb5",
+   "nivel": 4,
+   "nombre": "estructurada_ConsultaReserva",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.205896+00:00",
+   "fin": "2026-11-05T04:09:15.213896+00:00",
+   "duracion_ms": 8.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8ac7-7317-9256-600837982f3a",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8ac6-7236-a323-bb4e813f345b",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.206896+00:00",
+   "fin": "2026-11-05T04:09:15.206896+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente Orquestador de Autoland. Extrae la consulta de reserva del mensaje. Modelos válidos: Yaris, Corolla, RAV4, Hilux, Accent, Elantra, Tucson, Creta, Rio, Sportage, Seltos, Versa, Kicks, Frontier, Swift, Vitara, CX-30, Mazda 3. Sedes: Trujillo, Chiclayo,…"
+  },
+  {
+   "id": "01a1a9e5-8ac8-75c2-8fb7-f562a16fc4f8",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8ac6-7236-a323-bb4e813f345b",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.207894+00:00",
+   "fin": "2026-11-05T04:09:15.210897+00:00",
+   "duracion_ms": 3.003,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente Orquestador de Autoland. Extrae la consulta de reserva del mensaje. Modelos válidos: Yaris, Corolla, RAV4, Hilux, Accent, Elantra, Tucson, Creta, Rio, Sportage, Seltos, Versa, Kicks, Frontier, Swift, Vitara, CX-30, Mazda 3. Sedes: Trujillo, Chiclayo, Piura, Lima. Devuelve J…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8ac8-75c2-8fb7-f562a16fc4f8-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8acb-7353-b762-3789781ad2c9",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8ac6-7236-a323-bb4e813f345b",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.210897+00:00",
+   "fin": "2026-11-05T04:09:15.211897+00:00",
+   "duracion_ms": 1.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8ac8-75c2-8fb7-f562a16fc4f8-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8acc-7182-9c65-8705cbfadf92",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8ac6-7236-a323-bb4e813f345b",
+   "nivel": 5,
+   "nombre": "extraer_json",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.211897+00:00",
+   "fin": "2026-11-05T04:09:15.212895+00:00",
+   "duracion_ms": 0.998,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": "{}"
+  },
+  {
+   "id": "01a1a9e5-8acd-707e-92d5-18ef604b5082",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8ac6-7236-a323-bb4e813f345b",
+   "nivel": 5,
+   "nombre": "validar_ConsultaReserva",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.212895+00:00",
+   "fin": "2026-11-05T04:09:15.213896+00:00",
+   "duracion_ms": 1.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:5",
+    "autoland"
+   ],
+   "entradas": "{}",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8ad5-74af-ae01-d9a11c00b063",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_validar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.220896+00:00",
+   "fin": "2026-11-05T04:09:15.229048+00:00",
+   "duracion_ms": 8.152,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:2",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [], \"espera\": {}, \"evento\": {}, \"consulta\"…",
+   "salidas": "\"Command(update={'consulta': {'modelo': 'Corolla', 'sede': 'Piura', 'canal': 'whatsapp', 'descuento_pct': 0.0}, 'desenlace': ''}, goto='r_registrar')\""
+  },
+  {
+   "id": "01a1a9e5-8ade-70d6-9b77-b63bb4c41f95",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_registrar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.229895+00:00",
+   "fin": "2026-11-05T04:09:15.240895+00:00",
+   "duracion_ms": 11.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:3",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [], \"espera\": {}, \"evento\": {}, \"desenlace…",
+   "salidas": "\"Command(update={'reserva': {'cid': 'RS-1F06C9'}}, goto='r_orquestar')\""
+  },
+  {
+   "id": "01a1a9e5-8aec-7107-826b-9a1da796cdc9",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_orquestar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.243898+00:00",
+   "fin": "2026-11-05T04:09:15.250897+00:00",
+   "duracion_ms": 6.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:4",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [], \"espera\": {}, \"evento\": {}, \"desenlace…",
+   "salidas": "\"Command(update={'run': '[DNI]'}, goto=[Send(node='r_disp', arg={'run': '[DNI]', 'sede': 'Trujillo', 'modelo': 'Corolla', 'condicion': None}), Send(node='r_disp', arg={'run': '[DNI]', 'sede': 'Chiclayo', 'modelo': 'Corolla', 'condicion': None}), Send(node='r_disp', arg={'run': '[DNI]', 'sede': 'Piu…"
+  },
+  {
+   "id": "01a1a9e5-8af6-75f5-8648-a1955a369623",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_disp",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.253895+00:00",
+   "fin": "2026-11-05T04:09:15.258896+00:00",
+   "duracion_ms": 5.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"[DNI]\", \"sede\": \"Trujillo\", \"modelo\": \"Corolla\", \"condicion\": null}",
+   "salidas": "[{\"run\": \"[DNI]\", \"sede\": \"Trujillo\", \"vehiculos\": [{\"vin\": \"AL00003\", \"modelo\": \"Corolla\", \"marca\": \"Toyota\", \"segmento\": \"sedan\", \"anio\": 2024, \"condicion\": \"seminuevo\", \"color\": \"gris\", \"sede\": \"Trujillo\", \"estado\": \"disponible\", \"reservado_por\": null, \"bloqueado_en\": null}, {\"vin\": \"AL00005\", \"…"
+  },
+  {
+   "id": "01a1a9e5-8af7-7387-87a1-26e68fd3fca5",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_disp",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.254896+00:00",
+   "fin": "2026-11-05T04:09:15.259895+00:00",
+   "duracion_ms": 4.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"[DNI]\", \"sede\": \"Chiclayo\", \"modelo\": \"Corolla\", \"condicion\": null}",
+   "salidas": "[{\"run\": \"[DNI]\", \"sede\": \"Chiclayo\", \"vehiculos\": [{\"vin\": \"AL00004\", \"modelo\": \"Corolla\", \"marca\": \"Toyota\", \"segmento\": \"sedan\", \"anio\": 2023, \"condicion\": \"seminuevo\", \"color\": \"blanco\", \"sede\": \"Chiclayo\", \"estado\": \"disponible\", \"reservado_por\": null, \"bloqueado_en\": null}]}]"
+  },
+  {
+   "id": "01a1a9e5-8af8-74d9-bf87-492dd8bb1b9e",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_disp",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.256895+00:00",
+   "fin": "2026-11-05T04:09:15.267897+00:00",
+   "duracion_ms": 11.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"[DNI]\", \"sede\": \"Piura\", \"modelo\": \"Corolla\", \"condicion\": null}",
+   "salidas": "[{\"run\": \"[DNI]\", \"sede\": \"Piura\", \"vehiculos\": []}]"
+  },
+  {
+   "id": "01a1a9e5-8af9-748f-b5f3-d23169d3c3b2",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_disp",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.256895+00:00",
+   "fin": "2026-11-05T04:09:15.260898+00:00",
+   "duracion_ms": 4.003,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"[DNI]\", \"sede\": \"Lima\", \"modelo\": \"Corolla\", \"condicion\": null}",
+   "salidas": "[{\"run\": \"[DNI]\", \"sede\": \"Lima\", \"vehiculos\": []}]"
+  },
+  {
+   "id": "01a1a9e5-8afb-72b6-8e99-0c4d7d514318",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_precio",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.258896+00:00",
+   "fin": "2026-11-05T04:09:15.280893+00:00",
+   "duracion_ms": 21.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"[DNI]\", \"modelo\": \"Corolla\"}",
+   "salidas": "{\"run\": \"[DNI]\", \"nuevo\": {\"modelo\": \"Corolla\", \"condicion\": \"nuevo\", \"precio_usd\": 26500.0, \"precio_pen\": 99375.0}, \"seminuevo\": {\"modelo\": \"Corolla\", \"condicion\": \"seminuevo\", \"precio_usd\": 20670.0, \"precio_pen\": 77512.0}, \"politicas\": [\"# Catálogo Autoland\\n- Toyota Yaris: segmento sedan, precio…"
+  },
+  {
+   "id": "01a1a9e5-8b0e-75b4-ac50-56ea0f46d556",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8afb-72b6-8e99-0c4d7d514318",
+   "nivel": 4,
+   "nombre": "KeywordRetriever",
+   "tipo": "retriever",
+   "inicio": "2026-11-05T04:09:15.277895+00:00",
+   "fin": "2026-11-05T04:09:15.280893+00:00",
+   "duracion_ms": 2.998,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "precio descuento reserva Corolla",
+   "salidas": "[\"page_content='# Catálogo Autoland\\n- Toyota Yaris: segmento sedan, precio de lista nuevo USD 18,900; seminuevo desde USD 14,740.\\n- Toyota Corolla: segmento sedan, precio de lista nuevo USD 26,500; seminuevo desde USD 20,670.\\n- Toyota RAV4: segmento suv, precio de lista nuevo USD 38,900; seminue…"
+  },
+  {
+   "id": "01a1a9e5-8afe-7466-b85a-8930c4012dab",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_acuse",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.261896+00:00",
+   "fin": "2026-11-05T04:09:15.271897+00:00",
+   "duracion_ms": 10.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"[DNI]\", \"canal\": \"whatsapp\", \"thread\": \"traza-806be9aa\"}",
+   "salidas": "[{\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy una respuesta.\", \"tipo\": \"acuse\"}]"
+  },
+  {
+   "id": "01a1a9e5-8aff-76a6-88dc-ad70ed76a062",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8afe-7466-b85a-8930c4012dab",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.262895+00:00",
+   "fin": "2026-11-05T04:09:15.266892+00:00",
+   "duracion_ms": 3.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: acuse Contexto: {\"tramite\": \"consulta de reserva\"}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8aff-76a6-88dc-ad71e87c5e1f",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8afe-7466-b85a-8930c4012dab",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.262895+00:00",
+   "fin": "2026-11-05T04:09:15.266892+00:00",
+   "duracion_ms": 3.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: acuse Contexto: {\"tramite\": \"consulta de reserva\"}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b00-7343-b8e2-21005c57b589",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8aff-76a6-88dc-ad71e87c5e1f",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.263895+00:00",
+   "fin": "2026-11-05T04:09:15.264896+00:00",
+   "duracion_ms": 1.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: acuse Contexto: {\"tramite\": \"consulta de reserva\"}",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.', additional_kwargs={}, response_metadata={}), HumanMessa…"
+  },
+  {
+   "id": "01a1a9e5-8b01-7171-b470-107b78562f9b",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8aff-76a6-88dc-ad71e87c5e1f",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.264896+00:00",
+   "fin": "2026-11-05T04:09:15.264896+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.\\nHuman: Tipo: acuse\\nContexto: {\\\"tramite\\\": \\\"consulta de reserva\\\"}\"]",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8b01-7171-b470-107b78562f9b-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8b02-7118-a60f-a642d8d6f220",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8aff-76a6-88dc-ad71e87c5e1f",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.265897+00:00",
+   "fin": "2026-11-05T04:09:15.265897+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8b01-7171-b470-107b78562f9b-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b02-7118-a60f-a64342aa038b",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8aff-76a6-88dc-ad71e87c5e1f",
+   "nivel": 5,
+   "nombre": "limpiar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.265897+00:00",
+   "fin": "2026-11-05T04:09:15.266892+00:00",
+   "duracion_ms": 0.995,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b11-760d-9f46-a648e2c79047",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_consolidar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.281893+00:00",
+   "fin": "2026-11-05T04:09:15.286895+00:00",
+   "duracion_ms": 5.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:6",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "\"Command(update={'reserva': {'cid': 'RS-1F06C9', 'vehiculo': {'vin': 'AL00003', 'modelo': 'Corolla', 'marca': 'Toyota', 'segmento': 'sedan', 'anio': 2024, 'condicion': 'seminuevo', 'color': 'gris', 'sede': 'Trujillo', 'estado': 'disponible', 'reservado_por': None, 'bloqueado_en': None}, 'otra_sede'…"
+  },
+  {
+   "id": "01a1a9e5-8b17-7743-bace-9ee450ce182f",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_bloquear",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.287896+00:00",
+   "fin": "2026-11-05T04:09:15.303896+00:00",
+   "duracion_ms": 16.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:7",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "\"Command(goto='r_descuento')\""
+  },
+  {
+   "id": "01a1a9e5-8b28-7658-a2eb-96e081691d2b",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_descuento",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.303896+00:00",
+   "fin": "2026-11-05T04:09:15.304895+00:00",
+   "duracion_ms": 0.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:8",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "\"Command(update={'reserva': {'cid': 'RS-1F06C9', 'vehiculo': {'vin': 'AL00003', 'modelo': 'Corolla', 'marca': 'Toyota', 'segmento': 'sedan', 'anio': 2024, 'condicion': 'seminuevo', 'color': 'gris', 'sede': 'Trujillo', 'estado': 'disponible', 'reservado_por': None, 'bloqueado_en': None}, 'otra_sede'…"
+  },
+  {
+   "id": "01a1a9e5-8b29-7732-b3d9-10eda303dd0e",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "r_propuesta",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.304895+00:00",
+   "fin": "2026-11-05T04:09:15.314891+00:00",
+   "duracion_ms": 9.996,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:9",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "\"Command(update={'reserva': {'cid': 'RS-1F06C9', 'vehiculo': {'vin': 'AL00003', 'modelo': 'Corolla', 'marca': 'Toyota', 'segmento': 'sedan', 'anio': 2024, 'condicion': 'seminuevo', 'color': 'gris', 'sede': 'Trujillo', 'estado': 'disponible', 'reservado_por': None, 'bloqueado_en': None}, 'otra_sede'…"
+  },
+  {
+   "id": "01a1a9e5-8b2f-728a-b648-614245068a23",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8b29-7732-b3d9-10eda303dd0e",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.310897+00:00",
+   "fin": "2026-11-05T04:09:15.313893+00:00",
+   "duracion_ms": 2.996,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: propuesta_reserva Contexto: {\"vehiculo\": \"Toyota Corolla seminuevo 2024 (gris, VIN AL00003)\", \"sede\": \"Trujillo\", \"precio_final\": 20670, \"precio_final_pen\": 77512, \"nota_descuento\": \"; el traslado desde Trujillo a Piura es sin costo\", \"plazo_h\": 24}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b2f-728a-b648-6143cd5e9043",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8b29-7732-b3d9-10eda303dd0e",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.310897+00:00",
+   "fin": "2026-11-05T04:09:15.313893+00:00",
+   "duracion_ms": 2.996,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: propuesta_reserva Contexto: {\"vehiculo\": \"Toyota Corolla seminuevo 2024 (gris, VIN AL00003)\", \"sede\": \"Trujillo\", \"precio_final\": 20670, \"precio_final_pen\": 77512, \"nota_descuento\": \"; el traslado desde Trujillo a Piura es sin costo\", \"plazo_h\": 24}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b30-76fd-82ed-96f1ae245b76",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8b2f-728a-b648-6143cd5e9043",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.311895+00:00",
+   "fin": "2026-11-05T04:09:15.311895+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: propuesta_reserva Contexto: {\"vehiculo\": \"Toyota Corolla seminuevo 2024 (gris, VIN AL00003)\", \"sede\": \"Trujillo\", \"precio_final\": 20670, \"precio_final_pen\": 77512, \"nota_descuento\": \"; el traslado desde Trujillo a Piura es sin costo\", \"plazo_h\": 24}",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.', additional_kwargs={}, response_metadata={}), HumanMessa…"
+  },
+  {
+   "id": "01a1a9e5-8b30-76fd-82ed-96f2434e5303",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8b2f-728a-b648-6143cd5e9043",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.311895+00:00",
+   "fin": "2026-11-05T04:09:15.312890+00:00",
+   "duracion_ms": 0.995,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.\\nHuman: Tipo: propuesta_reserva\\nContexto: {\\\"vehiculo\\\": \\\"Toyota Corolla seminu…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8b30-76fd-82ed-96f2434e5303-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8b31-77aa-847e-52dfec5eaed6",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8b2f-728a-b648-6143cd5e9043",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.312890+00:00",
+   "fin": "2026-11-05T04:09:15.312890+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8b30-76fd-82ed-96f2434e5303-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b31-77aa-847e-52e0b15e9f2c",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8b2f-728a-b648-6143cd5e9043",
+   "nivel": 5,
+   "nombre": "limpiar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.312890+00:00",
+   "fin": "2026-11-05T04:09:15.313893+00:00",
+   "duracion_ms": 1.003,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b34-7018-90de-bb3829c1675f",
+   "trace_id": "01a1a9e5-8a77-74e1-88cb-b8d0f28f19a1",
+   "parent_run_id": "01a1a9e5-8abc-7569-8a94-f140d58c0f10",
+   "nivel": 3,
+   "nombre": "esperar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.315893+00:00",
+   "fin": "2026-11-05T04:09:15.319894+00:00",
+   "duracion_ms": 4.001,
+   "estado": "PAUSA",
+   "error": "GraphInterrupt((Interrupt(value={'tipo': 'respuesta_propuesta', 'retorno': 'r_respuesta', 'roles': ['cliente'], 'descripcion': 'respuesta del cliente a la propuesta (24 h)', 'horas': 0, 'recordado': False}, id='122169f1bc7f010d31dbcfb6f2aa84ab', response_schema=None),))Traceback (most recent call last): File \"D:\\PROYECTOS\\autoland\\.venv\\Lib\\site-packages\\langgraph\\_internal\\_runnable.py\", line 794, in invoke input = context.run(step.invoke, input, config, **kwargs) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…",
+   "tags": [
+    "graph:step:10",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "{}"
+  },
+  {
+   "id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": null,
+   "nivel": 0,
+   "nombre": "autoland_chat",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.332412+00:00",
+   "fin": "2026-11-05T04:09:15.572501+00:00",
+   "duracion_ms": 240.089,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "autoland"
+   ],
+   "entradas": "\"Command(resume={'texto': 'sí, confirmo', 'rol': 'cliente', 'horas': 0})\"",
+   "salidas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…"
+  },
+  {
+   "id": "01a1a9e5-8b46-7144-8304-f59d23d2207b",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "nivel": 1,
+   "nombre": "ag01",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.334411+00:00",
+   "fin": "2026-11-05T04:09:15.375930+00:00",
+   "duracion_ms": 41.519,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:2",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}], \"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, a…",
+   "salidas": "{\"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy una respuesta.\", \"tipo\": \"acuse\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"Tenemos el Toyota Corolla seminuevo 2024 (gris, VIN AL00003) en Trujil…"
+  },
+  {
+   "id": "01a1a9e5-8b47-72bb-9936-769d19d6ffb9",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b46-7144-8304-f59d23d2207b",
+   "nivel": 2,
+   "nombre": "ag01_reservas",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.335412+00:00",
+   "fin": "2026-11-05T04:09:15.375930+00:00",
+   "duracion_ms": 40.518,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}], \"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, a…",
+   "salidas": "{\"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy una respuesta.\", \"tipo\": \"acuse\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"Tenemos el Toyota Corolla seminuevo 2024 (gris, VIN AL00003) en Trujil…"
+  },
+  {
+   "id": "01a1a9e5-8b4a-7699-80df-57125e056f26",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b47-72bb-9936-769d19d6ffb9",
+   "nivel": 3,
+   "nombre": "esperar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.338410+00:00",
+   "fin": "2026-11-05T04:09:15.339412+00:00",
+   "duracion_ms": 1.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:10",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "{\"texto\": \"sí, confirmo\", \"rol\": \"cliente\", \"horas\": 0}"
+  },
+  {
+   "id": "01a1a9e5-8b4b-74a9-9623-bc741402b451",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b4a-7699-80df-57125e056f26",
+   "nivel": 4,
+   "nombre": "volver",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.338410+00:00",
+   "fin": "2026-11-05T04:09:15.339412+00:00",
+   "duracion_ms": 1.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "r_respuesta"
+  },
+  {
+   "id": "01a1a9e5-8b4e-76d6-9a89-4e162b4e89b3",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b47-72bb-9936-769d19d6ffb9",
+   "nivel": 3,
+   "nombre": "r_respuesta",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.341412+00:00",
+   "fin": "2026-11-05T04:09:15.349417+00:00",
+   "duracion_ms": 8.005,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:11",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "\"Command(update={'espera': {}}, goto='r_confirmar')\""
+  },
+  {
+   "id": "01a1a9e5-8b56-75a8-ad6b-12d21db9c4cc",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b47-72bb-9936-769d19d6ffb9",
+   "nivel": 3,
+   "nombre": "r_confirmar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.349417+00:00",
+   "fin": "2026-11-05T04:09:15.370930+00:00",
+   "duracion_ms": 21.513,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:12",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {}, \"mensajes\": [{\"agente\": \"A4 · Conversacional\", \"texto\"…",
+   "salidas": "\"Command(update={'mensajes': [{'agente': 'A4 · Conversacional', 'texto': '¡Listo! Tu reserva RS-1F06C9 está confirmada: Toyota Corolla seminuevo 2024 (gris, VIN AL00003) en Trujillo, precio final US$ 20,670. Te esperamos en la sede para completar la compra.', 'tipo': 'constancia_reserva'}], 'desenl…"
+  },
+  {
+   "id": "01a1a9e5-8b61-71cf-b771-69023d7b96cd",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b56-75a8-ad6b-12d21db9c4cc",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.360930+00:00",
+   "fin": "2026-11-05T04:09:15.364932+00:00",
+   "duracion_ms": 4.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: constancia_reserva Contexto: {\"codigo\": \"RS-1F06C9\", \"vehiculo\": \"Toyota Corolla seminuevo 2024 (gris, VIN AL00003)\", \"sede\": \"Trujillo\", \"precio_final\": 20670}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b62-71c7-a897-a2f7877dd9b4",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b56-75a8-ad6b-12d21db9c4cc",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.361931+00:00",
+   "fin": "2026-11-05T04:09:15.364932+00:00",
+   "duracion_ms": 3.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: constancia_reserva Contexto: {\"codigo\": \"RS-1F06C9\", \"vehiculo\": \"Toyota Corolla seminuevo 2024 (gris, VIN AL00003)\", \"sede\": \"Trujillo\", \"precio_final\": 20670}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b62-71c7-a897-a2f8ad599278",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b62-71c7-a897-a2f7877dd9b4",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.361931+00:00",
+   "fin": "2026-11-05T04:09:15.362932+00:00",
+   "duracion_ms": 1.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: constancia_reserva Contexto: {\"codigo\": \"RS-1F06C9\", \"vehiculo\": \"Toyota Corolla seminuevo 2024 (gris, VIN AL00003)\", \"sede\": \"Trujillo\", \"precio_final\": 20670}",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.', additional_kwargs={}, response_metadata={}), HumanMessa…"
+  },
+  {
+   "id": "01a1a9e5-8b63-7074-ae15-555cc1771120",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b62-71c7-a897-a2f7877dd9b4",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.362932+00:00",
+   "fin": "2026-11-05T04:09:15.363932+00:00",
+   "duracion_ms": 1.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.\\nHuman: Tipo: constancia_reserva\\nContexto: {\\\"codigo\\\": \\\"RS-1F06C9\\\", \\\"vehicul…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8b63-7074-ae15-555cc1771120-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8b64-732a-a4be-406abe04fcf6",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b62-71c7-a897-a2f7877dd9b4",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.363932+00:00",
+   "fin": "2026-11-05T04:09:15.363932+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8b63-7074-ae15-555cc1771120-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b64-732a-a4be-406bcc430c13",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b62-71c7-a897-a2f7877dd9b4",
+   "nivel": 5,
+   "nombre": "limpiar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.363932+00:00",
+   "fin": "2026-11-05T04:09:15.364932+00:00",
+   "duracion_ms": 1.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b71-710a-ad96-e1fcd87387df",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "nivel": 1,
+   "nombre": "coordinador",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.376931+00:00",
+   "fin": "2026-11-05T04:09:15.382454+00:00",
+   "duracion_ms": 5.523,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:3",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…",
+   "salidas": "\"Command(update={'resultados': [{'proceso': 'reserva', 'desenlace': 'Reserva confirmada', 'resultado': {'codigo_reserva': 'RS-1F06C9', 'vin': 'AL00003', 'modelo': 'Corolla', 'condicion': 'seminuevo', 'sede': 'Trujillo', 'precio_final_usd': 20670, 'precio_final_pen': 77512}}], 'plan': [], 'actual': …"
+  },
+  {
+   "id": "01a1a9e5-8b78-7273-ba1d-74dcba927c51",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "nivel": 1,
+   "nombre": "ag02",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.383452+00:00",
+   "fin": "2026-11-05T04:09:15.550973+00:00",
+   "duracion_ms": 167.521,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:4",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…",
+   "salidas": "{\"mensajes\": [{\"agente\": \"A8 · Conversacional\", \"texto\": \"¡Hola, Ana! Recibimos tu solicitud de crédito y ya la estamos procesando. En unos momentos te doy una respuesta.\", \"tipo\": \"acuse\"}, {\"agente\": \"A6 · Entidad\", \"texto\": \"Propone banco andino (p=0.77, puntaje): cumple sus criterios con cuota …"
+  },
+  {
+   "id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dcba927c51",
+   "nivel": 2,
+   "nombre": "ag02_expedientes",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.384454+00:00",
+   "fin": "2026-11-05T04:09:15.550973+00:00",
+   "duracion_ms": 166.519,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…",
+   "salidas": "{\"mensajes\": [{\"agente\": \"A8 · Conversacional\", \"texto\": \"¡Hola, Ana! Recibimos tu solicitud de crédito y ya la estamos procesando. En unos momentos te doy una respuesta.\", \"tipo\": \"acuse\"}, {\"agente\": \"A6 · Entidad\", \"texto\": \"Propone banco andino (p=0.77, puntaje): cumple sus criterios con cuota …"
+  },
+  {
+   "id": "01a1a9e5-8b81-71e2-9764-ac5addab37e7",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_extraer",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.393455+00:00",
+   "fin": "2026-11-05T04:09:15.405454+00:00",
+   "duracion_ms": 11.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:1",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'solicitud': {'nombre': 'Ana Torres', 'dni': '[DNI]', 'ingreso_mensual': 5680.0, 'modelo': 'Corolla', 'cuota_inicial': 20000.0, 'plazo_meses': 48, 'documentos': ['dni_ana.txt', 'boleta_ana.txt']}, 'espera': {}, 'evento': {}}, goto='c_validar')\""
+  },
+  {
+   "id": "01a1a9e5-8b82-77db-9c33-67afd7b00153",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b81-71e2-9764-ac5addab37e7",
+   "nivel": 4,
+   "nombre": "estructurada_SolicitudCredito",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.394453+00:00",
+   "fin": "2026-11-05T04:09:15.398453+00:00",
+   "duracion_ms": 4.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8b83-75fd-93d0-46951304adf3",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b81-71e2-9764-ac5addab37e7",
+   "nivel": 4,
+   "nombre": "estructurada_SolicitudCredito",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.394453+00:00",
+   "fin": "2026-11-05T04:09:15.398453+00:00",
+   "duracion_ms": 4.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8b83-75fd-93d0-46964542ee5d",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b83-75fd-93d0-46951304adf3",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.395451+00:00",
+   "fin": "2026-11-05T04:09:15.395451+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente Orquestador de expedientes de Autoland. Extrae la solicitud de crédito vehicular del mensaje. Modelos válidos: Yaris, Corolla, RAV4, Hilux, Accent, Elantra, Tucson, Creta, Rio, Sportage, Seltos, Versa, Kicks, Frontier, Swift, Vitara, CX-30, Mazda 3. …"
+  },
+  {
+   "id": "01a1a9e5-8b84-7069-9218-6e0a79a61a4e",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b83-75fd-93d0-46951304adf3",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.396452+00:00",
+   "fin": "2026-11-05T04:09:15.396452+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente Orquestador de expedientes de Autoland. Extrae la solicitud de crédito vehicular del mensaje. Modelos válidos: Yaris, Corolla, RAV4, Hilux, Accent, Elantra, Tucson, Creta, Rio, Sportage, Seltos, Versa, Kicks, Frontier, Swift, Vitara, CX-30, Mazda 3. Devuelve JSON con las cl…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8b84-7069-9218-6e0a79a61a4e-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8b85-75f4-a0a7-ad9df75927cc",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b83-75fd-93d0-46951304adf3",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.396452+00:00",
+   "fin": "2026-11-05T04:09:15.397453+00:00",
+   "duracion_ms": 1.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8b84-7069-9218-6e0a79a61a4e-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8b85-75f4-a0a7-ad9ebd01b5b4",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b83-75fd-93d0-46951304adf3",
+   "nivel": 5,
+   "nombre": "extraer_json",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.397453+00:00",
+   "fin": "2026-11-05T04:09:15.397453+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": "{}"
+  },
+  {
+   "id": "01a1a9e5-8b86-71ca-8c8a-ab97bb127262",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b83-75fd-93d0-46951304adf3",
+   "nivel": 5,
+   "nombre": "validar_SolicitudCredito",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.397453+00:00",
+   "fin": "2026-11-05T04:09:15.398453+00:00",
+   "duracion_ms": 1.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:5",
+    "autoland"
+   ],
+   "entradas": "{}",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8b8e-7703-a29c-d7b291545438",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_validar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.406454+00:00",
+   "fin": "2026-11-05T04:09:15.412453+00:00",
+   "duracion_ms": 5.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:2",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'desenlace': ''}, goto='c_idempotencia')\""
+  },
+  {
+   "id": "01a1a9e5-8b95-70db-b19b-64ecc7c03304",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_idempotencia",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.413452+00:00",
+   "fin": "2026-11-05T04:09:15.420452+00:00",
+   "duracion_ms": 7.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:3",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'solicitud': {'nombre': 'Ana Torres', 'dni': '[DNI]', 'ingreso_mensual': 5680.0, 'modelo': 'Corolla', 'cuota_inicial': 20000.0, 'plazo_meses': 48, 'documentos': ['dni_ana.txt', 'boleta_ana.txt'], 'clave': '1328f909e58f98be66eae2b7'}}, goto='c_vehiculo')\""
+  },
+  {
+   "id": "01a1a9e5-8b9d-76d8-a176-9fe72a54e53a",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_vehiculo",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.421454+00:00",
+   "fin": "2026-11-05T04:09:15.426978+00:00",
+   "duracion_ms": 5.524,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:4",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'solicitud': {'nombre': 'Ana Torres', 'dni': '[DNI]', 'ingreso_mensual': 5680.0, 'modelo': 'Corolla', 'cuota_inicial': 20000.0, 'plazo_meses': 48, 'documentos': ['dni_ana.txt', 'boleta_ana.txt'], 'clave': '1328f909e58f98be66eae2b7', 'vin': 'AL00003', 'precio_pen': 77512.0, 'monto_f…"
+  },
+  {
+   "id": "01a1a9e5-8ba4-759a-af96-b68f8fcfb33f",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_registrar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.427975+00:00",
+   "fin": "2026-11-05T04:09:15.441973+00:00",
+   "duracion_ms": 13.998,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'expediente': {'id': 'EX-C7A07A', 'nombre': 'Ana Torres', 'dni': '[DNI]', 'ingreso_mensual': 5680.0, 'modelo': 'Corolla', 'cuota_inicial': 20000.0, 'plazo_meses': 48, 'documentos': ['dni_ana.txt', 'boleta_ana.txt'], 'clave': '1328f909e58f98be66eae2b7', 'vin': 'AL00003', 'precio_pen…"
+  },
+  {
+   "id": "01a1a9e5-8bb3-76ce-a95a-939cfa4cf4a4",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_orquestar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.442975+00:00",
+   "fin": "2026-11-05T04:09:15.448975+00:00",
+   "duracion_ms": 6.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:6",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'run': 'f3f197be'}, goto=[Send(node='c_doc', arg={'run': 'f3f197be', 'nombre': 'dni_ana.txt'}), Send(node='c_doc', arg={'run': 'f3f197be', 'nombre': 'boleta_ana.txt'}), Send(node='c_acuse', arg={'run': 'f3f197be', 'canal': 'whatsapp', 'thread': 'traza-806be9aa', 'nombre': 'Ana Torr…"
+  },
+  {
+   "id": "01a1a9e5-8bbb-712c-9f25-3c3028c7cfd6",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_doc",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.450976+00:00",
+   "fin": "2026-11-05T04:09:15.479979+00:00",
+   "duracion_ms": 29.003,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:7",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"f3f197be\", \"nombre\": \"dni_ana.txt\"}",
+   "salidas": "[{\"run\": \"f3f197be\", \"nombre\": \"dni_ana.txt\", \"campos\": {\"tipo\": \"dni\", \"dni\": \"[DNI]\", \"nombres\": \"ANA LUCÍA\", \"apellidos\": \"TORRES VEGA\"}}]"
+  },
+  {
+   "id": "01a1a9e5-8bbb-712c-9f25-3c31f19c25b6",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_doc",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.450976+00:00",
+   "fin": "2026-11-05T04:09:15.466974+00:00",
+   "duracion_ms": 15.998,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:7",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"f3f197be\", \"nombre\": \"boleta_ana.txt\"}",
+   "salidas": "[{\"run\": \"f3f197be\", \"nombre\": \"boleta_ana.txt\", \"campos\": {\"tipo\": \"boleta\", \"dni\": \"[DNI]\", \"empleador\": \"Agroindustrial La Libertad S.A.C.\", \"ingreso_bruto\": 6800.0, \"ingreso_neto\": 5680.0, \"fecha_ingreso\": \"02/05/2019\"}}]"
+  },
+  {
+   "id": "01a1a9e5-8bbd-7274-85ca-e7a1bdc1671d",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_acuse",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.452973+00:00",
+   "fin": "2026-11-05T04:09:15.467974+00:00",
+   "duracion_ms": 15.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:7",
+    "autoland"
+   ],
+   "entradas": "{\"run\": \"f3f197be\", \"canal\": \"whatsapp\", \"thread\": \"traza-806be9aa\", \"nombre\": \"Ana Torres\"}",
+   "salidas": "[{\"agente\": \"A8 · Conversacional\", \"texto\": \"¡Hola, Ana! Recibimos tu solicitud de crédito y ya la estamos procesando. En unos momentos te doy una respuesta.\", \"tipo\": \"acuse\"}]"
+  },
+  {
+   "id": "01a1a9e5-8bbe-73e8-bb71-dfeeddf5820a",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bbd-7274-85ca-e7a1bdc1671d",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.453973+00:00",
+   "fin": "2026-11-05T04:09:15.458975+00:00",
+   "duracion_ms": 5.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: acuse Contexto: {\"tramite\": \"solicitud de crédito\", \"nombre\": \"Ana Torres\"}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8bbe-73e8-bb71-dfefc6b653bf",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bbd-7274-85ca-e7a1bdc1671d",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.453973+00:00",
+   "fin": "2026-11-05T04:09:15.458975+00:00",
+   "duracion_ms": 5.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: acuse Contexto: {\"tramite\": \"solicitud de crédito\", \"nombre\": \"Ana Torres\"}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8bbf-75f5-af38-f32eec422d3d",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bbe-73e8-bb71-dfefc6b653bf",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.454974+00:00",
+   "fin": "2026-11-05T04:09:15.455974+00:00",
+   "duracion_ms": 1.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: acuse Contexto: {\"tramite\": \"solicitud de crédito\", \"nombre\": \"Ana Torres\"}",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.', additional_kwargs={}, response_metadata={}), HumanMessa…"
+  },
+  {
+   "id": "01a1a9e5-8bc0-757d-a946-113b0dda35f6",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bbe-73e8-bb71-dfefc6b653bf",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.455974+00:00",
+   "fin": "2026-11-05T04:09:15.455974+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.\\nHuman: Tipo: acuse\\nContexto: {\\\"tramite\\\": \\\"solicitud de crédito\\\", \\\"nombre\\\"…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8bc0-757d-a946-113b0dda35f6-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8bc1-7005-9548-eedfc784f455",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bbe-73e8-bb71-dfefc6b653bf",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.456974+00:00",
+   "fin": "2026-11-05T04:09:15.456974+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8bc0-757d-a946-113b0dda35f6-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8bc1-7005-9548-eee0c25fe8ea",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bbe-73e8-bb71-dfefc6b653bf",
+   "nivel": 5,
+   "nombre": "limpiar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.456974+00:00",
+   "fin": "2026-11-05T04:09:15.458975+00:00",
+   "duracion_ms": 2.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8bda-73fa-9b08-49bc61bc4bd3",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_consolidar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.481973+00:00",
+   "fin": "2026-11-05T04:09:15.497969+00:00",
+   "duracion_ms": 15.996,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:8",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'expediente': {'id': 'EX-C7A07A', 'nombre': 'Ana Torres', 'dni': '[DNI]', 'ingreso_mensual': 5680.0, 'modelo': 'Corolla', 'cuota_inicial': 20000.0, 'plazo_meses': 48, 'documentos': ['dni_ana.txt', 'boleta_ana.txt'], 'clave': '1328f909e58f98be66eae2b7', 'vin': 'AL00003', 'precio_pen…"
+  },
+  {
+   "id": "01a1a9e5-8beb-71bb-9276-c16b9ff70b92",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_decidir",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.498974+00:00",
+   "fin": "2026-11-05T04:09:15.508974+00:00",
+   "duracion_ms": 10.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:9",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'expediente': {'id': 'EX-C7A07A', 'nombre': 'Ana Torres', 'dni': '[DNI]', 'ingreso_mensual': 5680.0, 'modelo': 'Corolla', 'cuota_inicial': 20000.0, 'plazo_meses': 48, 'documentos': ['dni_ana.txt', 'boleta_ana.txt'], 'clave': '1328f909e58f98be66eae2b7', 'vin': 'AL00003', 'precio_pen…"
+  },
+  {
+   "id": "01a1a9e5-8bec-747f-b51b-93ccba555bad",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8beb-71bb-9276-c16b9ff70b92",
+   "nivel": 4,
+   "nombre": "estructurada_EntidadPropuesta",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.500975+00:00",
+   "fin": "2026-11-05T04:09:15.504972+00:00",
+   "duracion_ms": 3.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Expediente: {\"monto_financiar\": 57512, \"ingreso_mensual\": 5680, \"plazo_meses\": 48} Evaluación: {\"Banco Andino\": {\"elegible\": true, \"cuota\": 1511.69, \"ratio\": 0.266, \"tasa_anual\": 11.9, \"motivos\": []}, \"Financiera Norte\": {\"elegible\": true, \"cuota\": 1615.22, \"ratio\": 0.284, \"tasa_anual\": 15.5, \"moti…",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8bed-7045-a971-7d04107f47e9",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8beb-71bb-9276-c16b9ff70b92",
+   "nivel": 4,
+   "nombre": "estructurada_EntidadPropuesta",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.500975+00:00",
+   "fin": "2026-11-05T04:09:15.504972+00:00",
+   "duracion_ms": 3.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Expediente: {\"monto_financiar\": 57512, \"ingreso_mensual\": 5680, \"plazo_meses\": 48} Evaluación: {\"Banco Andino\": {\"elegible\": true, \"cuota\": 1511.69, \"ratio\": 0.266, \"tasa_anual\": 11.9, \"motivos\": []}, \"Financiera Norte\": {\"elegible\": true, \"cuota\": 1615.22, \"ratio\": 0.284, \"tasa_anual\": 15.5, \"moti…",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8bed-7045-a971-7d05b31b0978",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bed-7045-a971-7d04107f47e9",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.500975+00:00",
+   "fin": "2026-11-05T04:09:15.501976+00:00",
+   "duracion_ms": 1.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Expediente: {\"monto_financiar\": 57512, \"ingreso_mensual\": 5680, \"plazo_meses\": 48} Evaluación: {\"Banco Andino\": {\"elegible\": true, \"cuota\": 1511.69, \"ratio\": 0.266, \"tasa_anual\": 11.9, \"motivos\": []}, \"Financiera Norte\": {\"elegible\": true, \"cuota\": 1615.22, \"ratio\": 0.284, \"tasa_anual\": 15.5, \"moti…",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente de Decisión de créditos de Autoland. Con los datos del expediente y los criterios de las entidades, elige la entidad financiera más adecuada. Devuelve JSON {entidad, motivo, confianza} con confianza entre 0 y 1.', additional_kwargs={}, response_metad…"
+  },
+  {
+   "id": "01a1a9e5-8bee-7193-b6ce-6a1f9f26acbd",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bed-7045-a971-7d04107f47e9",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.501976+00:00",
+   "fin": "2026-11-05T04:09:15.502977+00:00",
+   "duracion_ms": 1.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente de Decisión de créditos de Autoland. Con los datos del expediente y los criterios de las entidades, elige la entidad financiera más adecuada. Devuelve JSON {entidad, motivo, confianza} con confianza entre 0 y 1.\\nHuman: Expediente: {\\\"monto_financiar\\\": 57512, \\\"ingreso_men…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8bee-7193-b6ce-6a1f9f26acbd-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8bef-7727-bfa7-318caad1f51a",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bed-7045-a971-7d04107f47e9",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.502977+00:00",
+   "fin": "2026-11-05T04:09:15.503975+00:00",
+   "duracion_ms": 0.998,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8bee-7193-b6ce-6a1f9f26acbd-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8bf0-727b-b8a3-3ebaffee78d5",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bed-7045-a971-7d04107f47e9",
+   "nivel": 5,
+   "nombre": "extraer_json",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.503975+00:00",
+   "fin": "2026-11-05T04:09:15.503975+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": "{}"
+  },
+  {
+   "id": "01a1a9e5-8bf0-727b-b8a3-3ebbb7ead451",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8bed-7045-a971-7d04107f47e9",
+   "nivel": 5,
+   "nombre": "validar_EntidadPropuesta",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.503975+00:00",
+   "fin": "2026-11-05T04:09:15.504972+00:00",
+   "duracion_ms": 0.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:5",
+    "autoland"
+   ],
+   "entradas": "{}",
+   "salidas": "null"
+  },
+  {
+   "id": "01a1a9e5-8bf6-75d2-bb72-b9d0976c3c71",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_enviar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.509975+00:00",
+   "fin": "2026-11-05T04:09:15.519976+00:00",
+   "duracion_ms": 10.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:10",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'expediente': {'id': 'EX-C7A07A', 'nombre': 'Ana Torres', 'dni': '[DNI]', 'ingreso_mensual': 5680.0, 'modelo': 'Corolla', 'cuota_inicial': 20000.0, 'plazo_meses': 48, 'documentos': ['dni_ana.txt', 'boleta_ana.txt'], 'clave': '1328f909e58f98be66eae2b7', 'vin': 'AL00003', 'precio_pen…"
+  },
+  {
+   "id": "01a1a9e5-8c01-74c3-b99a-ef2433a473db",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b78-7273-ba1d-74dd457ef76d",
+   "nivel": 3,
+   "nombre": "c_respuesta",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.520975+00:00",
+   "fin": "2026-11-05T04:09:15.544973+00:00",
+   "duracion_ms": 23.998,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:11",
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"Quiero reservar un Corolla en Piura y financiarlo: soy Ana Torres, DNI [DNI], gano 5680 soles, inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt\", \"previo\": \"\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"contexto\": {\"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\"…",
+   "salidas": "\"Command(update={'mensajes': [{'agente': 'A8 · Conversacional', 'texto': '¡Buenas noticias! Banco Andino aprobó tu crédito para el Corolla: cuota de S/ 1,511.69 a 48 meses. Un asesor te contactará para la firma.', 'tipo': 'credito_aprobado'}], 'desenlace': 'Crédito aprobado', 'resultado': {'expedie…"
+  },
+  {
+   "id": "01a1a9e5-8c13-7108-bc77-55b29a82ec28",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c01-74c3-b99a-ef2433a473db",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.538977+00:00",
+   "fin": "2026-11-05T04:09:15.543973+00:00",
+   "duracion_ms": 4.996,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: credito_aprobado Contexto: {\"entidad\": \"Banco Andino\", \"modelo\": \"Corolla\", \"plazo_meses\": 48, \"cuota\": 1511.69, \"detalle\": \"Aprobado a 11.9% anual\"}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c13-7108-bc77-55b353771f11",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c01-74c3-b99a-ef2433a473db",
+   "nivel": 4,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.539972+00:00",
+   "fin": "2026-11-05T04:09:15.543973+00:00",
+   "duracion_ms": 4.001,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: credito_aprobado Contexto: {\"entidad\": \"Banco Andino\", \"modelo\": \"Corolla\", \"plazo_meses\": 48, \"cuota\": 1511.69, \"detalle\": \"Aprobado a 11.9% anual\"}",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c14-71b8-ab93-4d4367737a21",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c13-7108-bc77-55b353771f11",
+   "nivel": 5,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.539972+00:00",
+   "fin": "2026-11-05T04:09:15.540976+00:00",
+   "duracion_ms": 1.004,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Tipo: credito_aprobado Contexto: {\"entidad\": \"Banco Andino\", \"modelo\": \"Corolla\", \"plazo_meses\": 48, \"cuota\": 1511.69, \"detalle\": \"Aprobado a 11.9% anual\"}",
+   "salidas": "\"messages=[SystemMessage(content='Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.', additional_kwargs={}, response_metadata={}), HumanMessa…"
+  },
+  {
+   "id": "01a1a9e5-8c16-7439-b477-92f16cf03013",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c13-7108-bc77-55b353771f11",
+   "nivel": 5,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.541973+00:00",
+   "fin": "2026-11-05T04:09:15.541973+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el Agente Conversacional de Autoland. Redacta un mensaje breve (máximo 3 oraciones), cordial y en español neutro para el cliente. Usa solo los datos del contexto; no inventes precios, fechas ni códigos.\\nHuman: Tipo: credito_aprobado\\nContexto: {\\\"entidad\\\": \\\"Banco Andino\\\", \\\"model…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8c16-7439-b477-92f16cf03013-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8c16-7439-b477-92f2ea952395",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c13-7108-bc77-55b353771f11",
+   "nivel": 5,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.541973+00:00",
+   "fin": "2026-11-05T04:09:15.542973+00:00",
+   "duracion_ms": 1.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8c16-7439-b477-92f16cf03013-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c17-71f1-97e2-1a51745fc917",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c13-7108-bc77-55b353771f11",
+   "nivel": 5,
+   "nombre": "limpiar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.542973+00:00",
+   "fin": "2026-11-05T04:09:15.543973+00:00",
+   "duracion_ms": 1.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c20-75ba-bd05-0a2dce3358ec",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "nivel": 1,
+   "nombre": "coordinador",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.551973+00:00",
+   "fin": "2026-11-05T04:09:15.551973+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:5",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…",
+   "salidas": "\"Command(update={'resultados': [{'proceso': 'reserva', 'desenlace': 'Reserva confirmada', 'resultado': {'codigo_reserva': 'RS-1F06C9', 'vin': 'AL00003', 'modelo': 'Corolla', 'condicion': 'seminuevo', 'sede': 'Trujillo', 'precio_final_usd': 20670, 'precio_final_pen': 77512}}, {'proceso': 'credito', …"
+  },
+  {
+   "id": "01a1a9e5-8c22-71e4-8398-b8622b9bc4d8",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "nivel": 1,
+   "nombre": "sintesis",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.553973+00:00",
+   "fin": "2026-11-05T04:09:15.567497+00:00",
+   "duracion_ms": 13.524,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:6",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…",
+   "salidas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Resumen de tu solicitud:\\n• AG-01 reserva: Reserva confirmada\\n• AG-02 crédito: Crédito aprobado\", \"estilo\": \"agente\"}], \"desenlace\": \"Reserva confirmada · Crédito aprobado\"}"
+  },
+  {
+   "id": "01a1a9e5-8c23-7364-af7e-c4f2c1f923f2",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c22-71e4-8398-b8622b9bc4d8",
+   "nivel": 2,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.554972+00:00",
+   "fin": "2026-11-05T04:09:15.560496+00:00",
+   "duracion_ms": 5.524,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Contexto: [{\"tramite\": \"AG-01 reserva\", \"desenlace\": \"Reserva confirmada\", \"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\": \"Corolla\", \"condicion\": \"seminuevo\", \"sede\": \"Trujillo\", \"precio_final_usd\": 20670, \"precio_final_pen\": 77512}, {\"tramite\": \"AG-02 crédito\", \"desenlace\": \"Crédito ap…",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c23-7364-af7e-c4f3386b02cb",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c22-71e4-8398-b8622b9bc4d8",
+   "nivel": 2,
+   "nombre": "cadena_texto",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.554972+00:00",
+   "fin": "2026-11-05T04:09:15.560496+00:00",
+   "duracion_ms": 5.524,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Contexto: [{\"tramite\": \"AG-01 reserva\", \"desenlace\": \"Reserva confirmada\", \"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\": \"Corolla\", \"condicion\": \"seminuevo\", \"sede\": \"Trujillo\", \"precio_final_usd\": 20670, \"precio_final_pen\": 77512}, {\"tramite\": \"AG-02 crédito\", \"desenlace\": \"Crédito ap…",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c25-770d-bd52-55c0bc6fc0f8",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c23-7364-af7e-c4f3386b02cb",
+   "nivel": 3,
+   "nombre": "ChatPromptTemplate",
+   "tipo": "prompt",
+   "inicio": "2026-11-05T04:09:15.556977+00:00",
+   "fin": "2026-11-05T04:09:15.557974+00:00",
+   "duracion_ms": 0.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "Contexto: [{\"tramite\": \"AG-01 reserva\", \"desenlace\": \"Reserva confirmada\", \"codigo_reserva\": \"RS-1F06C9\", \"vin\": \"AL00003\", \"modelo\": \"Corolla\", \"condicion\": \"seminuevo\", \"sede\": \"Trujillo\", \"precio_final_usd\": 20670, \"precio_final_pen\": 77512}, {\"tramite\": \"AG-02 crédito\", \"desenlace\": \"Crédito ap…",
+   "salidas": "\"messages=[SystemMessage(content='Eres el supervisor de Autoland. Resume para el cliente, en máximo 3 oraciones y en español neutro, el resultado de cada trámite que se atendió. Usa solo los datos del contexto; no inventes precios, códigos ni fechas.', additional_kwargs={}, response_metadata={}), H…"
+  },
+  {
+   "id": "01a1a9e5-8c26-742c-a07e-c845bc963d71",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c23-7364-af7e-c4f3386b02cb",
+   "nivel": 3,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.558501+00:00",
+   "fin": "2026-11-05T04:09:15.558501+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:2",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el supervisor de Autoland. Resume para el cliente, en máximo 3 oraciones y en español neutro, el resultado de cada trámite que se atendió. Usa solo los datos del contexto; no inventes precios, códigos ni fechas.\\nHuman: Contexto: [{\\\"tramite\\\": \\\"AG-01 reserva\\\", \\\"desenlace\\\": \\\"Res…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8c26-742c-a07e-c845bc963d71-0\", \"tool_calls\": [], \"in…"
+  },
+  {
+   "id": "01a1a9e5-8c27-7319-9486-f19dd585d9b5",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c23-7364-af7e-c4f3386b02cb",
+   "nivel": 3,
+   "nombre": "StrOutputParser",
+   "tipo": "parser",
+   "inicio": "2026-11-05T04:09:15.558501+00:00",
+   "fin": "2026-11-05T04:09:15.559498+00:00",
+   "duracion_ms": 0.997,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:3",
+    "autoland"
+   ],
+   "entradas": "\"content='' additional_kwargs={} response_metadata={} id='lc_run--01a1a9e5-8c26-742c-a07e-c845bc963d71-0' tool_calls=[] invalid_tool_calls=[]\"",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c27-7319-9486-f19efbb50473",
+   "trace_id": "01a1a9e5-8b44-750b-bced-16c296e03676",
+   "parent_run_id": "01a1a9e5-8c23-7364-af7e-c4f3386b02cb",
+   "nivel": 3,
+   "nombre": "limpiar",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.559498+00:00",
+   "fin": "2026-11-05T04:09:15.560496+00:00",
+   "duracion_ms": 0.998,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:4",
+    "autoland"
+   ],
+   "entradas": "",
+   "salidas": ""
+  },
+  {
+   "id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "trace_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "parent_run_id": null,
+   "nivel": 0,
+   "nombre": "autoland_chat",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.573498+00:00",
+   "fin": "2026-11-05T04:09:15.617498+00:00",
+   "duracion_ms": 44.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "autoland"
+   ],
+   "entradas": "{\"entrada\": \"¿Cuál es el horario de atención en las sedes?\", \"rol\": \"cliente\", \"canal\": \"whatsapp\", \"modo\": \"\"}",
+   "salidas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…"
+  },
+  {
+   "id": "01a1a9e5-8c3a-7621-9909-6b0207c6e3d1",
+   "trace_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "parent_run_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "nivel": 1,
+   "nombre": "orquestador",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.577497+00:00",
+   "fin": "2026-11-05T04:09:15.592499+00:00",
+   "duracion_ms": 15.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:9",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…",
+   "salidas": "\"Command(update={'plan': [], 'resultados': [], 'resultado': {}, 'contexto': {}, 'actual': '', 'previo': '', 'entrada': '¿Cuál es el horario de atención en las sedes?', 'proceso': 'otro', 'desenlace': '', 'mensajes': [{'agente': 'Orquestador · supervisor', 'texto': 'Intención: otro · p=0.52 (reglas)…"
+  },
+  {
+   "id": "01a1a9e5-8c4a-710b-81a1-71c1fb1a8005",
+   "trace_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "parent_run_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "nivel": 1,
+   "nombre": "general",
+   "tipo": "chain",
+   "inicio": "2026-11-05T04:09:15.593502+00:00",
+   "fin": "2026-11-05T04:09:15.614501+00:00",
+   "duracion_ms": 20.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "graph:step:10",
+    "autoland"
+   ],
+   "entradas": "{\"mensajes\": [{\"agente\": \"Orquestador · supervisor\", \"texto\": \"Plan del supervisor: 1) AG-01 reserva → 2) AG-02 crédito (uno tras otro).\", \"estilo\": \"sistema\"}, {\"agente\": \"A4 · Conversacional\", \"texto\": \"¡Hola! Recibimos tu consulta de reserva y ya la estamos procesando. En unos momentos te doy un…",
+   "salidas": "{\"mensajes\": [{\"agente\": \"Asistente · herramientas\", \"texto\": \"Horario de atención en sedes: lunes a sábado de 9:00 a 19:00; domingos de 10:00 a 14:00.\\n\\n¿Te ayudo a reservar un vehículo o a solicitar un crédito vehicular?\", \"estilo\": \"agente\"}], \"desenlace\": \"Consulta general atendida\"}"
+  },
+  {
+   "id": "01a1a9e5-8c51-7412-9263-d82558da0c79",
+   "trace_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "parent_run_id": "01a1a9e5-8c4a-710b-81a1-71c1fb1a8005",
+   "nivel": 2,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.600497+00:00",
+   "fin": "2026-11-05T04:09:15.602499+00:00",
+   "duracion_ms": 2.002,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el asistente de Autoland, una concesionaria de autos. Para responder usa las herramientas: politicas_buscar (políticas, horarios, garantía, sedes), crm_precio (precio de lista), crm_disponibilidad (stock de un modelo en una sede) y crm_inventario (vehículos disponibles por segmento o…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8c51-7412-9263-d82558da0c79-0\", \"tool_calls\": [{\"name…"
+  },
+  {
+   "id": "01a1a9e5-8c53-7629-8897-19dc0d1df40d",
+   "trace_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "parent_run_id": "01a1a9e5-8c4a-710b-81a1-71c1fb1a8005",
+   "nivel": 2,
+   "nombre": "politicas_buscar",
+   "tipo": "tool",
+   "inicio": "2026-11-05T04:09:15.603497+00:00",
+   "fin": "2026-11-05T04:09:15.607496+00:00",
+   "duracion_ms": 3.999,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "¿Cuál es el horario de atención en las sedes?",
+   "salidas": "[\"# Preguntas frecuentes de Autoland\\n- Sedes: Trujillo, Chiclayo, Piura y Lima.\\n- Horario de atención en sedes: lunes a sábado de 9:00 a 19:00; domingos de 10:00 a 14:00.\\n- Canales de contacto: WhatsApp, llamada telefónica o visita a cualquier sede.\\n- Garantía: los vehículos nuevos tienen 3 año…"
+  },
+  {
+   "id": "01a1a9e5-8c54-704b-ad09-b64356b3b833",
+   "trace_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "parent_run_id": "01a1a9e5-8c53-7629-8897-19dc0d1df40d",
+   "nivel": 3,
+   "nombre": "KeywordRetriever",
+   "tipo": "retriever",
+   "inicio": "2026-11-05T04:09:15.604505+00:00",
+   "fin": "2026-11-05T04:09:15.607496+00:00",
+   "duracion_ms": 2.991,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "autoland"
+   ],
+   "entradas": "¿Cuál es el horario de atención en las sedes?",
+   "salidas": "[\"page_content='# Preguntas frecuentes de Autoland\\n- Sedes: Trujillo, Chiclayo, Piura y Lima.\\n- Horario de atención en sedes: lunes a sábado de 9:00 a 19:00; domingos de 10:00 a 14:00.\\n- Canales de contacto: WhatsApp, llamada telefónica o visita a cualquier sede.\\n- Garantía: los vehículos nuevo…"
+  },
+  {
+   "id": "01a1a9e5-8c5d-7403-b058-7d73484b0566",
+   "trace_id": "01a1a9e5-8c36-718b-a4cd-b42fa859863e",
+   "parent_run_id": "01a1a9e5-8c4a-710b-81a1-71c1fb1a8005",
+   "nivel": 2,
+   "nombre": "MockChat",
+   "tipo": "llm",
+   "inicio": "2026-11-05T04:09:15.613504+00:00",
+   "fin": "2026-11-05T04:09:15.613504+00:00",
+   "duracion_ms": 0.0,
+   "estado": "ok",
+   "error": null,
+   "tags": [
+    "seq:step:1",
+    "autoland"
+   ],
+   "entradas": "[\"System: Eres el asistente de Autoland, una concesionaria de autos. Para responder usa las herramientas: politicas_buscar (políticas, horarios, garantía, sedes), crm_precio (precio de lista), crm_disponibilidad (stock de un modelo en una sede) y crm_inventario (vehículos disponibles por segmento o…",
+   "salidas": "{\"generations\": [[{\"text\": \"\", \"generation_info\": null, \"type\": \"ChatGeneration\", \"message\": {\"lc\": 1, \"type\": \"constructor\", \"id\": [\"langchain\", \"schema\", \"messages\", \"AIMessage\"], \"kwargs\": {\"content\": \"\", \"type\": \"ai\", \"id\": \"lc_run--01a1a9e5-8c5d-7403-b058-7d73484b0566-0\", \"tool_calls\": [], \"in…"
+  }
+ ]
+}

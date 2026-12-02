@@ -1,0 +1,8 @@
+# Dependencias de entrenamiento QLoRA (además de requirements.txt)
+# Requiere GPU NVIDIA con CUDA (8 GB VRAM mínimo recomendado para 3B en 4 bits)
+bitsandbytes>=0.44
+trl>=0.20
+datasets>=3.0
+peft>=0.13
+accelerate>=1.0
+transformers>=4.56

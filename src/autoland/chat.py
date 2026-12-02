@@ -1,0 +1,258 @@
+"""Motor del chat: la ÚNICA caja de texto conversa con toda la automatización.
+
+- Mensaje normal              -> nuevo flujo (supervisor) o reanuda la espera pendiente (interrupt).
+- /rol cliente|asesor|jefe|analista -> cambia quién escribe (las compuertas HITL validan el rol).
+- /avanzar 12h | 3d           -> reloj simulado para los temporizadores del BPMN.
+- /corregir campo valor       -> el supervisor humano sobrescribe un dato del proceso en espera (update_state).
+- /historial                  -> checkpoints del hilo (get_state_history).
+- /investigar pregunta        -> analista virtual (Deep Agent, solo personal), en un hilo propio.
+- /canal whatsapp|llamada|visita, /estado, /reporte, /trazas, /docs, /reiniciar, /ayuda.
+
+Los mensajes se producen en streaming (grafo.stream con subgraphs=True): cada nodo que termina
+emite sus mensajes; `responder_stream` los entrega uno a uno (API /api/chat/stream) y
+`responder` los junta en una sola respuesta (API /api/chat).
+"""
+from __future__ import annotations
+
+import logging
+import re
+import threading
+from collections.abc import Iterator
+
+from langgraph.types import Command, StateSnapshot
+
+from autoland import governance as gov
+from autoland.agents.extraccion import modelo_valido, sede_valida
+from autoland.decision.politica import ROLES, puede
+from autoland.graphs.supervisor import ESPECIALISTAS, grafo
+from autoland.llm.esquemas import ConsultaReserva, SolicitudCredito
+from autoland.reporting import tablero
+from autoland.tools import crm, documentos
+
+log = logging.getLogger(__name__)
+
+AYUDA = """**Comandos** (todo se hace desde esta misma caja de texto)
+- `/rol cliente|asesor|jefe|analista` — cambiar quién escribe (para las aprobaciones HITL)
+- `/avanzar 12h` o `/avanzar 3d` — adelantar el reloj simulado (recordatorios y plazos)
+- `/canal whatsapp|llamada|visita` — canal del cliente
+- `/estado` — en qué paso está el proceso · `/trazas` — últimas trazas
+- `/corregir campo valor` — corregir un dato del proceso en espera (asesor, jefe o analista)
+- `/historial` — checkpoints de la conversación (asesor, jefe o analista)
+- `/investigar pregunta` — analista virtual (Deep Agent) para preguntas de gestión (asesor, jefe o analista)
+- `/reporte` — tablero A9 (asesor, jefe o analista) · `/docs` — documentos de ejemplo
+- `/nuevo` — nueva conversación · `/reiniciar` — restaurar CRM a la semilla
+
+**Pruébalo:** «Hola, quiero reservar un Tucson en Trujillo con 8% de descuento» o
+«Soy Ana Torres, DNI 45781236, gano 5680 soles, quiero crédito para un Corolla con inicial de 20000 a 48 meses, adjunto dni_ana.txt y boleta_ana.txt»."""
+
+# Campos que un supervisor humano puede corregir con /corregir (update_state), por clave del estado privado
+CORREGIBLES = {"consulta": (ConsultaReserva, {"modelo", "sede", "descuento_pct", "canal", "condicion"}),
+               "solicitud": (SolicitudCredito, {"nombre", "ingreso_mensual", "modelo", "cuota_inicial", "plazo_meses"})}
+
+_sesiones: dict[str, dict] = {}
+_locks: dict[str, threading.Lock] = {}
+
+
+def _sesion(tid: str) -> dict:
+    return _sesiones.setdefault(tid, {"rol": "cliente", "canal": "whatsapp"})
+
+
+def _cfg(tid: str) -> dict:
+    # run_name / tags / metadata: así se agrupa cada conversación en LangSmith
+    return {"configurable": {"thread_id": tid}, "recursion_limit": 100, "run_name": "autoland_chat",
+            "tags": ["autoland"], "metadata": {"thread_id": tid}}
+
+
+def _espera_activa(tid: str) -> tuple[dict | None, StateSnapshot | None]:
+    """(valor del interrupt pendiente, snapshot del subgrafo que espera) o (None, None)."""
+    snap = grafo().get_state(_cfg(tid), subgraphs=True)
+    for t in snap.tasks:
+        if t.interrupts:
+            sub = t.state if isinstance(t.state, StateSnapshot) else None
+            return (t.interrupts[0].value or {}), sub
+    return None, None
+
+
+def _pendiente(tid: str) -> dict | None:
+    return _espera_activa(tid)[0]
+
+
+def _valores(tid: str) -> dict:
+    """Valores del supervisor + los del subgrafo en curso (si un especialista está esperando)."""
+    snap = grafo().get_state(_cfg(tid), subgraphs=True)
+    vals = dict(snap.values)
+    for t in snap.tasks:
+        if isinstance(t.state, StateSnapshot):
+            vals.update({k: v for k, v in t.state.values.items() if k != "mensajes"})
+    return vals
+
+
+def _eventos(tid: str, entrada) -> Iterator[dict]:
+    """Ejecuta el grafo en streaming y emite cada mensaje apenas el nodo que lo produce termina."""
+    for ns, chunk in grafo().stream(entrada, _cfg(tid), stream_mode="updates", subgraphs=True):
+        for nodo, upd in chunk.items():
+            # la salida del subgrafo hacia el supervisor repite los mensajes que ya se emitieron desde dentro
+            if not isinstance(upd, dict) or (not ns and nodo in ESPECIALISTAS.values()):
+                continue
+            yield from upd.get("mensajes") or []
+
+
+def _info(tid: str) -> dict:
+    s = _sesion(tid)
+    pend = _pendiente(tid)
+    vals = _valores(tid)
+    return {"rol": s["rol"], "canal": s["canal"],
+            "espera": ({"descripcion": pend.get("descripcion"), "roles": pend.get("roles")} if pend else None),
+            "desenlace": vals.get("desenlace") or None, "proceso": vals.get("proceso")}
+
+
+def _sis(texto: str) -> list[dict]:
+    return [{"agente": "Sistema", "texto": texto, "estilo": "sistema"}]
+
+
+def _corregir(tid: str, rol: str, partes: list[str]) -> list[dict]:
+    """El supervisor humano inspecciona el estado y sobrescribe un dato (update_state) sin perder la espera."""
+    if not puede(rol, "corregir_estado"):
+        return _sis("Solo asesor, jefe o analista pueden corregir datos (/rol asesor).")
+    esp, sub = _espera_activa(tid)
+    if sub is None:
+        return _sis("No hay ningún proceso en espera en esta conversación.")
+    clave = next((k for k in CORREGIBLES if k in sub.values), None)
+    if clave is None:
+        return _sis("El proceso en espera no tiene datos corregibles.")
+    esquema, campos = CORREGIBLES[clave]
+    if len(partes) < 3 or partes[1] not in campos:
+        return _sis(f"Uso: /corregir campo valor · campos de {clave}: {', '.join(sorted(campos))}")
+    campo, valor = partes[1], " ".join(partes[2:])
+    v = getattr(esquema.model_validate({campo: valor}), campo)  # contrato Pydantic (tolerante)
+    if campo == "modelo":
+        v = modelo_valido(v)
+    elif campo == "sede":
+        v = sede_valida(v)
+    if v is None:
+        return _sis(f"Valor inválido para {campo}: «{valor}».")
+    grafo().update_state(sub.config, Command(update={clave: {**sub.values[clave], campo: v}}, goto="esperar"))
+    gov.trazar(tid, "chat", "corregir", rol, "update_state", {"clave": clave, "campo": campo, "valor": v})
+    return _sis(f"✔ {rol} corrigió {clave}.{campo} = {v} (update_state). "
+                f"El proceso sigue esperando: {esp.get('descripcion', '—')}.")
+
+
+def _historial(tid: str, rol: str) -> list[dict]:
+    if not puede(rol, "ver_historial"):
+        return _sis("El historial de checkpoints es para asesor, jefe o analista (/rol asesor).")
+    filas = []
+    for i, h in enumerate(grafo().get_state_history(_cfg(tid))):
+        if i >= 10:
+            break
+        paso = h.metadata.get("step") if h.metadata else "?"
+        sig = ", ".join(h.next) or "fin"
+        filas.append(f"`{(h.created_at or '')[11:19]}` paso {paso} · siguiente: {sig} · "
+                     f"mensajes: {len(h.values.get('mensajes', []))} · desenlace: {h.values.get('desenlace') or '—'}")
+    _, sub = _espera_activa(tid)
+    if sub is not None:
+        n = sum(1 for _ in grafo().get_state_history(sub.config))
+        filas.insert(0, f"Subgrafo en espera: {sub.config['configurable'].get('checkpoint_ns', '').split(':')[0]} "
+                        f"({n} checkpoints propios, siguiente: {', '.join(sub.next) or 'fin'})")
+    return _sis("**Checkpoints (más reciente primero)**\n" + "\n".join(filas) if filas else "Sin checkpoints aún.")
+
+
+def _comando(tid: str, texto: str) -> Iterator[dict]:
+    s = _sesion(tid)
+    partes = texto.strip().split()
+    cmd, arg = partes[0].lower(), (partes[1].lower() if len(partes) > 1 else "")
+    if cmd == "/ayuda":
+        yield from _sis(AYUDA)
+    elif cmd == "/rol":
+        if arg not in ROLES:
+            yield from _sis(f"Roles válidos: {', '.join(sorted(ROLES))}")
+        else:
+            s["rol"] = arg
+            yield from _sis(f"Ahora escribes como **{arg}**.")
+    elif cmd == "/canal":
+        if arg not in {"whatsapp", "llamada", "visita"}:
+            yield from _sis("Canales: whatsapp, llamada, visita")
+        else:
+            s["canal"] = arg
+            yield from _sis(f"Canal del cliente: **{arg}**.")
+    elif cmd == "/avanzar":
+        m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*([hd])", "".join(partes[1:]).lower())
+        if not m:
+            yield from _sis("Uso: /avanzar 12h  ·  /avanzar 3d")
+        elif _pendiente(tid) is None:
+            yield from _sis("No hay ningún temporizador corriendo en esta conversación.")
+        else:
+            horas = float(m.group(1)) * (24 if m.group(2) == "d" else 1)
+            yield from _sis(f"⏩ Reloj +{m.group(1)}{m.group(2)}")
+            yield from _eventos(tid, Command(resume={"texto": "", "rol": s["rol"], "horas": horas}))
+    elif cmd == "/estado":
+        i = _info(tid)
+        esp = i["espera"]
+        yield from _sis(f"Proceso: **{i['proceso'] or '—'}** · rol: {i['rol']} · canal: {i['canal']}\n"
+                        + (f"En espera de: {esp['descripcion']} (roles: {', '.join(esp['roles'] or [])})" if esp
+                           else f"Último desenlace: {i['desenlace'] or '—'}"))
+    elif cmd == "/trazas":
+        filas = gov.trazas_de(tid, 12)
+        yield from _sis("\n".join(f"`{f['ts'][11:]}` {f['nodo']} · {f['agente']} · {f['evento']}" for f in reversed(filas))
+                        or "Sin trazas aún.")
+    elif cmd == "/corregir":
+        yield from _corregir(tid, s["rol"], partes)
+    elif cmd == "/historial":
+        yield from _historial(tid, s["rol"])
+    elif cmd == "/investigar":
+        pregunta = texto.strip()[len("/investigar"):].strip()
+        if not puede(s["rol"], "investigar"):
+            yield from _sis("El analista virtual es para asesor, jefe o analista (/rol jefe).")
+        elif not pregunta:
+            yield from _sis("Uso: /investigar ¿cómo van las reservas confirmadas por sede?")
+        else:
+            # Hilo propio: la investigación no interrumpe un proceso que esté esperando en esta conversación.
+            yield from _sis("🔎 El analista virtual está planificando y delegando en sus subagentes…")
+            yield from _eventos(f"{tid}::analista", {"entrada": pregunta, "rol": s["rol"], "canal": s["canal"],
+                                                     "modo": "investigar"})
+    elif cmd == "/reporte":
+        if not puede(s["rol"], "ver_reporte"):
+            yield from _sis("El tablero A9 es para asesor, jefe o analista (/rol asesor).")
+        else:
+            yield {"agente": "A9 · Reportería", "texto": tablero(), "estilo": "agente"}
+    elif cmd == "/docs":
+        yield from _sis("Documentos de ejemplo (menciónalos en tu mensaje para adjuntarlos): " + ", ".join(documentos.disponibles()))
+    elif cmd == "/reiniciar":
+        crm.reset()
+        yield from _sis("CRM restaurado a la semilla (inventario, reservas y expedientes).")
+    else:
+        yield from _sis("Comando no reconocido. Escribe /ayuda")
+
+
+def responder_stream(tid: str, texto: str) -> Iterator[dict]:
+    """Punto de entrada único del chat, en streaming: {..., 'evento': 'mensaje'} por mensaje y al final {..., 'evento': 'fin'}."""
+    texto = (texto or "").strip()
+    lock = _locks.setdefault(tid, threading.Lock())
+    with lock:
+        if texto.startswith("/"):
+            for msg in _comando(tid, texto):
+                yield {**msg, "evento": "mensaje"}
+        elif texto:
+            s = _sesion(tid)
+            try:
+                entrada = (Command(resume={"texto": texto, "rol": s["rol"], "horas": 0}) if _pendiente(tid) is not None
+                           else {"entrada": texto, "rol": s["rol"], "canal": s["canal"], "modo": ""})
+                for msg in _eventos(tid, entrada):
+                    yield {**msg, "evento": "mensaje"}
+            except Exception as e:  # el chat nunca se cae: se informa y queda trazado
+                log.exception("Error en el hilo %s", tid)
+                gov.trazar(tid, "chat", "responder", "Sistema", "error", {"error": repr(e)})
+                for msg in _sis(f"⚠️ Ocurrió un error interno ({type(e).__name__}). Se registró en las trazas; "
+                                "un asesor revisará tu caso. Puedes escribir /nuevo para empezar otra conversación."):
+                    yield {**msg, "evento": "mensaje"}
+        yield {**_info(tid), "evento": "fin"}
+
+
+def responder(tid: str, texto: str) -> dict:
+    """Punto de entrada único del chat (respuesta completa)."""
+    mensajes, fin = [], {}
+    for ev in responder_stream(tid, texto):
+        if ev.pop("evento") == "mensaje":
+            mensajes.append(ev)
+        else:
+            fin = ev
+    return {"mensajes": mensajes, **fin}

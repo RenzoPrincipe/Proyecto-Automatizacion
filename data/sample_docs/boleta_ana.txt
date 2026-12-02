@@ -1,0 +1,10 @@
+BOLETA DE PAGO - MARZO 2026
+Empleador: Agroindustrial La Libertad S.A.C.
+RUC: 20481234567
+Trabajador: Ana Lucía Torres Vega
+DNI: 45781236
+Cargo: Jefa de calidad
+Ingreso bruto: S/ 6,800.00
+Descuentos: S/ 1,120.00
+Neto a pagar: S/ 5,680.00
+Fecha de ingreso: 02/05/2019

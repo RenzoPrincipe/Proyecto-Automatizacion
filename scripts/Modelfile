@@ -1,0 +1,11 @@
+FROM ../models/autoland-llama32-3b-q8.gguf
+PARAMETER temperature 0
+PARAMETER num_ctx 4096
+PARAMETER stop "<|eot_id|>"
+TEMPLATE """{{ if .System }}<|start_header_id|>system<|end_header_id|>
+
+{{ .System }}<|eot_id|>{{ end }}{{ range .Messages }}<|start_header_id|>{{ .Role }}<|end_header_id|>
+
+{{ .Content }}<|eot_id|>{{ end }}<|start_header_id|>assistant<|end_header_id|>
+
+"""

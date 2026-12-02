@@ -1,0 +1,59 @@
+# POLÍTICA determinista de Autoland.
+# Regla de oro: una probabilidad nunca concede autorización.
+
+reserva:
+  umbral_descuento_pct: 5          # hasta 5 % lo aplica el sistema; más, lo autoriza el jefe de ventas
+  descuento_max_pct: 30            # rango válido del contrato de la consulta
+  plazo_respuesta_h: 24            # plazo total de la propuesta
+  recordatorio_cliente_h: 12       # recordatorio a la mitad del plazo
+  recordatorio_jefe_h: 4           # recordatorio al jefe si no responde
+  timeout_disponibilidad_s: 30     # temporizador de frontera del subagente A1
+  canales: [whatsapp, llamada, visita]
+
+credito:
+  timeout_extraccion_s: 180        # 3 min por documento (A5)
+  espera_documento_dias: 3         # luego se escala al asesor
+  espera_entidad_dias: 10          # luego seguimiento manual
+  reintentos_envio: 3              # A7: máximo 3 intentos
+  espera_reintento_min: 5
+  monto_critico: 120000            # monto financiado (S/) que siempre pasa por el analista
+  plazos_meses_validos: [12, 24, 36, 48, 60, 72]
+  documentos_requeridos: [dni, boleta]
+
+supervisor:                        # supervisor híbrido
+  multi_intencion: true            # false = cada mensaje va a un solo especialista (comportamiento anterior)
+
+consultor:                         # agente de consultas con tool calling
+  max_iteraciones: 3               # corte de seguridad del ciclo invocar -> ejecutar -> reinvocar
+
+analista:                          # analista virtual (Deep Agent), uso interno
+  max_pasos: 60                    # recursion_limit del agente: corte de seguridad del plan
+
+reintentos_mensajes:               # acuse, propuesta y envíos al cliente
+  intentos: 3
+  espera_min: 5
+
+# Compuerta HITL por riesgo: p >= tau_auto ejecuta · tau_rev <= p < tau_auto revisión humana · p < tau_rev escala
+umbrales:
+  intencion:          {tau_auto: 0.70, tau_rev: 0.45}
+  confirmacion:       {tau_auto: 0.75, tau_rev: 0.50}
+  aprobacion_humana:  {tau_auto: 0.70, tau_rev: 0.50}
+  contrato_valido:    {tau_auto: 0.99, tau_rev: 0.50}
+  alternativa:        {tau_auto: 0.60, tau_rev: 0.35}
+  entidad:            {tau_auto: 0.65, tau_rev: 0.40}
+  evidencia_suficiente: {tau_auto: 0.80, tau_rev: 0.50}
+  multi_intencion:    {tau_auto: 0.99, tau_rev: 0.50}   # solo con evidencia de reglas para ambas intenciones
+
+# Permisos por rol (quién puede reanudar cada punto HITL)
+permisos:
+  autorizar_descuento: [jefe]
+  resolver_disponibilidad: [asesor, jefe]
+  proponer_alternativa: [asesor, jefe]
+  atencion_manual: [asesor, jefe, analista]
+  corregir_datos: [analista]
+  validar_decision_credito: [analista]
+  envio_manual: [analista]
+  ver_reporte: [asesor, jefe, analista]
+  corregir_estado: [asesor, jefe, analista]   # /corregir: el supervisor humano sobrescribe un dato (update_state)
+  ver_historial: [asesor, jefe, analista]     # /historial: checkpoints del hilo (get_state_history)
+  investigar: [asesor, jefe, analista]        # /investigar: analista virtual (Deep Agent, solo lectura)

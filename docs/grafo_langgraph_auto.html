@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafo LangGraph generado</title>
+<style>
+ body{font-family:Segoe UI,Arial,sans-serif;margin:0 auto;max-width:1300px;padding:16px;background:#fff;color:#222}
+ section{border:1px solid #ddd;border-radius:8px;padding:12px;margin:16px 0;overflow-x:auto}
+ h2{font-size:1.1rem;margin:0 0 4px} code{background:#f4f4f4;padding:1px 4px;border-radius:4px}
+ p.fuente{color:#555;margin:0 0 8px;font-size:.9rem} details{margin-top:8px} pre.codigo{white-space:pre-wrap;font-size:.8rem}
+</style></head><body>
+<h1>Grafo LangGraph de Autoland (dibujado por LangGraph)</h1>
+<p>Generado con <code>python scripts/exportar_grafo.py</code> a partir de <code>get_graph().draw_mermaid()</code>.
+Las líneas punteadas son rutas condicionales (<code>Command(goto=...)</code> y la arista <code>esperar → volver</code>);
+<code>esperar</code> es el nodo del <code>interrupt</code> (HITL). La versión comentada, con la comparación frente a los
+BPMN TO-BE, está en <code>docs/grafo_langgraph.html</code> y <code>docs/grafo_langgraph_y_hitl.md</code>.</p>
+<section><h2>Supervisor híbrido (grafo padre)</h2><p class="fuente"><code>src/autoland/graphs/supervisor.py · supervisor.construir().get_graph()</code></p><pre class="mermaid">
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	orquestador(orquestador)
+	general(general)
+	analista(analista)
+	ag01(ag01)
+	ag02(ag02)
+	coordinador(coordinador)
+	sintesis(sintesis)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; orquestador;
+	ag01 --&gt; coordinador;
+	ag02 --&gt; coordinador;
+	coordinador -.-&gt; __end__;
+	coordinador -.-&gt; ag01;
+	coordinador -.-&gt; ag02;
+	coordinador -.-&gt; sintesis;
+	orquestador -.-&gt; __end__;
+	orquestador -.-&gt; ag01;
+	orquestador -.-&gt; ag02;
+	orquestador -.-&gt; analista;
+	orquestador -.-&gt; general;
+	analista --&gt; __end__;
+	general --&gt; __end__;
+	sintesis --&gt; __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre><details><summary>Código Mermaid</summary><pre class="codigo">---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	orquestador(orquestador)
+	general(general)
+	analista(analista)
+	ag01(ag01)
+	ag02(ag02)
+	coordinador(coordinador)
+	sintesis(sintesis)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; orquestador;
+	ag01 --&gt; coordinador;
+	ag02 --&gt; coordinador;
+	coordinador -.-&gt; __end__;
+	coordinador -.-&gt; ag01;
+	coordinador -.-&gt; ag02;
+	coordinador -.-&gt; sintesis;
+	orquestador -.-&gt; __end__;
+	orquestador -.-&gt; ag01;
+	orquestador -.-&gt; ag02;
+	orquestador -.-&gt; analista;
+	orquestador -.-&gt; general;
+	analista --&gt; __end__;
+	general --&gt; __end__;
+	sintesis --&gt; __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre></details></section>
+<section><h2>AG-01 · Atender la consulta de reserva (subgrafo)</h2><p class="fuente"><code>src/autoland/graphs/reserva.py · reserva.subgrafo().get_graph()</code></p><pre class="mermaid">
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	r_extraer(r_extraer)
+	r_validar(r_validar)
+	r_registrar(r_registrar)
+	r_orquestar(r_orquestar)
+	r_acuse(r_acuse)
+	r_disp(r_disp)
+	r_precio(r_precio)
+	r_consolidar(r_consolidar)
+	r_hitl_disp(r_hitl_disp)
+	r_alternativa(r_alternativa)
+	r_hitl_alt(r_hitl_alt)
+	r_bloquear(r_bloquear)
+	r_descuento(r_descuento)
+	r_hitl_desc(r_hitl_desc)
+	r_propuesta(r_propuesta)
+	r_respuesta(r_respuesta)
+	r_confirmar(r_confirmar)
+	r_liberar(r_liberar)
+	esperar(esperar)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; r_extraer;
+	esperar -.-&gt; __end__;
+	esperar -.-&gt; r_extraer;
+	esperar -.-&gt; r_hitl_alt;
+	esperar -.-&gt; r_hitl_desc;
+	esperar -.-&gt; r_hitl_disp;
+	esperar -.-&gt; r_respuesta;
+	r_acuse --&gt; r_consolidar;
+	r_alternativa -.-&gt; __end__;
+	r_alternativa -.-&gt; esperar;
+	r_alternativa -.-&gt; r_bloquear;
+	r_bloquear -.-&gt; __end__;
+	r_bloquear -.-&gt; r_descuento;
+	r_confirmar -.-&gt; __end__;
+	r_consolidar -.-&gt; esperar;
+	r_consolidar -.-&gt; r_alternativa;
+	r_consolidar -.-&gt; r_bloquear;
+	r_descuento -.-&gt; esperar;
+	r_descuento -.-&gt; r_propuesta;
+	r_disp --&gt; r_consolidar;
+	r_extraer -.-&gt; r_validar;
+	r_hitl_alt -.-&gt; __end__;
+	r_hitl_alt -.-&gt; esperar;
+	r_hitl_alt -.-&gt; r_bloquear;
+	r_hitl_desc -.-&gt; esperar;
+	r_hitl_desc -.-&gt; r_propuesta;
+	r_hitl_disp -.-&gt; esperar;
+	r_hitl_disp -.-&gt; r_alternativa;
+	r_hitl_disp -.-&gt; r_bloquear;
+	r_liberar -.-&gt; __end__;
+	r_orquestar -.-&gt; __end__;
+	r_orquestar -.-&gt; r_acuse;
+	r_orquestar -.-&gt; r_disp;
+	r_orquestar -.-&gt; r_precio;
+	r_precio --&gt; r_consolidar;
+	r_propuesta -.-&gt; esperar;
+	r_registrar -.-&gt; r_orquestar;
+	r_respuesta -.-&gt; esperar;
+	r_respuesta -.-&gt; r_confirmar;
+	r_respuesta -.-&gt; r_liberar;
+	r_validar -.-&gt; esperar;
+	r_validar -.-&gt; r_registrar;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre><details><summary>Código Mermaid</summary><pre class="codigo">---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	r_extraer(r_extraer)
+	r_validar(r_validar)
+	r_registrar(r_registrar)
+	r_orquestar(r_orquestar)
+	r_acuse(r_acuse)
+	r_disp(r_disp)
+	r_precio(r_precio)
+	r_consolidar(r_consolidar)
+	r_hitl_disp(r_hitl_disp)
+	r_alternativa(r_alternativa)
+	r_hitl_alt(r_hitl_alt)
+	r_bloquear(r_bloquear)
+	r_descuento(r_descuento)
+	r_hitl_desc(r_hitl_desc)
+	r_propuesta(r_propuesta)
+	r_respuesta(r_respuesta)
+	r_confirmar(r_confirmar)
+	r_liberar(r_liberar)
+	esperar(esperar)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; r_extraer;
+	esperar -.-&gt; __end__;
+	esperar -.-&gt; r_extraer;
+	esperar -.-&gt; r_hitl_alt;
+	esperar -.-&gt; r_hitl_desc;
+	esperar -.-&gt; r_hitl_disp;
+	esperar -.-&gt; r_respuesta;
+	r_acuse --&gt; r_consolidar;
+	r_alternativa -.-&gt; __end__;
+	r_alternativa -.-&gt; esperar;
+	r_alternativa -.-&gt; r_bloquear;
+	r_bloquear -.-&gt; __end__;
+	r_bloquear -.-&gt; r_descuento;
+	r_confirmar -.-&gt; __end__;
+	r_consolidar -.-&gt; esperar;
+	r_consolidar -.-&gt; r_alternativa;
+	r_consolidar -.-&gt; r_bloquear;
+	r_descuento -.-&gt; esperar;
+	r_descuento -.-&gt; r_propuesta;
+	r_disp --&gt; r_consolidar;
+	r_extraer -.-&gt; r_validar;
+	r_hitl_alt -.-&gt; __end__;
+	r_hitl_alt -.-&gt; esperar;
+	r_hitl_alt -.-&gt; r_bloquear;
+	r_hitl_desc -.-&gt; esperar;
+	r_hitl_desc -.-&gt; r_propuesta;
+	r_hitl_disp -.-&gt; esperar;
+	r_hitl_disp -.-&gt; r_alternativa;
+	r_hitl_disp -.-&gt; r_bloquear;
+	r_liberar -.-&gt; __end__;
+	r_orquestar -.-&gt; __end__;
+	r_orquestar -.-&gt; r_acuse;
+	r_orquestar -.-&gt; r_disp;
+	r_orquestar -.-&gt; r_precio;
+	r_precio --&gt; r_consolidar;
+	r_propuesta -.-&gt; esperar;
+	r_registrar -.-&gt; r_orquestar;
+	r_respuesta -.-&gt; esperar;
+	r_respuesta -.-&gt; r_confirmar;
+	r_respuesta -.-&gt; r_liberar;
+	r_validar -.-&gt; esperar;
+	r_validar -.-&gt; r_registrar;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre></details></section>
+<section><h2>AG-02 · Gestionar el expediente de crédito (subgrafo)</h2><p class="fuente"><code>src/autoland/graphs/credito.py · credito.subgrafo().get_graph()</code></p><pre class="mermaid">
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	c_extraer(c_extraer)
+	c_validar(c_validar)
+	c_idempotencia(c_idempotencia)
+	c_vehiculo(c_vehiculo)
+	c_registrar(c_registrar)
+	c_orquestar(c_orquestar)
+	c_acuse(c_acuse)
+	c_doc(c_doc)
+	c_consolidar(c_consolidar)
+	c_hitl_datos(c_hitl_datos)
+	c_decidir(c_decidir)
+	c_hitl_dec(c_hitl_dec)
+	c_enviar(c_enviar)
+	c_respuesta(c_respuesta)
+	c_espera_entidad(c_espera_entidad)
+	c_doc_adicional(c_doc_adicional)
+	esperar(esperar)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; c_extraer;
+	c_acuse --&gt; c_consolidar;
+	c_consolidar -.-&gt; c_decidir;
+	c_consolidar -.-&gt; esperar;
+	c_decidir -.-&gt; c_enviar;
+	c_decidir -.-&gt; esperar;
+	c_doc --&gt; c_consolidar;
+	c_doc_adicional -.-&gt; __end__;
+	c_doc_adicional -.-&gt; c_enviar;
+	c_doc_adicional -.-&gt; esperar;
+	c_enviar -.-&gt; __end__;
+	c_enviar -.-&gt; c_respuesta;
+	c_espera_entidad -.-&gt; __end__;
+	c_espera_entidad -.-&gt; esperar;
+	c_extraer -.-&gt; c_validar;
+	c_hitl_datos -.-&gt; c_decidir;
+	c_hitl_datos -.-&gt; esperar;
+	c_hitl_dec -.-&gt; c_enviar;
+	c_hitl_dec -.-&gt; esperar;
+	c_idempotencia -.-&gt; __end__;
+	c_idempotencia -.-&gt; c_vehiculo;
+	c_orquestar -.-&gt; __end__;
+	c_orquestar -.-&gt; c_acuse;
+	c_orquestar -.-&gt; c_doc;
+	c_registrar -.-&gt; c_orquestar;
+	c_respuesta -.-&gt; __end__;
+	c_respuesta -.-&gt; esperar;
+	c_validar -.-&gt; c_idempotencia;
+	c_validar -.-&gt; esperar;
+	c_vehiculo -.-&gt; __end__;
+	c_vehiculo -.-&gt; c_registrar;
+	esperar -.-&gt; __end__;
+	esperar -.-&gt; c_doc_adicional;
+	esperar -.-&gt; c_espera_entidad;
+	esperar -.-&gt; c_extraer;
+	esperar -.-&gt; c_hitl_datos;
+	esperar -.-&gt; c_hitl_dec;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre><details><summary>Código Mermaid</summary><pre class="codigo">---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	c_extraer(c_extraer)
+	c_validar(c_validar)
+	c_idempotencia(c_idempotencia)
+	c_vehiculo(c_vehiculo)
+	c_registrar(c_registrar)
+	c_orquestar(c_orquestar)
+	c_acuse(c_acuse)
+	c_doc(c_doc)
+	c_consolidar(c_consolidar)
+	c_hitl_datos(c_hitl_datos)
+	c_decidir(c_decidir)
+	c_hitl_dec(c_hitl_dec)
+	c_enviar(c_enviar)
+	c_respuesta(c_respuesta)
+	c_espera_entidad(c_espera_entidad)
+	c_doc_adicional(c_doc_adicional)
+	esperar(esperar)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; c_extraer;
+	c_acuse --&gt; c_consolidar;
+	c_consolidar -.-&gt; c_decidir;
+	c_consolidar -.-&gt; esperar;
+	c_decidir -.-&gt; c_enviar;
+	c_decidir -.-&gt; esperar;
+	c_doc --&gt; c_consolidar;
+	c_doc_adicional -.-&gt; __end__;
+	c_doc_adicional -.-&gt; c_enviar;
+	c_doc_adicional -.-&gt; esperar;
+	c_enviar -.-&gt; __end__;
+	c_enviar -.-&gt; c_respuesta;
+	c_espera_entidad -.-&gt; __end__;
+	c_espera_entidad -.-&gt; esperar;
+	c_extraer -.-&gt; c_validar;
+	c_hitl_datos -.-&gt; c_decidir;
+	c_hitl_datos -.-&gt; esperar;
+	c_hitl_dec -.-&gt; c_enviar;
+	c_hitl_dec -.-&gt; esperar;
+	c_idempotencia -.-&gt; __end__;
+	c_idempotencia -.-&gt; c_vehiculo;
+	c_orquestar -.-&gt; __end__;
+	c_orquestar -.-&gt; c_acuse;
+	c_orquestar -.-&gt; c_doc;
+	c_registrar -.-&gt; c_orquestar;
+	c_respuesta -.-&gt; __end__;
+	c_respuesta -.-&gt; esperar;
+	c_validar -.-&gt; c_idempotencia;
+	c_validar -.-&gt; esperar;
+	c_vehiculo -.-&gt; __end__;
+	c_vehiculo -.-&gt; c_registrar;
+	esperar -.-&gt; __end__;
+	esperar -.-&gt; c_doc_adicional;
+	esperar -.-&gt; c_espera_entidad;
+	esperar -.-&gt; c_extraer;
+	esperar -.-&gt; c_hitl_datos;
+	esperar -.-&gt; c_hitl_dec;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre></details></section>
+<section><h2>Vista completa: supervisor con los subgrafos expandidos</h2><p class="fuente"><code>supervisor.construir().get_graph(xray=True)</code></p><pre class="mermaid">
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	orquestador(orquestador)
+	general(general)
+	analista(analista)
+	coordinador(coordinador)
+	sintesis(sintesis)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; orquestador;
+	ag01\3a__end__ --&gt; coordinador;
+	ag02\3a__end__ --&gt; coordinador;
+	coordinador -.-&gt; __end__;
+	coordinador -.-&gt; ag01\3a__start__;
+	coordinador -.-&gt; ag02\3a__start__;
+	coordinador -.-&gt; sintesis;
+	orquestador -.-&gt; __end__;
+	orquestador -.-&gt; ag01\3a__start__;
+	orquestador -.-&gt; ag02\3a__start__;
+	orquestador -.-&gt; analista;
+	orquestador -.-&gt; general;
+	analista --&gt; __end__;
+	general --&gt; __end__;
+	sintesis --&gt; __end__;
+	subgraph ag01
+	ag01\3a__start__(&lt;p&gt;__start__&lt;/p&gt;)
+	ag01\3ar_extraer(r_extraer)
+	ag01\3ar_validar(r_validar)
+	ag01\3ar_registrar(r_registrar)
+	ag01\3ar_orquestar(r_orquestar)
+	ag01\3ar_acuse(r_acuse)
+	ag01\3ar_disp(r_disp)
+	ag01\3ar_precio(r_precio)
+	ag01\3ar_consolidar(r_consolidar)
+	ag01\3ar_hitl_disp(r_hitl_disp)
+	ag01\3ar_alternativa(r_alternativa)
+	ag01\3ar_hitl_alt(r_hitl_alt)
+	ag01\3ar_bloquear(r_bloquear)
+	ag01\3ar_descuento(r_descuento)
+	ag01\3ar_hitl_desc(r_hitl_desc)
+	ag01\3ar_propuesta(r_propuesta)
+	ag01\3ar_respuesta(r_respuesta)
+	ag01\3ar_confirmar(r_confirmar)
+	ag01\3ar_liberar(r_liberar)
+	ag01\3aesperar(esperar)
+	ag01\3a__end__(&lt;p&gt;__end__&lt;/p&gt;)
+	ag01\3a__start__ --&gt; ag01\3ar_extraer;
+	ag01\3aesperar -.-&gt; ag01\3a__end__;
+	ag01\3aesperar -.-&gt; ag01\3ar_extraer;
+	ag01\3aesperar -.-&gt; ag01\3ar_hitl_alt;
+	ag01\3aesperar -.-&gt; ag01\3ar_hitl_desc;
+	ag01\3aesperar -.-&gt; ag01\3ar_hitl_disp;
+	ag01\3aesperar -.-&gt; ag01\3ar_respuesta;
+	ag01\3ar_acuse --&gt; ag01\3ar_consolidar;
+	ag01\3ar_alternativa -.-&gt; ag01\3a__end__;
+	ag01\3ar_alternativa -.-&gt; ag01\3aesperar;
+	ag01\3ar_alternativa -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_bloquear -.-&gt; ag01\3a__end__;
+	ag01\3ar_bloquear -.-&gt; ag01\3ar_descuento;
+	ag01\3ar_confirmar -.-&gt; ag01\3a__end__;
+	ag01\3ar_consolidar -.-&gt; ag01\3aesperar;
+	ag01\3ar_consolidar -.-&gt; ag01\3ar_alternativa;
+	ag01\3ar_consolidar -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_descuento -.-&gt; ag01\3aesperar;
+	ag01\3ar_descuento -.-&gt; ag01\3ar_propuesta;
+	ag01\3ar_disp --&gt; ag01\3ar_consolidar;
+	ag01\3ar_extraer -.-&gt; ag01\3ar_validar;
+	ag01\3ar_hitl_alt -.-&gt; ag01\3a__end__;
+	ag01\3ar_hitl_alt -.-&gt; ag01\3aesperar;
+	ag01\3ar_hitl_alt -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_hitl_desc -.-&gt; ag01\3aesperar;
+	ag01\3ar_hitl_desc -.-&gt; ag01\3ar_propuesta;
+	ag01\3ar_hitl_disp -.-&gt; ag01\3aesperar;
+	ag01\3ar_hitl_disp -.-&gt; ag01\3ar_alternativa;
+	ag01\3ar_hitl_disp -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_liberar -.-&gt; ag01\3a__end__;
+	ag01\3ar_orquestar -.-&gt; ag01\3a__end__;
+	ag01\3ar_orquestar -.-&gt; ag01\3ar_acuse;
+	ag01\3ar_orquestar -.-&gt; ag01\3ar_disp;
+	ag01\3ar_orquestar -.-&gt; ag01\3ar_precio;
+	ag01\3ar_precio --&gt; ag01\3ar_consolidar;
+	ag01\3ar_propuesta -.-&gt; ag01\3aesperar;
+	ag01\3ar_registrar -.-&gt; ag01\3ar_orquestar;
+	ag01\3ar_respuesta -.-&gt; ag01\3aesperar;
+	ag01\3ar_respuesta -.-&gt; ag01\3ar_confirmar;
+	ag01\3ar_respuesta -.-&gt; ag01\3ar_liberar;
+	ag01\3ar_validar -.-&gt; ag01\3aesperar;
+	ag01\3ar_validar -.-&gt; ag01\3ar_registrar;
+	end
+	subgraph ag02
+	ag02\3a__start__(&lt;p&gt;__start__&lt;/p&gt;)
+	ag02\3ac_extraer(c_extraer)
+	ag02\3ac_validar(c_validar)
+	ag02\3ac_idempotencia(c_idempotencia)
+	ag02\3ac_vehiculo(c_vehiculo)
+	ag02\3ac_registrar(c_registrar)
+	ag02\3ac_orquestar(c_orquestar)
+	ag02\3ac_acuse(c_acuse)
+	ag02\3ac_doc(c_doc)
+	ag02\3ac_consolidar(c_consolidar)
+	ag02\3ac_hitl_datos(c_hitl_datos)
+	ag02\3ac_decidir(c_decidir)
+	ag02\3ac_hitl_dec(c_hitl_dec)
+	ag02\3ac_enviar(c_enviar)
+	ag02\3ac_respuesta(c_respuesta)
+	ag02\3ac_espera_entidad(c_espera_entidad)
+	ag02\3ac_doc_adicional(c_doc_adicional)
+	ag02\3aesperar(esperar)
+	ag02\3a__end__(&lt;p&gt;__end__&lt;/p&gt;)
+	ag02\3a__start__ --&gt; ag02\3ac_extraer;
+	ag02\3ac_acuse --&gt; ag02\3ac_consolidar;
+	ag02\3ac_consolidar -.-&gt; ag02\3ac_decidir;
+	ag02\3ac_consolidar -.-&gt; ag02\3aesperar;
+	ag02\3ac_decidir -.-&gt; ag02\3ac_enviar;
+	ag02\3ac_decidir -.-&gt; ag02\3aesperar;
+	ag02\3ac_doc --&gt; ag02\3ac_consolidar;
+	ag02\3ac_doc_adicional -.-&gt; ag02\3a__end__;
+	ag02\3ac_doc_adicional -.-&gt; ag02\3ac_enviar;
+	ag02\3ac_doc_adicional -.-&gt; ag02\3aesperar;
+	ag02\3ac_enviar -.-&gt; ag02\3a__end__;
+	ag02\3ac_enviar -.-&gt; ag02\3ac_respuesta;
+	ag02\3ac_espera_entidad -.-&gt; ag02\3a__end__;
+	ag02\3ac_espera_entidad -.-&gt; ag02\3aesperar;
+	ag02\3ac_extraer -.-&gt; ag02\3ac_validar;
+	ag02\3ac_hitl_datos -.-&gt; ag02\3ac_decidir;
+	ag02\3ac_hitl_datos -.-&gt; ag02\3aesperar;
+	ag02\3ac_hitl_dec -.-&gt; ag02\3ac_enviar;
+	ag02\3ac_hitl_dec -.-&gt; ag02\3aesperar;
+	ag02\3ac_idempotencia -.-&gt; ag02\3a__end__;
+	ag02\3ac_idempotencia -.-&gt; ag02\3ac_vehiculo;
+	ag02\3ac_orquestar -.-&gt; ag02\3a__end__;
+	ag02\3ac_orquestar -.-&gt; ag02\3ac_acuse;
+	ag02\3ac_orquestar -.-&gt; ag02\3ac_doc;
+	ag02\3ac_registrar -.-&gt; ag02\3ac_orquestar;
+	ag02\3ac_respuesta -.-&gt; ag02\3a__end__;
+	ag02\3ac_respuesta -.-&gt; ag02\3aesperar;
+	ag02\3ac_validar -.-&gt; ag02\3ac_idempotencia;
+	ag02\3ac_validar -.-&gt; ag02\3aesperar;
+	ag02\3ac_vehiculo -.-&gt; ag02\3a__end__;
+	ag02\3ac_vehiculo -.-&gt; ag02\3ac_registrar;
+	ag02\3aesperar -.-&gt; ag02\3a__end__;
+	ag02\3aesperar -.-&gt; ag02\3ac_doc_adicional;
+	ag02\3aesperar -.-&gt; ag02\3ac_espera_entidad;
+	ag02\3aesperar -.-&gt; ag02\3ac_extraer;
+	ag02\3aesperar -.-&gt; ag02\3ac_hitl_datos;
+	ag02\3aesperar -.-&gt; ag02\3ac_hitl_dec;
+	end
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre><details><summary>Código Mermaid</summary><pre class="codigo">---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	orquestador(orquestador)
+	general(general)
+	analista(analista)
+	coordinador(coordinador)
+	sintesis(sintesis)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; orquestador;
+	ag01\3a__end__ --&gt; coordinador;
+	ag02\3a__end__ --&gt; coordinador;
+	coordinador -.-&gt; __end__;
+	coordinador -.-&gt; ag01\3a__start__;
+	coordinador -.-&gt; ag02\3a__start__;
+	coordinador -.-&gt; sintesis;
+	orquestador -.-&gt; __end__;
+	orquestador -.-&gt; ag01\3a__start__;
+	orquestador -.-&gt; ag02\3a__start__;
+	orquestador -.-&gt; analista;
+	orquestador -.-&gt; general;
+	analista --&gt; __end__;
+	general --&gt; __end__;
+	sintesis --&gt; __end__;
+	subgraph ag01
+	ag01\3a__start__(&lt;p&gt;__start__&lt;/p&gt;)
+	ag01\3ar_extraer(r_extraer)
+	ag01\3ar_validar(r_validar)
+	ag01\3ar_registrar(r_registrar)
+	ag01\3ar_orquestar(r_orquestar)
+	ag01\3ar_acuse(r_acuse)
+	ag01\3ar_disp(r_disp)
+	ag01\3ar_precio(r_precio)
+	ag01\3ar_consolidar(r_consolidar)
+	ag01\3ar_hitl_disp(r_hitl_disp)
+	ag01\3ar_alternativa(r_alternativa)
+	ag01\3ar_hitl_alt(r_hitl_alt)
+	ag01\3ar_bloquear(r_bloquear)
+	ag01\3ar_descuento(r_descuento)
+	ag01\3ar_hitl_desc(r_hitl_desc)
+	ag01\3ar_propuesta(r_propuesta)
+	ag01\3ar_respuesta(r_respuesta)
+	ag01\3ar_confirmar(r_confirmar)
+	ag01\3ar_liberar(r_liberar)
+	ag01\3aesperar(esperar)
+	ag01\3a__end__(&lt;p&gt;__end__&lt;/p&gt;)
+	ag01\3a__start__ --&gt; ag01\3ar_extraer;
+	ag01\3aesperar -.-&gt; ag01\3a__end__;
+	ag01\3aesperar -.-&gt; ag01\3ar_extraer;
+	ag01\3aesperar -.-&gt; ag01\3ar_hitl_alt;
+	ag01\3aesperar -.-&gt; ag01\3ar_hitl_desc;
+	ag01\3aesperar -.-&gt; ag01\3ar_hitl_disp;
+	ag01\3aesperar -.-&gt; ag01\3ar_respuesta;
+	ag01\3ar_acuse --&gt; ag01\3ar_consolidar;
+	ag01\3ar_alternativa -.-&gt; ag01\3a__end__;
+	ag01\3ar_alternativa -.-&gt; ag01\3aesperar;
+	ag01\3ar_alternativa -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_bloquear -.-&gt; ag01\3a__end__;
+	ag01\3ar_bloquear -.-&gt; ag01\3ar_descuento;
+	ag01\3ar_confirmar -.-&gt; ag01\3a__end__;
+	ag01\3ar_consolidar -.-&gt; ag01\3aesperar;
+	ag01\3ar_consolidar -.-&gt; ag01\3ar_alternativa;
+	ag01\3ar_consolidar -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_descuento -.-&gt; ag01\3aesperar;
+	ag01\3ar_descuento -.-&gt; ag01\3ar_propuesta;
+	ag01\3ar_disp --&gt; ag01\3ar_consolidar;
+	ag01\3ar_extraer -.-&gt; ag01\3ar_validar;
+	ag01\3ar_hitl_alt -.-&gt; ag01\3a__end__;
+	ag01\3ar_hitl_alt -.-&gt; ag01\3aesperar;
+	ag01\3ar_hitl_alt -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_hitl_desc -.-&gt; ag01\3aesperar;
+	ag01\3ar_hitl_desc -.-&gt; ag01\3ar_propuesta;
+	ag01\3ar_hitl_disp -.-&gt; ag01\3aesperar;
+	ag01\3ar_hitl_disp -.-&gt; ag01\3ar_alternativa;
+	ag01\3ar_hitl_disp -.-&gt; ag01\3ar_bloquear;
+	ag01\3ar_liberar -.-&gt; ag01\3a__end__;
+	ag01\3ar_orquestar -.-&gt; ag01\3a__end__;
+	ag01\3ar_orquestar -.-&gt; ag01\3ar_acuse;
+	ag01\3ar_orquestar -.-&gt; ag01\3ar_disp;
+	ag01\3ar_orquestar -.-&gt; ag01\3ar_precio;
+	ag01\3ar_precio --&gt; ag01\3ar_consolidar;
+	ag01\3ar_propuesta -.-&gt; ag01\3aesperar;
+	ag01\3ar_registrar -.-&gt; ag01\3ar_orquestar;
+	ag01\3ar_respuesta -.-&gt; ag01\3aesperar;
+	ag01\3ar_respuesta -.-&gt; ag01\3ar_confirmar;
+	ag01\3ar_respuesta -.-&gt; ag01\3ar_liberar;
+	ag01\3ar_validar -.-&gt; ag01\3aesperar;
+	ag01\3ar_validar -.-&gt; ag01\3ar_registrar;
+	end
+	subgraph ag02
+	ag02\3a__start__(&lt;p&gt;__start__&lt;/p&gt;)
+	ag02\3ac_extraer(c_extraer)
+	ag02\3ac_validar(c_validar)
+	ag02\3ac_idempotencia(c_idempotencia)
+	ag02\3ac_vehiculo(c_vehiculo)
+	ag02\3ac_registrar(c_registrar)
+	ag02\3ac_orquestar(c_orquestar)
+	ag02\3ac_acuse(c_acuse)
+	ag02\3ac_doc(c_doc)
+	ag02\3ac_consolidar(c_consolidar)
+	ag02\3ac_hitl_datos(c_hitl_datos)
+	ag02\3ac_decidir(c_decidir)
+	ag02\3ac_hitl_dec(c_hitl_dec)
+	ag02\3ac_enviar(c_enviar)
+	ag02\3ac_respuesta(c_respuesta)
+	ag02\3ac_espera_entidad(c_espera_entidad)
+	ag02\3ac_doc_adicional(c_doc_adicional)
+	ag02\3aesperar(esperar)
+	ag02\3a__end__(&lt;p&gt;__end__&lt;/p&gt;)
+	ag02\3a__start__ --&gt; ag02\3ac_extraer;
+	ag02\3ac_acuse --&gt; ag02\3ac_consolidar;
+	ag02\3ac_consolidar -.-&gt; ag02\3ac_decidir;
+	ag02\3ac_consolidar -.-&gt; ag02\3aesperar;
+	ag02\3ac_decidir -.-&gt; ag02\3ac_enviar;
+	ag02\3ac_decidir -.-&gt; ag02\3aesperar;
+	ag02\3ac_doc --&gt; ag02\3ac_consolidar;
+	ag02\3ac_doc_adicional -.-&gt; ag02\3a__end__;
+	ag02\3ac_doc_adicional -.-&gt; ag02\3ac_enviar;
+	ag02\3ac_doc_adicional -.-&gt; ag02\3aesperar;
+	ag02\3ac_enviar -.-&gt; ag02\3a__end__;
+	ag02\3ac_enviar -.-&gt; ag02\3ac_respuesta;
+	ag02\3ac_espera_entidad -.-&gt; ag02\3a__end__;
+	ag02\3ac_espera_entidad -.-&gt; ag02\3aesperar;
+	ag02\3ac_extraer -.-&gt; ag02\3ac_validar;
+	ag02\3ac_hitl_datos -.-&gt; ag02\3ac_decidir;
+	ag02\3ac_hitl_datos -.-&gt; ag02\3aesperar;
+	ag02\3ac_hitl_dec -.-&gt; ag02\3ac_enviar;
+	ag02\3ac_hitl_dec -.-&gt; ag02\3aesperar;
+	ag02\3ac_idempotencia -.-&gt; ag02\3a__end__;
+	ag02\3ac_idempotencia -.-&gt; ag02\3ac_vehiculo;
+	ag02\3ac_orquestar -.-&gt; ag02\3a__end__;
+	ag02\3ac_orquestar -.-&gt; ag02\3ac_acuse;
+	ag02\3ac_orquestar -.-&gt; ag02\3ac_doc;
+	ag02\3ac_registrar -.-&gt; ag02\3ac_orquestar;
+	ag02\3ac_respuesta -.-&gt; ag02\3a__end__;
+	ag02\3ac_respuesta -.-&gt; ag02\3aesperar;
+	ag02\3ac_validar -.-&gt; ag02\3ac_idempotencia;
+	ag02\3ac_validar -.-&gt; ag02\3aesperar;
+	ag02\3ac_vehiculo -.-&gt; ag02\3a__end__;
+	ag02\3ac_vehiculo -.-&gt; ag02\3ac_registrar;
+	ag02\3aesperar -.-&gt; ag02\3a__end__;
+	ag02\3aesperar -.-&gt; ag02\3ac_doc_adicional;
+	ag02\3aesperar -.-&gt; ag02\3ac_espera_entidad;
+	ag02\3aesperar -.-&gt; ag02\3ac_extraer;
+	ag02\3aesperar -.-&gt; ag02\3ac_hitl_datos;
+	ag02\3aesperar -.-&gt; ag02\3ac_hitl_dec;
+	end
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+</pre></details></section>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, securityLevel:'loose', maxEdges:1000, flowchart:{htmlLabels:true}});</script>
+</body></html>

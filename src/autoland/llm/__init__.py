@@ -1,0 +1,50 @@
+"""CAPA COGNITIVA.
+
+get_llm(): ChatModel intercambiable (S09 · Model I/O) — hf (local) | ollama | endpoint (AWS a futuro) | mock.
+Las llamadas de los agentes son cadenas LCEL (ver cadenas.py): `prompt | llm | parser`.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+
+from langchain_core.language_models.chat_models import BaseChatModel
+
+from autoland.config import env, env_bool, settings
+
+
+@lru_cache(maxsize=1)
+def get_llm() -> BaseChatModel:
+    backend = settings.llm_backend
+    if backend == "hf":
+        from autoland.llm.local_llama import LocalLlamaChat
+
+        return LocalLlamaChat.load(
+            base_dir=settings.base_model_dir, adapter_dir=settings.adapter_dir,
+            merged_dir=settings.merged_model_dir, load_in_4bit=env_bool("LLM_LOAD_IN_4BIT", True),
+            max_new_tokens=int(env("LLM_MAX_NEW_TOKENS", "256")))
+    if backend == "ollama":
+        from langchain_ollama import ChatOllama
+
+        return ChatOllama(model=env("OLLAMA_MODEL", "autoland-llama32"),
+                          base_url=env("OLLAMA_BASE_URL", "http://localhost:11434"), temperature=0)
+    if backend == "endpoint":
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(base_url=env("LLM_ENDPOINT_URL"), model=env("LLM_ENDPOINT_MODEL"),
+                          api_key=env("LLM_ENDPOINT_API_KEY", "not-needed"), temperature=0)
+    from autoland.llm.mock import MockChat
+
+    return MockChat()
+
+
+def supports_scoring() -> bool:
+    return settings.llm_backend == "hf"
+
+
+def soporta_salida_estructurada() -> bool:
+    """with_structured_output nativo (decodificación guiada por JSON Schema)."""
+    return settings.llm_backend in {"ollama", "endpoint"}
+
+
+# API de los agentes (cadenas LCEL). Se importa al final: cadenas.py usa get_llm() de este módulo.
+from autoland.llm.cadenas import ask, ask_json, ask_lote, ask_stream, estructurado  # noqa: E402,F401

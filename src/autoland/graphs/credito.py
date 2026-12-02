@@ -1,0 +1,375 @@
+"""AG-02 · Gestionar el expediente de crédito vehicular (TO-BE agéntico). Un nodo por tarea del BPMN.
+
+Temporizadores: 3 min por documento (A5), 3 días por documento adicional, 10 días por la entidad.
+"""
+from __future__ import annotations
+
+import concurrent.futures as cf
+import re
+import time
+import uuid
+from typing import Literal
+
+from langgraph.graph import START, StateGraph
+from langgraph.types import Command, Send
+
+from autoland import governance as gov
+from autoland.agents import conversacional as conv
+from autoland.agents.decision_agentes import FalloAgente, elegir_entidad
+from autoland.agents.extraccion import extraer_documento, extraer_solicitud, monto
+from autoland.config import env, policy, settings
+from autoland.decision import decide_booleano, decide_texto
+from autoland.decision.politica import puede, roles_de
+from autoland.graphs.state import A5, A6, A7, A8, AG02, Entrada, Salida, esperar, m, nota, thread, volver
+from autoland.graphs.state import EstadoCredito as Estado
+from autoland.textutil import norm
+from autoland.tools import crm, documentos, entidades
+
+P = "credito"
+
+
+def _canal(st: Estado) -> str:
+    return st.get("canal") or "whatsapp"
+
+
+def _a8(st: Estado, config, tipo: str, ctx: dict) -> dict:
+    return conv.enviar(tipo, ctx, _canal(st), thread(config), A8, alertar_a="analista")
+
+
+# ---------- 1-2. Solicitud y contrato ----------
+def c_extraer(st: Estado, config) -> Command[Literal["c_validar"]]:
+    esp = st.get("espera") or {}
+    seguir = esp.get("tipo") == "datos_credito"
+    texto = (st.get("evento") or {}).get("texto") if seguir else f"{st.get('previo', '')} {st.get('entrada', '')}".strip()
+    nuevo = extraer_solicitud(texto or "")
+    previa = (st.get("solicitud") or {}) if seguir else {}
+    s = {**previa, **{k: v for k, v in nuevo.items() if v not in (None, "", [])}}
+    s["documentos"] = list(dict.fromkeys((previa.get("documentos") or []) + (nuevo.get("documentos") or [])))
+    gov.trazar(thread(config), P, "c_extraer", AG02, "solicitud_extraida", s)
+    return Command(update={"solicitud": s, "espera": {}, "evento": {}}, goto="c_validar")
+
+
+def c_validar(st: Estado, config) -> Command[Literal["esperar", "c_idempotencia"]]:
+    s = st["solicitud"]
+    pol = policy()["credito"]
+    faltan = []
+    if not s.get("nombre"):
+        faltan.append("tu nombre completo")
+    if not re.fullmatch(r"\d{8}", str(s.get("dni") or "")):
+        faltan.append("tu DNI (8 dígitos)")
+    if not s.get("ingreso_mensual") or float(s["ingreso_mensual"]) <= 0:
+        faltan.append("tu ingreso mensual en soles")
+    if not s.get("modelo"):
+        faltan.append("el modelo del vehículo")
+    if s.get("cuota_inicial") is None:
+        faltan.append("la cuota inicial en soles")
+    if s.get("plazo_meses") not in pol["plazos_meses_validos"]:
+        faltan.append(f"el plazo en meses ({', '.join(map(str, pol['plazos_meses_validos']))})")
+    if not s.get("documentos"):
+        faltan.append(f"tus documentos adjuntos (por ejemplo: {', '.join(documentos.disponibles()[:2])})")
+    dec = decide_booleano("contrato_valido", not faltan, evidencia={"faltantes": faltan})
+    gov.registrar_decision(thread(config), dec)
+    if faltan:
+        msg = _a8(st, config, "datos_faltantes", {"tramite": "solicitud de crédito", "faltantes": ", ".join(faltan)})
+        return Command(update={"mensajes": [msg], "desenlace": "Solicitud en espera de los datos del cliente",
+                               "espera": {"tipo": "datos_credito", "retorno": "c_extraer", "roles": ["cliente"],
+                                          "descripcion": "datos faltantes de la solicitud"}}, goto="esperar")
+    return Command(update={"desenlace": ""}, goto="c_idempotencia")
+
+
+# ---------- 3. Idempotencia ----------
+def c_idempotencia(st: Estado, config) -> Command[Literal["c_vehiculo", "__end__"]]:
+    s = st["solicitud"]
+    clave = gov.clave_idempotencia(s["dni"], s["modelo"], s["cuota_inicial"], s["plazo_meses"])
+    existente = crm.buscar_expediente(clave)
+    gov.trazar(thread(config), P, "c_idempotencia", "reglas", "clave", {"clave": clave, "duplicado": bool(existente)})
+    if existente:
+        msg = _a8(st, config, "expediente_duplicado", {"codigo": existente["id"], "estado": existente["estado"]})
+        return Command(update={"mensajes": [msg], "desenlace": "Duplicado detectado: sin cambios"}, goto="__end__")
+    return Command(update={"solicitud": {**s, "clave": clave}}, goto="c_vehiculo")
+
+
+# ---------- 4. Vehículo en inventario ----------
+def c_vehiculo(st: Estado, config) -> Command[Literal["c_registrar", "__end__"]]:
+    s = st["solicitud"]
+    ctx = st.get("contexto") or {}
+    # Multi-intención: si AG-01 acaba de reservar un vehículo para este cliente, se financia ESE vehículo
+    # (ya está reservado, por eso no se busca entre los disponibles) al precio final acordado.
+    reservado = crm.vehiculo(ctx["vin"]) if ctx.get("vin") else None
+    if reservado is not None and reservado["estado"] == "reservado":
+        v, precio_pen = reservado, float(ctx.get("precio_final_pen") or crm.precio(reservado["modelo"], reservado["condicion"])["precio_pen"])
+        s = {**s, "modelo": v["modelo"]}
+        gov.trazar(thread(config), P, "c_vehiculo", AG02, "vehiculo_de_la_reserva", {"vin": v["vin"]})
+    else:
+        v = crm.vehiculo_disponible(s["modelo"])
+        if v is None:
+            msg = _a8(st, config, "vehiculo_no_disponible", {"modelo": s["modelo"]})
+            return Command(update={"mensajes": [msg], "desenlace": "Solicitud cerrada: vehículo no disponible"}, goto="__end__")
+        precio_pen = float(crm.precio(v["modelo"], v["condicion"])["precio_pen"])
+    monto_fin = max(precio_pen - float(s["cuota_inicial"]), 0)
+    return Command(update={"solicitud": {**s, "vin": v["vin"], "precio_pen": precio_pen,
+                                         "monto_financiar": monto_fin}}, goto="c_registrar")
+
+
+# ---------- 5. Registrar expediente ----------
+def c_registrar(st: Estado, config) -> Command[Literal["c_orquestar"]]:
+    s = st["solicitud"]
+    eid = crm.registrar_expediente(s["clave"], thread(config), s)
+    exp = {"id": eid, **s, "documentos_validados": {}}
+    gov.trazar(thread(config), P, "c_registrar", "mcp-crm", "expediente_registrado", {"id": eid, "estado": "procesando"})
+    return Command(update={"expediente": exp}, goto="c_orquestar")
+
+
+# ---------- 6. Orquestador: acuse + extracción por documento en paralelo ----------
+def c_orquestar(st: Estado, config) -> Command[Literal["c_doc", "c_acuse", "__end__"]]:
+    exp = st["expediente"]
+    if env("ORQUESTADOR_FALLA", "0") == "1":
+        crm.alerta("analista", f"Fallo del orquestador AG-02 en {exp['id']}")
+        return Command(update={"mensajes": [nota("❌ Falló el orquestador AG-02. El analista gestionará el expediente de forma manual."),
+                                            m(A8, "Un analista de créditos continuará con tu solicitud en breve.")],
+                               "desenlace": "Derivado a gestión manual"}, goto="__end__")
+    run = uuid.uuid4().hex[:8]
+    envios = [Send("c_doc", {"run": run, "nombre": d}) for d in exp["documentos"]]
+    envios.append(Send("c_acuse", {"run": run, "canal": _canal(st), "thread": thread(config), "nombre": exp.get("nombre")}))
+    gov.trazar(thread(config), P, "c_orquestar", AG02, "subagentes_activados", {"documentos": exp["documentos"], "run": run})
+    return Command(update={"run": run}, goto=envios)
+
+
+def c_acuse(arg: dict) -> dict:
+    return {"mensajes": [conv.enviar("acuse", {"tramite": "solicitud de crédito", "nombre": arg.get("nombre")},
+                                     arg["canal"], arg["thread"], A8, alertar_a="analista")]}
+
+
+def _extraer(nombre: str) -> dict:
+    if env("EXTRACCION_FALLA", "0") == "1":
+        raise RuntimeError("OCR no disponible")
+    campos = extraer_documento(documentos.leer(nombre))
+    faltan = documentos.validar_esquema(campos)
+    if campos.get("tipo") == "desconocido" or faltan:
+        raise ValueError(f"esquema inválido (faltan: {', '.join(faltan) or 'tipo de documento'})")
+    return campos
+
+
+def c_doc(arg: dict) -> dict:
+    """A5 · multi-instancia: una instancia por documento, con temporizador de frontera de 3 min."""
+    with cf.ThreadPoolExecutor(1) as ex:
+        try:
+            campos = ex.submit(_extraer, arg["nombre"]).result(timeout=policy()["credito"]["timeout_extraccion_s"])
+            return {"docs": [{"run": arg["run"], "nombre": arg["nombre"], "campos": campos}]}
+        except Exception as e:
+            return {"docs": [{"run": arg["run"], "nombre": arg["nombre"], "error": str(e) or "3 min sin respuesta"}]}
+
+
+def c_consolidar(st: Estado, config) -> Command[Literal["esperar", "c_decidir"]]:
+    exp = dict(st["expediente"])
+    items = [d for d in st.get("docs", []) if d["run"] == st["run"]]
+    errores = [f"{d['nombre']}: {d['error']}" for d in items if "error" in d]
+    validados = dict(exp.get("documentos_validados") or {})
+    for d in items:
+        if "campos" in d:
+            validados[d["campos"]["tipo"]] = d["campos"]
+    for tipo, campos in validados.items():  # evidencia suficiente: el DNI de los documentos coincide con la solicitud
+        if campos.get("dni") and campos["dni"] != exp["dni"]:
+            errores.append(f"{tipo}: el DNI {campos['dni']} no coincide con el de la solicitud")
+    exp["documentos_validados"] = validados
+    dec = decide_booleano("evidencia_suficiente", not errores, evidencia={"errores": errores, "docs": list(validados)})
+    gov.registrar_decision(thread(config), dec)
+    gov.trazar(thread(config), P, "c_consolidar", A5, "documentos", {"validados": list(validados), "errores": errores})
+    crm.actualizar_expediente(exp["id"], datos=exp)
+    if errores:
+        return Command(update={"expediente": exp, "mensajes": [nota(
+            "⚠️ " + A5 + " no pudo validar: " + "; ".join(errores) + ". Analista: revisa y corrige a mano escribiendo "
+            "/rol analista y luego los datos (ej. «dni 45781236 ingreso neto 5680»).")],
+            "espera": {"tipo": "hitl_datos", "retorno": "c_hitl_datos", "roles": roles_de("corregir_datos"),
+                       "descripcion": "el analista corrige los datos"}}, goto="esperar")
+    return Command(update={"expediente": exp}, goto="c_decidir")
+
+
+def c_hitl_datos(st: Estado, config) -> Command[Literal["esperar", "c_decidir"]]:
+    ev = st.get("evento") or {}
+    if not puede(ev.get("rol", "cliente"), "corregir_datos"):
+        return Command(update={"mensajes": [m(A8, "Un analista está revisando tus documentos; te aviso en cuanto avancemos.")]},
+                       goto="esperar")
+    exp = dict(st["expediente"])
+    t = norm(ev.get("texto", ""))
+    dni = re.search(r"\b(\d{8})\b", t)
+    ing = re.search(r"(?:ingreso|neto|sueldo)\D{0,15}(\d[\d,\.]*)", t)
+    val = dict(exp.get("documentos_validados") or {})
+    if dni:
+        val["dni"] = {"tipo": "dni", "dni": dni.group(1), "nombres": exp.get("nombre"), "apellidos": "", "manual": True}
+        exp["dni"] = dni.group(1)
+    if ing:
+        val["boleta"] = {"tipo": "boleta", "dni": exp["dni"], "ingreso_neto": monto(ing.group(1)), "manual": True}
+    exp["documentos_validados"] = val
+    gov.trazar(thread(config), P, "c_hitl_datos", "analista", "datos_corregidos", {"docs": list(val)})
+    return Command(update={"expediente": exp, "espera": {},
+                           "mensajes": [nota("✔ Analista corrigió los datos. El flujo vuelve al agente.")]}, goto="c_decidir")
+
+
+# ---------- 7-8. A6 elige la entidad · compuerta HITL ----------
+def c_decidir(st: Estado, config) -> Command[Literal["esperar", "c_enviar"]]:
+    exp = st["expediente"]
+    try:
+        dec, info = elegir_entidad(exp)
+    except FalloAgente as e:
+        return Command(update={"mensajes": [nota(f"⚠️ {A6} falló ({e}). Analista: indica la entidad a usar (/rol analista).")],
+                               "espera": {"tipo": "hitl_decision", "retorno": "c_hitl_dec",
+                                          "roles": roles_de("validar_decision_credito"), "descripcion": "el analista elige la entidad"}},
+                       goto="esperar")
+    did = gov.registrar_decision(thread(config), dec)
+    exp = {**exp, "entidad_propuesta": info["entidad"], "motivo_entidad": info["motivo"], "decision_id": did, "p_entidad": dec.p}
+    detalle = f"propone {info['entidad']} (p={dec.p:.2f}, {dec.backend}): {info['motivo']}."
+    resumen = f"{A6} {detalle}"
+    if dec.ruta != "auto":
+        motivo = "monto crítico" if dec.evidencia.get("critica") else (
+            "baja confianza" if info["evaluacion"][dec.opcion]["elegible"] else "sin entidad elegible")
+        elegibles = [n for n, e in info["evaluacion"].items() if e["elegible"]]
+        return Command(update={"expediente": exp, "mensajes": [nota(
+            f"🔒 Decisión de {motivo}: {resumen} Elegibles: {', '.join(elegibles) or 'ninguna'}. "
+            "Analista: escribe /rol analista y responde «apruebo», «rechazo» o el nombre de otra entidad.")],
+            "espera": {"tipo": "hitl_decision", "retorno": "c_hitl_dec", "roles": roles_de("validar_decision_credito"),
+                       "descripcion": "el analista valida la entidad"}}, goto="esperar")
+    return Command(update={"expediente": {**exp, "entidad": info["entidad"]}, "mensajes": [nota(detalle.capitalize(), A6)]},
+                   goto="c_enviar")
+
+
+def c_hitl_dec(st: Estado, config) -> Command[Literal["esperar", "c_enviar"]]:
+    ev = st.get("evento") or {}
+    if not puede(ev.get("rol", "cliente"), "validar_decision_credito"):
+        return Command(update={"mensajes": [m(A8, "Tu expediente está en validación con un analista de créditos.")]},
+                       goto="esperar")
+    exp = dict(st["expediente"])
+    t = norm(ev.get("texto", ""))
+    elegida = next((e["entidad"] for e in crm.entidades() if norm(e["entidad"]) in t), None)
+    if not elegida:
+        dec = decide_texto("aprobacion_humana", ev.get("texto", ""))
+        if dec.ruta == "auto" and dec.opcion == "aprueba" and exp.get("entidad_propuesta"):
+            elegida = exp["entidad_propuesta"]
+        else:
+            return Command(update={"mensajes": [nota("Analista: indica el nombre de la entidad a la que se enviará el expediente.")]},
+                           goto="esperar")
+    gov.registrar_feedback(exp.get("decision_id"), "entidad", exp.get("p_entidad", 0), exp.get("entidad_propuesta"),
+                           elegida, ev.get("rol"))
+    gov.trazar(thread(config), P, "c_hitl_dec", "analista", "entidad_validada", {"entidad": elegida})
+    return Command(update={"expediente": {**exp, "entidad": elegida}, "espera": {},
+                           "mensajes": [nota(f"✔ Analista validó la entidad: {elegida}. El flujo vuelve al agente.")]},
+                   goto="c_enviar")
+
+
+# ---------- 9. A7 envía a la entidad (reintentos) ----------
+def c_enviar(st: Estado, config) -> Command[Literal["c_respuesta", "__end__"]]:
+    exp = st["expediente"]
+    pol = policy()["credito"]
+    for intento in range(1, pol["reintentos_envio"] + 1):
+        try:
+            ack = entidades.enviar_expediente(exp["entidad"], exp)
+            crm.actualizar_expediente(exp["id"], entidad=exp["entidad"], estado="procesando", datos=exp)
+            gov.trazar(thread(config), P, "c_enviar", A7, "expediente_enviado", {"entidad": exp["entidad"], "ack": ack, "intento": intento})
+            return Command(update={"expediente": {**exp, "ack": ack},
+                                   "mensajes": [nota(f"📤 Expediente {exp['id']} enviado a {exp['entidad']} (acuse {ack}).", A7)]},
+                           goto="c_respuesta")
+        except entidades.ErrorEnvio as e:
+            gov.trazar(thread(config), P, "c_enviar", A7, "error_envio", {"intento": intento, "error": str(e)})
+            if intento < pol["reintentos_envio"]:
+                time.sleep(settings.retry_wait_seconds)  # 5 min en producción
+    crm.alerta("equipo_tecnico", f"Envío a {exp['entidad']} falló {pol['reintentos_envio']} veces ({exp['id']})")
+    return Command(update={"mensajes": [nota(f"❌ Reintentos agotados ({pol['reintentos_envio']}). Una persona enviará el expediente "
+                                             "a mano y se alertó al equipo técnico."),
+                                        m(A8, "Tuvimos un inconveniente técnico con la entidad; un analista enviará tu expediente manualmente.")],
+                           "desenlace": "Derivado a gestión manual"}, goto="__end__")
+
+
+# ---------- 10-11. Respuesta de la entidad ----------
+def c_respuesta(st: Estado, config) -> Command[Literal["esperar", "__end__"]]:
+    exp = st["expediente"]
+    r = entidades.consultar_respuesta(exp["entidad"], exp)
+    gov.trazar(thread(config), P, "c_respuesta", "trazabilidad", "respuesta_entidad", {"entidad": exp["entidad"], "respuesta": r})
+    if r is None:
+        return Command(update={"mensajes": [nota(f"⏳ {exp['entidad']} aún no responde. Seguimiento manual a los "
+                                                 f"{policy()['credito']['espera_entidad_dias']} días (usa /avanzar 10d).")],
+                               "espera": {"tipo": "espera_entidad", "retorno": "c_espera_entidad",
+                                          "roles": ["cliente", "asesor", "analista", "jefe"],
+                                          "descripcion": f"respuesta de {exp['entidad']}", "horas": 0}}, goto="esperar")
+    ctx = {"entidad": exp["entidad"], "modelo": exp["modelo"], "plazo_meses": exp["plazo_meses"],
+           "cuota": r.get("cuota"), "detalle": r.get("detalle")}
+    resultado = {"expediente": exp["id"], "entidad": exp["entidad"], "modelo": exp["modelo"],
+                 "plazo_meses": exp["plazo_meses"], "cuota": r.get("cuota")}   # hechos para el supervisor
+    if r["resultado"] == "aprobada":
+        crm.actualizar_expediente(exp["id"], estado="aprobado")
+        return Command(update={"mensajes": [_a8(st, config, "credito_aprobado", ctx)], "desenlace": "Crédito aprobado",
+                               "resultado": resultado}, goto="__end__")
+    if r["resultado"] == "rechazada":
+        crm.actualizar_expediente(exp["id"], estado="rechazado")
+        return Command(update={"mensajes": [_a8(st, config, "credito_rechazado", ctx)], "desenlace": "Crédito rechazado",
+                               "resultado": resultado}, goto="__end__")
+    msg = _a8(st, config, "documento_adicional", {"entidad": exp["entidad"], "documento": r["documento"]})
+    return Command(update={"mensajes": [msg],
+                           "espera": {"tipo": "documento_adicional", "retorno": "c_doc_adicional", "roles": ["cliente"],
+                                      "descripcion": f"{r['documento']} (3 días)", "horas": 0}}, goto="esperar")
+
+
+def c_espera_entidad(st: Estado, config) -> Command[Literal["esperar", "__end__"]]:
+    ev, esp = st.get("evento") or {}, dict(st.get("espera") or {})
+    esp["horas"] = esp.get("horas", 0) + (ev.get("horas") or 0)
+    dias = esp["horas"] / 24
+    if dias >= policy()["credito"]["espera_entidad_dias"]:
+        exp = st["expediente"]
+        crm.alerta("analista", f"{exp['entidad']} sin respuesta en 10 días ({exp['id']})")
+        return Command(update={"espera": {}, "desenlace": "Seguimiento manual iniciado",
+                               "mensajes": [nota(f"⏰ {dias:g} días sin respuesta de {exp['entidad']}: el analista inicia el seguimiento manual."),
+                                            m(A8, "Tu expediente sigue en evaluación; un analista está haciendo seguimiento directo con la entidad.")]},
+                       goto="__end__")
+    return Command(update={"espera": esp, "mensajes": [nota(f"⏳ Día {dias:g} de 10 esperando a {st['expediente']['entidad']}.")]},
+                   goto="esperar")
+
+
+def c_doc_adicional(st: Estado, config) -> Command[Literal["esperar", "c_enviar", "__end__"]]:
+    ev, esp = st.get("evento") or {}, dict(st.get("espera") or {})
+    exp = dict(st["expediente"])
+    if ev.get("horas"):
+        esp["horas"] = esp.get("horas", 0) + ev["horas"]
+        if esp["horas"] / 24 >= policy()["credito"]["espera_documento_dias"]:
+            crm.alerta("asesor", f"Cliente no envió el documento adicional ({exp['id']})")
+            return Command(update={"espera": {}, "desenlace": "Expediente escalado al asesor",
+                                   "mensajes": [nota("⏰ 3 días sin el documento: el expediente se escala al asesor comercial."),
+                                                m(A8, "Un asesor comercial se comunicará contigo para ayudarte con el documento pendiente.")]},
+                           goto="__end__")
+        return Command(update={"espera": esp, "mensajes": [nota(f"⏱ {esp['horas'] / 24:g} días esperando el documento.")]},
+                       goto="esperar")
+    texto = ev.get("texto", "")
+    nombres = documentos.mencionados(texto)
+    try:
+        campos = _extraer(nombres[0]) if nombres else extraer_documento(texto)
+        if documentos.validar_esquema(campos) or campos.get("tipo") == "desconocido":
+            raise ValueError("documento incompleto")
+    except Exception:
+        return Command(update={"mensajes": [m(A8, "No pude leer el documento. Envíame el archivo (por ejemplo boleta_ana.txt) "
+                                                  "o pega el texto de tu boleta de pago.")]}, goto="esperar")
+    exp["documentos_validados"] = {**exp.get("documentos_validados", {}), campos["tipo"]: campos}
+    crm.actualizar_expediente(exp["id"], datos=exp)
+    gov.trazar(thread(config), P, "c_doc_adicional", A5, "documento_adjuntado", {"tipo": campos["tipo"]})
+    return Command(update={"expediente": exp, "espera": {},
+                           "mensajes": [nota(f"📎 Documento adicional ({campos['tipo']}) adjuntado y validado. Se reenvía a {exp['entidad']}.", A5)]},
+                   goto="c_enviar")
+
+
+NODOS = {f.__name__: f for f in [c_extraer, c_validar, c_idempotencia, c_vehiculo, c_registrar, c_orquestar, c_acuse,
+                                 c_doc, c_consolidar, c_hitl_datos, c_decidir, c_hitl_dec, c_enviar, c_respuesta,
+                                 c_espera_entidad, c_doc_adicional]}
+FAN_IN = ("c_consolidar", ["c_doc", "c_acuse"])
+# Nodos a los que puede volver `esperar` (espera.retorno): declarados para que LangGraph dibuje esas aristas
+RETORNOS = ["c_extraer", "c_hitl_datos", "c_hitl_dec", "c_espera_entidad", "c_doc_adicional", "__end__"]
+
+
+def subgrafo():
+    """AG-02 como subgrafo con estado privado (aislamiento de contexto). Hereda el checkpointer del supervisor."""
+    g = StateGraph(Estado, input_schema=Entrada, output_schema=Salida)
+    for nombre, fn in NODOS.items():
+        g.add_node(nombre, fn)
+    g.add_node("esperar", esperar)
+    g.add_edge(START, "c_extraer")
+    destino, origenes = FAN_IN
+    for o in origenes:
+        g.add_edge(o, destino)
+    g.add_conditional_edges("esperar", volver, RETORNOS)
+    return g.compile(name="ag02_expedientes")
