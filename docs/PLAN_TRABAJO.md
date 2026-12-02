@@ -29,6 +29,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Ollama en la Vega 8 integrada (Vulkan; `OLLAMA_VULKAN=1`, `OLLAMA_IGPU_ENABLE=1` como variables de
+  usuario). Lectura del prompt ~3–4× más rápida (760 tok: 24 s → 6 s); «¿atienden los domingos?» 12.7 s → ~5–9 s.
+  Evaluación 440 ejemplos: igual que en Colab (intención, extracción, entidad y mensajes ≈100 %; alternativa 72 %).
 - [x] 2026-12-02 · Latencia: Ollama mantiene el modelo en memoria (`OLLAMA_KEEP_ALIVE=-1`) y la API lo precarga al
   arrancar; se quitan los 20–30 s de recarga tras 5 min sin uso. Medido en CPU: lectura del prompt ~21–34 tok/s,
   escritura ~7.5 tok/s. Se descartó acortar el contexto (decisión del usuario: no perder contexto); Q4 queda en backlog.
@@ -63,6 +66,8 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [x] Antes de 2026-12-01 · AG-01, AG-02, supervisor híbrido, Deep Agent, LCEL, RAG, MCP, gobierno, API; 57 pruebas en verde.
 
 ## Decisiones
+- 2026-12-02 · Para bajar la latencia no se recorta el contexto ni se cuantiza más (pedido del usuario: sin perder
+  contexto ni calidad); se usa la GPU integrada y la caché de prefijo de Ollama.
 - 2026-12-02 · En consultas generales el LLM conversa libre, pero los datos (precios, stock, políticas) los traen
   herramientas elegidas por reglas y un guardián valida la respuesta; las reservas y créditos siguen el flujo BPMN.
 - 2026-12-02 · El material del curso (`docs/*.docx`, `docs/*.pdf`, `SESIONES/`) no se versiona: tiene datos del grupo y material del docente.
