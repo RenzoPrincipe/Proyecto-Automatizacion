@@ -181,13 +181,11 @@ def _respaldo_lineal(pregunta: str, docs: list) -> str:
 
 
 def general(st: Estado, config) -> dict:
-    """Consultas generales: 1) agente con tool calling · 2) cadena RAG (LCEL) · 3) respaldo determinista."""
+    """Consultas generales: 1) asistente libre con datos de herramientas · 2) cadena RAG (LCEL) · 3) respaldo."""
     pregunta = st.get("entrada", "")
-    if saludo := consultor.cortesia(pregunta):  # saludo o despedida: respuesta determinista, sin LLM ni herramientas
-        return {"mensajes": [m("Asistente", saludo)], "desenlace": "Saludo atendido"}
     r = consultor.responder(pregunta, thread(config))
     if r:
-        return {"mensajes": [m("Asistente · herramientas", r["texto"])], "desenlace": "Consulta general atendida"}
+        return {"mensajes": [m("Asistente", r["texto"])], "desenlace": "Consulta general atendida"}
     from autoland.knowledge.rag import cadena_rag
 
     salida = cadena_rag().invoke(pregunta)

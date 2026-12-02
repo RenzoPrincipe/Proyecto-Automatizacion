@@ -111,18 +111,35 @@ def test_rag_fragmenta_y_cadena_con_passthrough(monkeypatch):
     assert out["respuesta"].startswith("Atendemos")
 
 
-# ---------------- tool calling ----------------
-def test_tool_calling_en_el_chat(chat):
+# ---------------- asistente libre + tool calling ----------------
+def test_asistente_en_el_chat(chat):
     r = chat("¿Cuál es el horario de atención en las sedes?")
-    assert r["mensajes"][-1]["agente"] == "Asistente · herramientas"
-    assert "lunes a sábado" in textos(r)
+    assert r["mensajes"][-1]["agente"] == "Asistente"
+    assert "lunes a sábado" in textos(r)  # mock: sin texto del LLM, responde el respaldo con el dato de las políticas
 
 
-def test_tool_calling_inventario():
+def test_herramientas_elegidas_por_reglas():
     from autoland.agents import consultor
 
     r = consultor.responder("¿qué SUV tienen en Piura?")
-    assert r["herramientas"] == ["crm_inventario"] and "Piura" in r["texto"]
+    assert "crm_inventario" in r["herramientas"] and "Piura" in r["texto"]
+    assert [n for n, _ in consultor.llamadas_por_reglas("hola")] == ["politicas_buscar"]  # nada de Corolla en Lima
+    assert ("crm_disponibilidad", {"modelo": "RAV4", "sede": "Piura"}) in consultor.llamadas_por_reglas("¿hay RAV4 en Piura?")
+
+
+def test_respuesta_libre_del_llm(chat, monkeypatch):
+    texto = "¡Hola! Qué gusto saludarte. Cuéntame qué tipo de auto buscas y te ayudo a elegir."
+    usar(monkeypatch, FakeListChatModel(responses=[texto] * 5))
+    r = chat("hola")
+    assert r["mensajes"][-1]["agente"] == "Asistente" and r["mensajes"][-1]["texto"] == texto
+
+
+def test_guardian_descarta_cifras_inventadas_en_respuesta_libre(monkeypatch):
+    from autoland.agents import consultor
+
+    usar(monkeypatch, FakeListChatModel(responses=["El Tucson cuesta US$ 99,999 y está en oferta."]))
+    r = consultor.responder("¿cuánto cuesta el Tucson?")
+    assert not r["libre"] and "99,999" not in r["texto"] and "33,900" in r["texto"]
 
 
 def test_ciclo_tool_calling_y_guardian_de_hechos(monkeypatch):
@@ -132,7 +149,7 @@ def test_ciclo_tool_calling_y_guardian_de_hechos(monkeypatch):
         AIMessage(content="", tool_calls=[{"name": "crm_precio", "args": {"modelo": "Tucson"}, "id": "c1"}]),
         AIMessage(content="El Tucson cuesta US$ 99,999."),  # cifra inventada
     ]))
-    r = consultor.responder("¿cuánto cuesta el Tucson?")
+    r = consultor.ciclo_tool_calling("¿cuánto cuesta el Tucson?")
     assert r["herramientas"] == ["crm_precio"]
     assert "99,999" not in r["texto"] and "33,900" in r["texto"]  # el guardián descartó la alucinación
 
@@ -142,15 +159,14 @@ def test_corte_de_seguridad_del_ciclo(monkeypatch):
 
     llamada = {"name": "politicas_buscar", "args": {"consulta": "garantía"}}
     usar(monkeypatch, Guion(respuestas=[AIMessage(content="", tool_calls=[{**llamada, "id": f"c{i}"}]) for i in range(10)]))
-    r = consultor.responder("garantía")
+    r = consultor.ciclo_tool_calling("garantía")
     assert len(r["herramientas"]) == 3  # policy.yaml: consultor.max_iteraciones
 
 
-def test_saludo_sin_llm_ni_herramientas(chat, monkeypatch):
+def test_saludo_de_respaldo(chat):
     from autoland.agents import consultor
 
-    monkeypatch.setattr(consultor, "responder", lambda *a, **k: pytest.fail("un saludo no debe ir al tool calling"))
-    r = chat("hola")
+    r = chat("hola")  # mock: el LLM no redacta, responde el saludo determinista
     assert r["mensajes"][-1]["agente"] == "Asistente" and "reservar un vehículo" in textos(r)
     assert consultor.cortesia("¡Buenas tardes!") == consultor.SALUDO
     assert consultor.cortesia("muchas gracias, chau") == consultor.DESPEDIDA
@@ -165,8 +181,8 @@ def test_guardian_descarta_argumentos_inventados(monkeypatch):
                                            "id": "c1"}]),
         AIMessage(content=""),
     ]))
-    r = consultor.responder("¿tienen promociones este mes?")
-    assert r is None or "Corolla" not in r["texto"]  # sin datos respaldados pasa a la cadena RAG
+    r = consultor.ciclo_tool_calling("¿tienen promociones este mes?")
+    assert r is None  # la llamada inventada no se ejecutó: no hay datos que mostrar
     assert consultor.argumentos_respaldados({"modelo": "RAV4", "sede": "Piura"}, "¿hay RAV4 en Piura?") == []
 
 

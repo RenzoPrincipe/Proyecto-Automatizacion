@@ -1,16 +1,16 @@
-"""Agente de consultas generales con TOOL CALLING (S09 · Tools & Agents).
+"""Asistente de consultas generales (S09 · Tools & Agents): conversa libremente con datos reales de Autoland.
 
-Ciclo invocar -> ejecutar -> reinvocar:
-  1 · Decide:   el modelo (llm.bind_tools) emite `tool_calls` (qué herramienta y con qué argumentos).
-  2 · Ejecutas: el agente corre la herramienta y le devuelve el resultado como ToolMessage.
-  3 · Redacta:  el modelo escribe la respuesta con el dato real.
-Con corte de seguridad (`consultor.max_iteraciones` en policy.yaml) para que el ciclo no sea infinito.
+Flujo de `responder()` (el que usa el chat):
+  1 · Datos:    las herramientas de LECTURA se eligen por reglas a partir de lo que menciona el cliente (modelo,
+                sede, segmento) + búsqueda en políticas y FAQ (RAG). Con `consultor.tool_calling_llm: true` en
+                policy.yaml, además el LLM puede pedir herramientas con el ciclo de tool calling (`ciclo_tool_calling`).
+  2 · Redacta:  el LLM escribe con sus propias palabras (saluda, recomienda, responde) usando esos datos.
+  3 · Valida:   guardián de hechos (cifras y modelos deben venir de los datos o de la pregunta) y de forma; si el
+                texto no pasa, se responde con el respaldo determinista. El LLM nunca confirma reservas ni créditos.
 
-Reglas del proyecto:
-- Solo herramientas de LECTURA (tools.registry.HERRAMIENTAS_LECTURA). Ninguna escritura.
-- Guardián de hechos: toda cifra de la respuesta debe venir de las herramientas o de la pregunta;
-  si no, se descarta el texto del LLM y se redacta con el respaldo determinista.
-- Si el backend no soporta herramientas, devuelve None y el supervisor usa la cadena RAG.
+`ciclo_tool_calling()` es el ciclo clásico invocar -> ejecutar -> reinvocar (llm.bind_tools, tool_calls, ToolMessage)
+con corte de seguridad (`consultor.max_iteraciones`) y guardián de argumentos. Se deja fuera del chat por defecto:
+el modelo local de 3B no fue entrenado para decidir herramientas y las pide sin necesidad («hola» → Corolla en Lima).
 """
 from __future__ import annotations
 
@@ -115,8 +115,8 @@ def redactar_respaldo(resultados: list[dict], pregunta: str) -> str:
     return " ".join(partes)
 
 
-def responder(pregunta: str, thread_id: str = "-") -> dict | None:
-    """Devuelve {texto, herramientas, backend} o None si el modelo no soporta tool calling."""
+def ciclo_tool_calling(pregunta: str, thread_id: str = "-") -> dict | None:
+    """Ciclo de tool calling decidido por el LLM. {texto, herramientas, resultados} o None si no soporta herramientas."""
     tools = herramientas()
     por_nombre = {t.name: t for t in tools}
     try:
@@ -154,7 +154,109 @@ def responder(pregunta: str, thread_id: str = "-") -> dict | None:
     if not texto and resultados:
         texto = redactar_respaldo(resultados, pregunta)
     if not texto:
-        return None
+        return {"texto": "", "herramientas": [], "resultados": resultados} if resultados else None
     if CIERRE not in texto:
         texto = f"{texto}\n\n{CIERRE}"
-    return {"texto": texto, "herramientas": [r["herramienta"] for r in resultados]}
+    return {"texto": texto, "herramientas": [r["herramienta"] for r in resultados], "resultados": resultados}
+
+
+# ---------------- asistente conversacional (lo que usa el chat) ----------------
+_SEGMENTOS = {"suv": "suv", "camioneta": "suv", "sedan": "sedan", "pickup": "pickup", "hatchback": "hatchback"}
+_CATALOGO = re.compile(r"que (autos|vehiculos|carros|modelos)|catalogo|inventario|recomiend|stock|disponib")
+
+
+def llamadas_por_reglas(pregunta: str) -> list[tuple[str, dict]]:
+    """Herramientas de lectura que corresponden a lo que menciona el cliente (las reglas eligen, no el LLM)."""
+    from autoland.agents.extraccion import buscar_modelo, buscar_sede
+
+    t, modelo, sede = norm(pregunta), buscar_modelo(pregunta), buscar_sede(pregunta)
+    segmento = next((s for k, s in _SEGMENTOS.items() if k in t), None)
+    llamadas: list[tuple[str, dict]] = []
+    if modelo:
+        llamadas.append(("crm_precio", {"modelo": modelo, "condicion": "seminuevo" if "seminuev" in t else "nuevo"}))
+        if sede:
+            llamadas.append(("crm_disponibilidad", {"modelo": modelo, "sede": sede}))
+    if segmento or (sede and not modelo) or (not modelo and _CATALOGO.search(t)):
+        llamadas.append(("crm_inventario", {"segmento": segmento, "sede": sede}))
+    llamadas.append(("politicas_buscar", {"consulta": pregunta}))
+    return llamadas
+
+
+def _empresa() -> str:
+    """Datos base de Autoland para cualquier conversación: sedes y modelos que se venden."""
+    from autoland.tools import crm
+
+    filas = crm._rows("SELECT DISTINCT marca, modelo FROM inventario ORDER BY marca, modelo")
+    marcas: dict[str, list[str]] = {}
+    for f in filas:
+        marcas.setdefault(f["marca"], []).append(f["modelo"])
+    sedes = ", ".join(f["sede"] for f in crm._rows("SELECT DISTINCT sede FROM inventario ORDER BY sede"))
+    catalogo = "; ".join(m + " (" + ", ".join(v) + ")" for m, v in marcas.items())
+    return (f"Autoland es una concesionaria de autos nuevos y seminuevos con sedes en {sedes}. "
+            f"Modelos que vende: {catalogo}. Atiende reservas de vehículos y solicitudes de crédito vehicular.")
+
+
+def _hechos(resultados: list[dict]) -> str:
+    """Resultados de las herramientas como texto breve para el prompt (un modelo pequeño lee mejor texto que JSON)."""
+    lineas = []
+    for r in resultados:
+        nombre, out = r["herramienta"], r["salida"]
+        if isinstance(out, dict) and "error" in out:
+            continue
+        if nombre == "politicas_buscar":
+            lineas += [str(frag).strip()[:500] for frag in (out or [])[:3]]
+        elif nombre == "crm_inventario":
+            lineas.append("Vehículos disponibles: " + "; ".join(
+                f"{v['marca']} {v['modelo']} {v['condicion']} {v['anio']} en {v['sede']}" for v in out or []) if out
+                else "No hay vehículos disponibles con ese criterio.")
+        else:
+            lineas.append(redactar_respaldo([r], ""))
+    return "\n".join(ln for ln in lineas if ln)
+
+
+def modelos_inventados(texto: str, fuente: str) -> list[str]:
+    """Modelos del catálogo que el texto menciona y que no aparecen en los datos ni en la pregunta."""
+    from autoland.tools import crm
+
+    t, f = norm(texto), norm(fuente)
+    modelos = {norm(r["modelo"]) for r in crm._rows("SELECT DISTINCT modelo FROM inventario")}
+    return sorted(m for m in modelos if re.search(rf"\b{re.escape(m)}\b", t) and m not in f)
+
+
+def valido(texto: str, contexto: str, pregunta: str) -> bool:
+    """Guardián de la respuesta libre: forma de texto, longitud, cifras y modelos respaldados por los datos."""
+    from autoland.agents.conversacional import _parece_texto
+
+    if not texto or len(texto) > 900 or not _parece_texto(texto):
+        return False
+    fuente = re.sub(r"\D", "", contexto + pregunta)
+    return all(c in fuente for c in _cifras(texto)) and not modelos_inventados(texto, contexto + " " + pregunta)
+
+
+def responder(pregunta: str, thread_id: str = "-") -> dict | None:
+    """Respuesta libre del LLM con datos reales. {texto, herramientas, libre} o None (el supervisor usa la cadena RAG)."""
+    from autoland.llm.cadenas import ask
+
+    resultados: list[dict] = []
+    for nombre, args in llamadas_por_reglas(pregunta):  # 1 · datos (las reglas eligen las herramientas)
+        h = next((t for t in herramientas() if t.name == nombre), None)
+        if h is None:
+            continue
+        salida = _ejecutar(h, args)
+        resultados.append({"herramienta": nombre, "args": args, "salida": salida})
+        gov.trazar(thread_id, "consulta", "consultor", "herramienta_por_reglas", nombre, {"args": args})
+    if policy()["consultor"].get("tool_calling_llm") and (r := ciclo_tool_calling(pregunta, thread_id)):
+        resultados += r["resultados"]
+
+    contexto = f"{_empresa()}\n{_hechos(resultados)}"
+    texto = ask(prompts.ASISTENTE, f"Datos de Autoland:\n{contexto}\n\nCliente: {pregunta}")  # 2 · redacta libre
+    libre = valido(texto, contexto, pregunta)  # 3 · valida
+    if not libre:
+        if texto:
+            gov.trazar(thread_id, "consulta", "consultor", "guardian_hechos", "texto_descartado", {"texto": texto[:200]})
+        texto = cortesia(pregunta) or redactar_respaldo(resultados, pregunta)
+        if not texto:
+            return None
+        if CIERRE not in texto and texto not in (SALUDO, DESPEDIDA):
+            texto = f"{texto}\n\n{CIERRE}"
+    return {"texto": texto, "herramientas": [r["herramienta"] for r in resultados], "libre": libre}

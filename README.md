@@ -21,7 +21,7 @@ Se ejecuta **en local** (VS Code + Claude Code) y está preparado para **AWS** (
 | **Orquestador** — supervisor LangGraph híbrido | `graphs/supervisor.py` · StateGraph · plan multi-intención (el LLM propone, las reglas validan) + coordinador secuencial + síntesis · AG-01 y AG-02 como **subgrafos con estado privado** · checkpointer SQLite/memoria/Postgres · `Send` para paralelo · memoria por `thread_id` |
 | **LCEL** (LangChain Core) | `llm/cadenas.py` · `prompt \| llm \| parser` con `with_fallbacks`, `batch`, `stream` · salida estructurada Pydantic (`llm/esquemas.py`) |
 | **Analista virtual (Deep Agent)** | `agents/analista.py` · `deepagents`: plan con `write_todos`, archivos virtuales, subagentes datos-crm / auditor-decisiones / políticas · `/investigar` (solo personal, solo lectura) |
-| **Consultas generales** | `agents/consultor.py` · tool calling (`bind_tools`) con herramientas `@tool` de solo lectura · cadena RAG LCEL de respaldo (`knowledge/rag.py`) |
+| **Consultas generales** | `agents/consultor.py` · el LLM conversa libre con datos de herramientas `@tool` de solo lectura (elegidas por reglas; ciclo `bind_tools` opcional) y un guardián de hechos · cadena RAG LCEL de respaldo (`knowledge/rag.py`) |
 | **Capa de decisión** (Sistema 1) | `decision/` · `decide_texto / decide_puntajes / decide_booleano` → opción, **p** calibrada, ruta |
 | **Política** determinista | `configs/policy.yaml` · umbral de descuento 5 %, plazos 12 h · 24 h · 3 d · 10 d, criterios, permisos por rol |
 | **Compuerta HITL por riesgo** | `p ≥ τ_auto` ejecuta · `τ_rev ≤ p < τ_auto` revisión humana · `p < τ_rev` escala (LangGraph `interrupt`) |
@@ -162,8 +162,9 @@ quiero reservar un Corolla      ← AG-01 espera la sede
 listo                           ← el flujo continúa con la sede corregida
 ```
 
-**Consulta general con herramientas (tool calling)**: «¿Cuál es el horario de atención?» o «¿Qué garantía tienen
-los seminuevos?» (el supervisor clasifica «otro» → el agente llama `politicas_buscar` y responde con el dato).
+**Consulta general (conversación libre con datos reales)**: «hola», «¿Cuál es el horario de atención?» o «¿Qué me
+recomiendas para una familia?» (el supervisor clasifica «otro» → se consultan políticas, precios o inventario según
+lo que mencione el cliente y el LLM redacta con sus palabras; un guardián descarta cifras o modelos inventados).
 
 **Analista virtual (Deep Agent) para el personal**
 ```

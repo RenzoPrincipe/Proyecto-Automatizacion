@@ -25,6 +25,7 @@ supervisor:                        # supervisor híbrido
 
 consultor:                         # agente de consultas con tool calling
   max_iteraciones: 3               # corte de seguridad del ciclo invocar -> ejecutar -> reinvocar
+  tool_calling_llm: false          # true = además el LLM decide herramientas; el modelo local de 3B no es fiable en eso
 
 analista:                          # analista virtual (Deep Agent), uso interno
   max_pasos: 60                    # recursion_limit del agente: corte de seguridad del plan

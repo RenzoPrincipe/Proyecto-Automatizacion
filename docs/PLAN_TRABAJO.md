@@ -27,6 +27,10 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Consultas generales con respuesta libre del LLM: las reglas eligen las herramientas de lectura
+  según lo que menciona el cliente, el LLM redacta con sus palabras (`prompts.ASISTENTE`) y un guardián valida cifras y
+  modelos. El ciclo de tool calling del LLM queda opcional (`consultor.tool_calling_llm`): con el modelo de 3B pedía
+  herramientas sin motivo («hola» → Corolla en Lima). 71 pruebas en verde.
 - [x] 2026-12-02 · **LISTO para producción** en la PC: Ollama 0.40.19 instalado, GGUF en `models/`, modelo
   `autoland-llama32` registrado, `.env` con `LLM_BACKEND=ollama`. `verificar_produccion.py` → LISTO (LLM, decisión,
   RAG, checkpointer, CRM). Reserva de punta a punta por el chat con el modelo real: 78 s el primer mensaje (carga del
@@ -54,6 +58,8 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [x] Antes de 2026-12-01 · AG-01, AG-02, supervisor híbrido, Deep Agent, LCEL, RAG, MCP, gobierno, API; 57 pruebas en verde.
 
 ## Decisiones
+- 2026-12-02 · En consultas generales el LLM conversa libre, pero los datos (precios, stock, políticas) los traen
+  herramientas elegidas por reglas y un guardián valida la respuesta; las reservas y créditos siguen el flujo BPMN.
 - 2026-12-02 · El material del curso (`docs/*.docx`, `docs/*.pdf`, `SESIONES/`) no se versiona: tiene datos del grupo y material del docente.
 - 2026-12-02 · En GPU con capacidad < 8.0 (T4) se entrena en fp16; `torch.cuda.is_bf16_supported()` no sirve para decidirlo (cuenta el bf16 emulado).
 - 2026-12-02 · Entrenar en Google Colab (la PC no tiene GPU NVIDIA) y servir el modelo en CPU como GGUF con Ollama
@@ -65,4 +71,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 67 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 71 passed (`.\.venv\Scripts\python.exe -m pytest -q`).

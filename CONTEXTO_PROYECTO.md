@@ -25,7 +25,7 @@ interviene en el mismo chat cambiando de rol (`/rol jefe`). No hay formularios. 
 3 días, 10 días) se simulan con un reloj (`/avanzar 12h`).
 
 Funciones extra además de los dos procesos BPMN:
-- **Consultas generales** («¿horario de atención?») con *tool calling* sobre herramientas de solo lectura + RAG.
+- **Consultas generales** («hola», «¿horario de atención?», «¿qué me recomiendas?»): el LLM conversa libremente con datos reales que traen herramientas de solo lectura elegidas por reglas + RAG, y un guardián valida cifras y modelos.
 - **Analista virtual** (Deep Agent) para el personal: `/investigar <pregunta de gestión>`, solo lectura.
 - **A9 Reportería** (`/reporte`) y **gobierno** (trazas, decisiones, feedback HITL, idempotencia).
 
@@ -103,7 +103,7 @@ autoland/
 | `agents/extraccion.py` | Extracción de consulta, solicitud y documentos: LLM con esquema Pydantic + reglas regex de respaldo |
 | `agents/decision_agentes.py` | A3 (alternativa) y A6 (entidad): puntajes deterministas → probabilidad; LLM solo redacta el motivo |
 | `agents/conversacional.py` | A4/A8: redacta los 13 tipos de mensaje con LLM + guardián de hechos; si falla, plantilla |
-| `agents/consultor.py` | Agente de consultas generales con tool calling (`bind_tools`), corte de iteraciones y guardián de cifras |
+| `agents/consultor.py` | Asistente de consultas generales: herramientas por reglas + respuesta libre del LLM (`prompts.ASISTENTE`) con guardián de cifras y modelos; ciclo de tool calling (`bind_tools`, guardián de argumentos) opcional |
 | `agents/analista.py` | Analista virtual: Deep Agent (`deepagents`) con subagentes y herramientas de lectura agregada |
 | `decision/__init__.py` | Capa de decisión: `Decision`, `decide_texto`, `decide_puntajes`, `decide_booleano`, `ruta()` (compuerta HITL) |
 | `decision/heads.py` | Cabezas calibradas sklearn (TF-IDF + regresión logística + calibración) cargadas de `models/heads/*.joblib` |
@@ -273,7 +273,7 @@ StateGraph `supervisor_autoland` sobre `Estado` (solo conversación). Nodos:
 | `ag01` / `ag02` | Subgrafos AG-01 y AG-02 (heredan el checkpointer) |
 | `coordinador` | Recibe a cada especialista; ejecuta la siguiente tarea del plan y pasa el vehículo reservado (`contexto`) a AG-02; si la reserva no se concreta, no inicia el crédito |
 | `sintesis` | Resume varias tareas (LLM + guardián de cifras) |
-| `general` | Agente consultor (tool calling) con respaldo RAG |
+| `general` | Asistente libre con datos de herramientas, con respaldo RAG |
 | `analista` | Analista virtual (Deep Agent) para `/investigar` |
 
 `planificar()`: las reglas exigen evidencia de ambas intenciones (palabra clave + dato concreto); el LLM propone
@@ -330,7 +330,7 @@ Escalado al asesor · Seguimiento manual · Derivado a gestión manual.
 | A1 Disponibilidad, A2 Precio, A5 Extracción, A7 Envío (automatización) | nodos en `graphs/reserva.py`, `graphs/credito.py`; extracción en `agents/extraccion.py` | Deterministas sobre las herramientas; A5 = LLM con esquema + regex |
 | A3 Alternativa, A6 Entidad (decisión) | `agents/decision_agentes.py` | Puntaje determinista (segmento/precio; criterios de entidad: ingreso mínimo, ratio de cuota, plazo, monto) → `decide_puntajes` → p; el LLM solo redacta el motivo |
 | A4 / A8 Conversacional | `agents/conversacional.py` | 13 tipos de mensaje; guardián `_conserva` exige precios/códigos/entidad; si no, `plantilla()` |
-| Consultor (consultas generales) | `agents/consultor.py` | `bind_tools` con `HERRAMIENTAS_LECTURA`, ciclo invocar→ejecutar→reinvocar, `max_iteraciones: 3`, guardián de cifras, respaldo determinista |
+| Consultor (consultas generales) | `agents/consultor.py` | `HERRAMIENTAS_LECTURA` elegidas por reglas, respuesta libre del LLM, guardián de cifras y modelos, respaldo determinista; ciclo `bind_tools` invocar→ejecutar→reinvocar (`max_iteraciones: 3`, `tool_calling_llm: false`) |
 | Analista virtual (Deep Agent) | `agents/analista.py` | `create_deep_agent` + `TodoListMiddleware` (`write_todos`), archivos virtuales `StateBackend` (sin execute/delete), subagentes `datos-crm`, `auditor-decisiones`, `politicas`; herramientas agregadas (consultas/expedientes/inventario agrupados, resumen CRM, decisiones, feedback, trazas); informe de respaldo determinista si las cifras no están respaldadas; `max_pasos: 60` |
 | A9 Reportería | `reporting/__init__.py` | `tablero()` solo lectura |
 
