@@ -1,0 +1,22 @@
+# Tareas · Iteración 1 · v1
+
+> Cada tarea cubre criterios de `spec.md`, tiene su prueba y su commit. Estado: ✅ hecha · 🔄 en curso · ⬜ pendiente.
+
+| ID | Tarea | Cubre | Prueba / evidencia | Estado |
+|---|---|---|---|---|
+| T1-01 | Subgrafo AG-01 con un nodo por tarea del BPMN de reserva, esperas HITL y temporizadores | RES-01…10 | `tests/test_reserva.py` | ✅ |
+| T1-02 | Subagentes en paralelo (A1 por sede con timeout, A2 precio, acuse) y fan-in | RES-04, RES-05 | `test_fallo_disponibilidad_va_al_asesor` | ✅ |
+| T1-03 | Bloqueo atómico del vehículo | RES-07 | `test_bloqueo_atomico_concurrente`, `test_vehiculo_reservado_por_otro` | ✅ |
+| T1-04 | Subgrafo AG-02: contrato, idempotencia, inventario, extracción por documento, entidad, envío con reintentos, documento adicional, plazos | CRE-01…10 | `tests/test_credito.py` | ✅ |
+| T1-05 | Supervisor híbrido: intención calibrada, plan multi-intención, coordinador y síntesis | CHAT-01, CHAT-04 | `tests/test_supervisor_hibrido.py` | ✅ |
+| T1-06 | Asistente de consultas con datos reales y guardián de hechos | CHAT-05 | `tests/test_s09.py` | ✅ |
+| T1-07 | Deep Agent «Analista virtual» (plan, sub-agentes, archivos, solo lectura) | DA-01…04 | `tests/test_analista.py` | ✅ |
+| T1-08 | Modelo AutolandLLM: datos simulados, QLoRA en Colab, GGUF en Ollama (GPU integrada), evaluación por tarea | NF-04 | `scripts/eval_model.py` (ver validación) | ✅ |
+| T1-09 | Modo producción y verificación de componentes | NF-01 | `tests/test_produccion.py`, `scripts/verificar_produccion.py` | ✅ |
+| T1-10 | Desvíos en las esperas de datos y oferta de modelos por sede | RES-02, RES-03, CRE-02 | `tests/test_desvio.py` | ✅ |
+| T1-11 | Red de seguridad del chat | ROB-01…05 | `tests/test_robustez.py` (batería) | ✅ |
+| T1-12 | Intención «consulta» y regla «sin señales de trámite no se abre AG-01/AG-02» | CHAT-01, CHAT-02, CHAT-03 | escenarios `fuera_de_dominio_con_sede`, `requisitos_credito`, `sedes` | ✅ |
+| T1-13 | Simulador de clientes y regresiones permanentes | ROB-03, ROB-04 | `tests/test_simulador.py`, `tests/casos_regresion.json` | ✅ |
+| T1-14 | Salud conversacional y alertas | ROB-06 | `tests/test_salud.py` | ✅ |
+| T1-15 | Pruebas de la falla del orquestador (AG-01 y AG-02) y de la extracción (huecos hallados en la validación) | RES-12, CRE-05 | `test_fallo_del_orquestador_*`, `test_fallo_de_extraccion_pasa_al_analista` | ✅ |
+| T1-16 | Documentación SDD de la iteración (constitución, organización, spec, plan, tareas, validación) y `AGENTS.md` | Const. art. 8 | `docs/sdd/` | 🔄 revisión humana |

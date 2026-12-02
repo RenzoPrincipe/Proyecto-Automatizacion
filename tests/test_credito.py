@@ -48,3 +48,17 @@ def test_sin_entidad_elegible_requiere_analista(chat):
 def test_vehiculo_no_disponible(chat):
     r = chat("soy Rosa Chavez dni 41239870 gano 4000, crédito para un Hilux inicial 50 mil a 36 meses, adjunto dni_rosa.txt")
     assert r["desenlace"] == "Solicitud cerrada: vehículo no disponible"
+
+
+def test_fallo_del_orquestador_deriva_a_gestion_manual(chat, monkeypatch):
+    """CRE · BPMN «Fallo del orquestador»: el analista gestiona el expediente a mano (hallado en la validación SDD)."""
+    monkeypatch.setenv("ORQUESTADOR_FALLA", "1")
+    r = chat(ANA)
+    assert r["desenlace"] == "Derivado a gestión manual" and "analista" in textos(r).lower()
+
+
+def test_fallo_de_extraccion_pasa_al_analista(chat, monkeypatch):
+    """CRE-05: si la extracción de un documento falla, el analista corrige los datos (HITL)."""
+    monkeypatch.setenv("EXTRACCION_FALLA", "1")
+    r = chat(ANA)
+    assert r["espera"] and r["espera"]["descripcion"] == "el analista corrige los datos"

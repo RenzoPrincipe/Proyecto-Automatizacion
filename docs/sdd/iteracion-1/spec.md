@@ -1,0 +1,94 @@
+# Especificación · Iteración 1 · v1
+
+> Fuente: los BPMN TO-BE (`docs/*.bpmn`), `docs/sdd/organizacion.md` y `configs/policy.yaml`. Describe **qué** debe
+> hacer el sistema; el **cómo** está en `plan.md`. Cada criterio de aceptación (CA) tiene un identificador y se valida en
+> `validacion.md`. Estado: **pendiente de revisión humana**.
+
+Convenciones: «el sistema» = Autoland para una concesionaria (el aislamiento entre concesionarias se especifica en la
+iteración 2). Los parámetros entre `[ ]` viven en `configs/policy.yaml` (no en el código ni en prompts).
+
+## 1. Entrada única: atención conversacional
+
+**Objetivo:** el cliente escribe en una sola caja de texto y el sistema entiende qué necesita.
+
+| CA | Criterio de aceptación |
+|---|---|
+| CHAT-01 | Un mensaje nuevo se clasifica en `reserva`, `credito`, `consulta` u `otro` con una probabilidad calibrada; si la confianza supera `[umbrales.intencion.tau_auto]` se enruta sin preguntar. |
+| CHAT-02 | AG-01/AG-02 solo se abren si el mensaje tiene señales concretas de trámite (verbo de trámite, modelo, tipo de vehículo o palabras de crédito); un tema ajeno («¿va a llover en Lima?») nunca abre un trámite. |
+| CHAT-03 | Si la intención es dudosa y hay señales de trámite, el sistema pide aclarar («¿reservar o crédito?») sin abrir nada. |
+| CHAT-04 | Un mensaje con evidencia de reserva **y** crédito genera un plan multi-intención (primero la reserva, luego el crédito que la financia). |
+| CHAT-05 | Las preguntas informativas (precios, catálogo, sedes, requisitos, horarios) las responde el asistente con datos del sistema; ninguna cifra sin respaldo. |
+| CHAT-06 | Los mensajes al chat se entregan en streaming (cada nodo emite sus mensajes apenas termina). |
+
+## 2. Proceso: atender la consulta de reserva (AG-01)
+
+**Disparador:** el cliente pide reservar/separar un vehículo. **Desenlaces:** reserva confirmada · cerrada sin stock ni
+alternativa · cerrada por reserva de otro cliente · cerrada con reserva liberada · en espera de datos · derivada a
+atención manual · cancelada por el cliente.
+
+| CA | Criterio de aceptación |
+|---|---|
+| RES-01 | Contrato de la consulta: `modelo` (del catálogo), `sede` (de las sedes), `descuento` en `[0, reserva.descuento_max_pct]`. Si falta algo, se piden **solo** los datos faltantes y el trámite queda en espera. |
+| RES-02 | Si falta el modelo y hay sede, se ofrecen los modelos disponibles en esa sede (dato del CRM). |
+| RES-03 | Durante la espera de datos, un mensaje sin datos nuevos se responde como consulta y la reserva sigue en pausa; «cancelar» la cierra. |
+| RES-04 | La consulta válida se registra en el CRM (estado `registrada`) y se envía un acuse; la disponibilidad se consulta **en paralelo en todas las sedes** y el precio vigente se calcula en paralelo. |
+| RES-05 | Si el subagente de disponibilidad falla o supera `[reserva.timeout_disponibilidad_s]`, un asesor la resuelve (HITL) y el flujo continúa. |
+| RES-06 | Sin stock: el agente de decisión sugiere una alternativa equivalente validada por reglas; sin alternativa, se informa y se cierra. |
+| RES-07 | El vehículo se **bloquea de forma atómica**: si dos clientes reservan la misma unidad a la vez, solo uno gana y al otro se le informa. |
+| RES-08 | Descuento ≤ `[reserva.umbral_descuento_pct]`: lo aplica el sistema. Mayor: lo autoriza o rechaza el **jefe de ventas** (HITL); a las `[recordatorio_jefe_h]` h sin respuesta se le recuerda. Rechazado: sigue sin el descuento especial. |
+| RES-09 | La propuesta (precio final, condiciones y plazo) se envía al cliente; a las `[recordatorio_cliente_h]` h se recuerda y a las `[plazo_respuesta_h]` h sin respuesta se libera el bloqueo y se cierra. |
+| RES-10 | «Sí/confirmo» → estado `confirmada`, constancia con código de reserva y evidencia registrada. «No» → se libera el bloqueo y se informa. |
+| RES-11 | Cancelar o reiniciar la conversación libera cualquier vehículo bloqueado por esa consulta. |
+| RES-12 | Si el orquestador falla, la consulta se deriva a atención manual sin perder lo registrado. |
+
+## 3. Proceso: gestionar el expediente de crédito vehicular (AG-02)
+
+**Disparador:** el cliente pide financiar un vehículo. **Desenlaces:** crédito aprobado · rechazado · en espera de datos ·
+duplicado sin cambios · cerrado por vehículo no disponible · escalado al asesor · seguimiento manual · derivado a gestión
+manual · cancelado por el cliente.
+
+| CA | Criterio de aceptación |
+|---|---|
+| CRE-01 | Contrato: nombre, DNI de 8 dígitos, ingreso mensual > 0, modelo, cuota inicial, plazo en `[credito.plazos_meses_validos]` y documentos `[credito.documentos_requeridos]`. Si falta algo, se piden solo los faltantes. |
+| CRE-02 | Durante la espera de datos aplican los mismos desvíos que RES-03 (pregunta → asistente; «cancelar» → cierre). |
+| CRE-03 | Idempotencia: la clave (DNI, modelo, monto, plazo) detecta un expediente existente y no se duplica. |
+| CRE-04 | Si el vehículo no existe o no está disponible, se informa y se cierra. |
+| CRE-05 | El expediente se registra (estado `procesando`); cada documento se extrae y valida en paralelo (una instancia por documento) con límite `[credito.timeout_extraccion_s]`; si falla, el analista corrige los datos (HITL). |
+| CRE-06 | La entidad financiera se elige por reglas de elegibilidad y puntaje; una decisión de baja confianza o un monto ≥ `[credito.monto_critico]` la valida el **analista** (HITL). Sin entidad elegible, decide el analista. |
+| CRE-07 | El envío a la entidad se reintenta hasta `[credito.reintentos_envio]` veces; agotados, el analista lo envía a mano y se alerta al equipo técnico. |
+| CRE-08 | Si la entidad pide un documento adicional, se solicita al cliente; a los `[credito.espera_documento_dias]` días sin respuesta se escala al asesor. |
+| CRE-09 | A los `[credito.espera_entidad_dias]` días sin respuesta de la entidad se inicia seguimiento manual. |
+| CRE-10 | Aprobado/rechazado: se actualiza el expediente y se notifica al cliente; queda la evidencia. |
+
+## 4. Robustez de la conversación (transversal)
+
+| CA | Criterio de aceptación |
+|---|---|
+| ROB-01 | En cualquier momento, «hablar con un asesor», «empezar de nuevo», «cancelar» y «ayuda» funcionan en lenguaje natural. |
+| ROB-02 | Si el trámite espera al personal, el mensaje del cliente lo responde el asistente y se informa el estado; la espera del personal no se altera. |
+| ROB-03 | Si un turno repite exactamente la respuesta anterior se ofrecen salidas; si se repite otra vez, se deriva a un asesor. |
+| ROB-04 | Ningún turno del cliente queda sin respuesta visible; ningún error interno llega sin mensaje de salida. |
+| ROB-05 | Ninguna respuesta contiene restos técnicos (JSON, `None`, tokens del modelo, trazas de Python). |
+| ROB-06 | Métricas de salud (errores, bucles, derivaciones, respuestas vacías, textos descartados, intenciones dudosas) con alertas según `[salud.max_tasa]`. |
+
+## 5. Analista virtual (Deep Agent, solo personal)
+
+| CA | Criterio de aceptación |
+|---|---|
+| DA-01 | Solo lo usan asesor, jefe y analista (`[permisos.investigar]`); corre en un hilo propio y no interrumpe un trámite en espera. |
+| DA-02 | Planifica (`write_todos`), delega en sub-agentes con contexto aislado (`datos-crm`, `auditor-decisiones`, `politicas`) y guarda artefactos en su sistema de archivos virtual. |
+| DA-03 | Solo lectura y solo cifras agregadas (sin DNI ni nombres); toda cifra del informe sale de una herramienta; si no, se entrega el informe determinista. |
+| DA-04 | Corte de seguridad: `[analista.max_pasos]` pasos como máximo. |
+
+## 6. Requisitos no funcionales
+
+| CA | Criterio de aceptación |
+|---|---|
+| NF-01 | Modo producción: la API no arranca (y `/health` responde 503) si algún componente usa un respaldo. |
+| NF-02 | Tiempo por turno con el modelo real en la PC de referencia (Ryzen 3 + Vega 8): mediana ≤ 10 s y p90 ≤ 20 s. |
+| NF-03 | Datos personales enmascarados en trazas y en todo lo que se envía a servicios externos. |
+| NF-04 | Calidad del modelo por tarea (440 ejemplos de evaluación): intención y extracción ≥ 95 %, mensajes que conservan los hechos ≥ 95 %. |
+
+## 7. Fuera de alcance de la iteración 1
+Varias concesionarias (tenants) · inicio de sesión del personal · interfaces de backoffice · mensajería, documentos y
+entidades reales · despliegue en AWS · costos. Todo eso es la iteración 2.

@@ -12,9 +12,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - Antes de cerrar una sesión: llenar **Próximo paso**.
 
 ## Próximo paso
-- **Cambio de enfoque** (plataforma multi-concesionaria + SDD + Deep Agents + despliegue + costos + demo sin
-  simulaciones): seguir `docs/plan_cambio_enfoque.md`, empezando por la preparación (sacar `puntos y apuntes.txt` del
-  historial) y la Iteración 1 (documentos SDD con revisión del equipo).
+- **Revisión humana de la Iteración 1** (`docs/sdd/`): constitución, organización, spec, plan y tareas; anotar la
+  aprobación en `docs/sdd/README.md`. Definir las otras 2 concesionarias de la demo.
+- Luego, Iteración 2 según `docs/plan_cambio_enfoque.md`, empezando por multi-concesionaria (tenant) en el código.
 
 ## En curso
 - (nada en curso)
@@ -30,6 +30,10 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · `puntos y apuntes.txt` borrado de todo el historial de GitHub (filter-branch + push forzado) e ignorado.
+- [x] 2026-12-02 · Iteración 1 en SDD (`docs/sdd/`): README del marco, organización escalada, constitución v1,
+  spec (CHAT, RES, CRE, ROB, DA, NF), plan, tareas y validación con trazabilidad. La validación halló 3 huecos de
+  pruebas (falla del orquestador AG-01/AG-02 y de extracción): agregadas. `AGENTS.md` con el flujo SDD. 152 pruebas.
 - [x] 2026-12-02 · Robustez en 4 capas: (1) red de seguridad del chat (`robustez.py`: asesor, empezar de nuevo, cancelar,
   ayuda; esperas del personal; detector de bucles; sin respuestas vacías; entrada saneada); (2) batería de 58
   conversaciones con invariantes (`governance/conversaciones.py`, `tests/test_robustez.py`, `scripts/robustez.py` con el
@@ -97,4 +101,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 77 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 152 passed (`.\.venv\Scripts\python.exe -m pytest -q`).

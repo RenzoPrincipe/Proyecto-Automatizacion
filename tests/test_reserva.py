@@ -68,3 +68,10 @@ def test_fallo_disponibilidad_va_al_asesor(chat, monkeypatch):
     chat("/rol asesor")
     r = chat("disponible AL00001")
     assert "Precio final" in textos(r)
+
+
+def test_fallo_del_orquestador_deriva_a_atencion_manual(chat, monkeypatch):
+    """RES-12 · BPMN «Fallo del orquestador»: el asesor atiende a mano (hallado en la validación SDD)."""
+    monkeypatch.setenv("ORQUESTADOR_FALLA", "1")
+    r = chat("Hola, quiero reservar un Tucson en Lima")
+    assert r["desenlace"] == "Derivado a atención manual" and "asesor" in textos(r).lower()
