@@ -22,6 +22,7 @@ from collections.abc import Iterator
 from langgraph.types import Command, StateSnapshot
 
 from autoland import governance as gov
+from autoland import robustez
 from autoland.agents.extraccion import modelo_valido, sede_valida
 from autoland.decision.politica import ROLES, puede
 from autoland.graphs.supervisor import ESPECIALISTAS, grafo
@@ -49,6 +50,7 @@ AYUDA = """**Comandos** (todo se hace desde esta misma caja de texto)
 CORREGIBLES = {"consulta": (ConsultaReserva, {"modelo", "sede", "descuento_pct", "canal", "condicion"}),
                "solicitud": (SolicitudCredito, {"nombre", "ingreso_mensual", "modelo", "cuota_inicial", "plazo_meses"})}
 
+ASISTENTE = "Asistente"
 _sesiones: dict[str, dict] = {}
 _locks: dict[str, threading.Lock] = {}
 
@@ -223,6 +225,94 @@ def _comando(tid: str, texto: str) -> Iterator[dict]:
         yield from _sis("Comando no reconocido. Escribe /ayuda")
 
 
+# ---------------- red de seguridad (robustez.py) ----------------
+def _asistente(texto: str) -> dict:
+    return {"agente": ASISTENTE, "texto": texto, "estilo": "agente"}
+
+
+def _derivar(tid: str, motivo: str) -> Iterator[dict]:
+    """Deriva a un asesor humano: alerta en el CRM + traza. El trámite en curso (si lo hay) se conserva."""
+    s = _sesion(tid)
+    crm.alerta("asesor", f"Conversación {tid}: el cliente necesita un asesor humano ({motivo}). Canal: {s['canal']}.")
+    gov.trazar(tid, "chat", "derivacion", "Sistema", "derivacion_humana", {"motivo": motivo})
+    yield _asistente(f"Listo, avisé a un asesor humano; te contactará por {s['canal']} en breve. "
+                     "Tu conversación queda registrada y mientras tanto puedo seguir ayudándote aquí.")
+
+
+def _reiniciar(tid: str, texto: str) -> Iterator[dict]:
+    """Cancela lo que esté en curso (libera vehículos bloqueados) y borra el hilo: la conversación empieza de cero."""
+    liberados = crm.cancelar_de_hilo(tid)
+    grafo().checkpointer.delete_thread(tid)
+    _sesion(tid).update(ultima_firma=(), repeticiones=0)
+    gov.trazar(tid, "chat", "reiniciar", "Sistema", "conversacion_reiniciada", {"vehiculos_liberados": liberados})
+    yield _asistente(texto)
+
+
+def _en_revision(tid: str, texto: str, pend: dict) -> Iterator[dict]:
+    """El trámite espera al personal: el cliente no lo reanuda; su mensaje lo responde el asistente."""
+    from autoland.agents import consultor
+
+    r = consultor.responder(texto, tid)
+    if r and r.get("texto"):
+        yield _asistente(r["texto"])
+    yield _asistente(f"Tu trámite está en revisión ({pend.get('descripcion', 'pendiente')}); te avisaremos apenas "
+                     f"tengamos respuesta. {robustez.SALIDAS}")
+
+
+def _turno(tid: str, texto: str) -> Iterator[dict]:
+    """Un mensaje del cliente/personal: primero la red de seguridad, luego el grafo (nuevo flujo o reanudar espera)."""
+    s = _sesion(tid)
+    pend = _pendiente(tid)
+    u = robustez.universal(texto) if s["rol"] == "cliente" else None
+    if u == "asesor":
+        yield from _derivar(tid, "lo pidió el cliente")
+    elif u == "ayuda":
+        yield _asistente(robustez.AYUDA_CLIENTE + (f"\n\nTienes un trámite en curso: {pend.get('descripcion')}." if pend else ""))
+    elif u == "reiniciar":
+        yield from _reiniciar(tid, "Listo, empezamos de nuevo. ¿En qué te ayudo? Puedo reservar un vehículo, "
+                                   "tramitar un crédito vehicular o responder tus consultas.")
+    elif u == "cancelar" and (pend or {}).get("tipo") not in robustez.ESPERAS_CON_DESVIO:
+        if pend is None:
+            yield _asistente("No tienes ningún trámite en curso. ¿En qué te ayudo?")
+        else:
+            yield from _reiniciar(tid, "Listo, cancelé tu trámite en curso. ¿En qué más te ayudo?")
+    elif pend is not None and s["rol"] == "cliente" and pend.get("roles") and "cliente" not in pend["roles"]:
+        yield from _en_revision(tid, texto, pend)
+    else:
+        entrada = (Command(resume={"texto": texto, "rol": s["rol"], "horas": 0}) if pend is not None
+                   else {"entrada": texto, "rol": s["rol"], "canal": s["canal"], "modo": ""})
+        yield from _eventos(tid, entrada)
+
+
+def _con_red(tid: str, texto: str) -> Iterator[dict]:
+    """Envuelve el turno: entrada saneada, sin respuestas vacías y con detector de bucles."""
+    s = _sesion(tid)
+    texto, recortado = robustez.sanear(texto)
+    if recortado:
+        yield from _sis(f"Tu mensaje era muy largo; tomé los primeros {robustez.MAX_CARACTERES} caracteres.")
+    emitidos: list[dict] = []
+    for msg in _turno(tid, texto):
+        emitidos.append(msg)
+        yield msg
+    if s["rol"] != "cliente":
+        return
+    if not robustez.visibles(emitidos):
+        gov.trazar(tid, "chat", "red_seguridad", "Sistema", "respuesta_vacia", {"texto": texto[:200]})
+        yield _asistente(f"No logré procesar tu mensaje. ¿Puedes escribirlo de otra forma? {robustez.SALIDAS}")
+        return
+    f = robustez.firma(emitidos)
+    s["repeticiones"] = s.get("repeticiones", 0) + 1 if f == s.get("ultima_firma") else 0
+    s["ultima_firma"] = f
+    if s["repeticiones"] == 1:
+        gov.trazar(tid, "chat", "red_seguridad", "Sistema", "bucle_detectado", {"repeticiones": 1})
+        yield _asistente("Parece que no nos estamos entendiendo. Respóndeme con el dato que te pedí o escribe "
+                         "«cancelar», «empezar de nuevo» o «hablar con un asesor».")
+    elif s["repeticiones"] >= 2:
+        gov.trazar(tid, "chat", "red_seguridad", "Sistema", "bucle_detectado", {"repeticiones": s["repeticiones"]})
+        s["repeticiones"] = 0
+        yield from _derivar(tid, "la conversación se repitió varias veces sin avanzar")
+
+
 def responder_stream(tid: str, texto: str) -> Iterator[dict]:
     """Punto de entrada único del chat, en streaming: {..., 'evento': 'mensaje'} por mensaje y al final {..., 'evento': 'fin'}."""
     texto = (texto or "").strip()
@@ -232,17 +322,14 @@ def responder_stream(tid: str, texto: str) -> Iterator[dict]:
             for msg in _comando(tid, texto):
                 yield {**msg, "evento": "mensaje"}
         elif texto:
-            s = _sesion(tid)
             try:
-                entrada = (Command(resume={"texto": texto, "rol": s["rol"], "horas": 0}) if _pendiente(tid) is not None
-                           else {"entrada": texto, "rol": s["rol"], "canal": s["canal"], "modo": ""})
-                for msg in _eventos(tid, entrada):
+                for msg in _con_red(tid, texto):
                     yield {**msg, "evento": "mensaje"}
             except Exception as e:  # el chat nunca se cae: se informa y queda trazado
                 log.exception("Error en el hilo %s", tid)
                 gov.trazar(tid, "chat", "responder", "Sistema", "error", {"error": repr(e)})
                 for msg in _sis(f"⚠️ Ocurrió un error interno ({type(e).__name__}). Se registró en las trazas; "
-                                "un asesor revisará tu caso. Puedes escribir /nuevo para empezar otra conversación."):
+                                "un asesor revisará tu caso. Puedes escribir «empezar de nuevo» o «hablar con un asesor»."):
                     yield {**msg, "evento": "mensaje"}
         yield {**_info(tid), "evento": "fin"}
 

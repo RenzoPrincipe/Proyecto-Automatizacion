@@ -51,8 +51,9 @@ def _build(tipo: str, dist: dict[str, float], backend: str, evidencia: dict | No
 
 # Tipos de texto -> opciones y prompt para la puntuación con el LLM
 _TEXT_TYPES = {
-    "intencion": (["reserva", "credito", "otro"],
-                  "Clasifica la intención del mensaje del cliente de Autoland: reserva, credito u otro. Responde la etiqueta."),
+    "intencion": (["reserva", "credito", "otro", "consulta"],
+                  "Clasifica la intención del mensaje del cliente de Autoland: reserva, credito, consulta (pregunta "
+                  "informativa: precios, catálogo, sedes, requisitos) u otro. Responde la etiqueta."),
     "confirmacion": (["si", "no"],
                      "El cliente recibió una propuesta de reserva. ¿Su respuesta la confirma? Responde si o no."),
     "aprobacion_humana": (["aprueba", "rechaza"],

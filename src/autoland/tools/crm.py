@@ -152,6 +152,21 @@ def liberar(vin: str) -> None:
     conn().execute("UPDATE inventario SET estado='disponible', reservado_por=NULL, bloqueado_en=NULL WHERE vin=?", (vin,))
 
 
+def cancelar_de_hilo(thread_id: str) -> int:
+    """Cliente cancela o reinicia la conversación: libera los vehículos que sus consultas abiertas tenían bloqueados y
+    marca esas consultas como canceladas (las confirmadas no se tocan). Devuelve cuántos vehículos liberó."""
+    abiertas = [r["id"] for r in _rows("SELECT id FROM consultas WHERE thread_id=? AND estado NOT IN "
+                                       "('confirmada', 'cancelada', 'liberada', 'cerrada_reservado_por_otro')",
+                                       (thread_id,))]
+    n = 0
+    for cid in abiertas:
+        for v in _rows("SELECT vin FROM inventario WHERE reservado_por=? AND estado='bloqueado'", (cid,)):
+            liberar(v["vin"])
+            n += 1
+        actualizar_consulta(cid, estado="cancelada")
+    return n
+
+
 def marcar_reservado(vin: str) -> None:
     conn().execute("UPDATE inventario SET estado='reservado' WHERE vin=?", (vin,))
 

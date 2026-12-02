@@ -36,7 +36,7 @@ DESPEDIDA = "¡Con gusto! Si necesitas reservar un vehículo o solicitar un cré
 
 # Mensajes de pura cortesía: no piden ningún dato, así que no se consulta al LLM ni a las herramientas.
 _CORTESIA = {"hola", "holi", "holis", "alo", "hey", "hi", "hello", "buenas", "buenos", "buen", "dia", "dias", "tardes",
-             "noches", "que", "tal", "como", "estas", "esta", "saludos", "gracias", "muchas", "mil", "ok", "okay", "vale",
+             "noches", "que", "tal", "como", "estas", "esta", "estan", "estamos", "va", "todo", "bien", "saludos", "gracias", "muchas", "mil", "ok", "okay", "vale",
              "listo", "perfecto", "genial", "chau", "chao", "adios", "hasta", "luego", "pronto", "bye"}
 _DESPEDIDA = {"gracias", "chau", "chao", "adios", "luego", "pronto", "bye"}
 # Argumentos que el LLM no puede inventar: deben venir del mensaje del cliente.
@@ -214,6 +214,20 @@ def _hechos(resultados: list[dict]) -> str:
     return "\n".join(ln for ln in lineas if ln)
 
 
+def respuesta_basica(pregunta: str) -> str:
+    """Respaldo determinista para lo más preguntado (sedes y catálogo), tolerante a faltas («cedes»), con datos del CRM.
+    Así la respuesta no depende de que el LLM o el buscador semántico estén disponibles."""
+    from autoland.tools import crm
+
+    t = norm(pregunta)
+    if re.search(r"\b(sede|sedes|cede|cedes|sucursal\w*|local\w*|ciudad\w*)\b|donde (estan|quedan|atienden)", t):
+        sedes = ", ".join(f["sede"] for f in crm._rows("SELECT DISTINCT sede FROM inventario ORDER BY sede"))
+        return f"Tenemos sedes en {sedes}."
+    if re.search(r"que (autos|modelos|marcas|carros|vehiculos)|catalogo|que venden", t):
+        return _empresa().split(". ", 1)[1]
+    return ""
+
+
 def modelos_inventados(texto: str, fuente: str) -> list[str]:
     """Modelos del catálogo que el texto menciona y que no aparecen en los datos ni en la pregunta."""
     from autoland.tools import crm
@@ -254,7 +268,7 @@ def responder(pregunta: str, thread_id: str = "-") -> dict | None:
     if not libre:
         if texto:
             gov.trazar(thread_id, "consulta", "consultor", "guardian_hechos", "texto_descartado", {"texto": texto[:200]})
-        texto = cortesia(pregunta) or redactar_respaldo(resultados, pregunta)
+        texto = cortesia(pregunta) or redactar_respaldo(resultados, pregunta) or respuesta_basica(pregunta)
         if not texto:
             return None
         if CIERRE not in texto and texto not in (SALUDO, DESPEDIDA):

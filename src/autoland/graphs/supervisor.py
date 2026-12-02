@@ -28,6 +28,7 @@ import json
 import logging
 import re
 import sqlite3
+from dataclasses import replace
 from functools import lru_cache
 from typing import Literal
 
@@ -54,6 +55,14 @@ DEPENDE = {"credito": ("reserva", "Reserva confirmada")}
 
 
 # ---------------- supervisor híbrido: el LLM propone el plan, las reglas lo validan ----------------
+def senales_de_tramite(texto: str) -> bool:
+    """¿El mensaje insinúa una reserva o un crédito? (verbo de trámite, un modelo del catálogo o palabras de crédito)."""
+    from autoland.agents.extraccion import buscar_modelo
+
+    t = norm(texto)
+    return bool(re.search(r"reserv|separ|apart|compr|credito|financ|prestamo|cuota", t)) or buscar_modelo(texto) is not None
+
+
 def evidencia_reglas(texto: str) -> dict[str, bool]:
     """Evidencia determinista de cada intención: palabra clave + al menos un dato concreto de esa intención."""
     from autoland.agents.extraccion import buscar_modelo, reglas_solicitud
@@ -104,9 +113,12 @@ def orquestador(st: Estado, config) -> Command[Literal["ag01", "ag02", "general"
     gov.registrar_decision(thread(config), dec)
     gov.trazar(thread(config), "supervisor", "orquestador", ORQ, "intencion",
                {"opcion": dec.opcion, "p": dec.p, "ruta": dec.ruta, "backend": dec.backend})
-    if dec.ruta != "auto" and dec.opcion != "otro":
-        return Command(update={**nuevo, "previo": texto, "desenlace": "Intención por aclarar", "mensajes": [m(
-            ORQ, "¿Me confirmas si deseas reservar un vehículo o solicitar un crédito vehicular?")]}, goto=END)
+    if dec.ruta != "auto" and dec.opcion in ESPECIALISTAS:
+        if senales_de_tramite(texto):  # duda real entre trámites: se pregunta antes de abrir uno
+            return Command(update={**nuevo, "previo": texto, "desenlace": "Intención por aclarar", "mensajes": [m(
+                ORQ, "¿Me confirmas si deseas reservar un vehículo o solicitar un crédito vehicular?")]}, goto=END)
+        # sin señales de trámite («Buenas tardes, ¿cómo están?»): lo atiende el asistente, que puede derivar luego
+        dec = replace(dec, opcion="consulta")
     destino = ESPECIALISTAS.get(dec.opcion, "general")
     # El especialista recibe por su esquema de Entrada el texto completo (incluido el previo ambiguo).
     return Command(update={**nuevo, "actual": dec.opcion if destino != "general" else "",

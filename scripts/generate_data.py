@@ -118,9 +118,21 @@ PLANT_INT = {
 }
 
 
-def frase_int(label: str) -> str:
+# Solo para la CABEZA de intención (no para el LLM, que conserva reserva/credito/otro): preguntas informativas que no
+# inician un trámite. Van al asistente de consultas generales en vez de abrir AG-01/AG-02.
+PLANT_CONSULTA = ["¿qué autos tienen disponibles en {s}?", "¿qué modelos venden?", "¿qué camionetas tienen?",
+                  "¿qué SUV tienen en {s}?", "¿en qué ciudades tienen sedes?", "¿qué autos están disponibles para comprar en {s}?",
+                  "¿cuánto cuesta el {m}?", "¿cuál es el precio del {m} {c}?", "¿cuáles son los requisitos para un crédito vehicular?",
+                  "¿cuál es la tasa de interés?", "¿qué me recomiendas para una familia?", "¿tienen autos seminuevos?",
+                  "¿qué marcas venden?", "¿cuál es el auto más barato que tienen?", "¿qué plazos manejan para el crédito?",
+                  "¿cuánto es la cuota inicial mínima?", "¿qué autos tienen en {s}?", "¿el {m} es buena opción para ciudad?",
+                  "¿qué colores hay del {m}?", "¿qué sedes tienen?"]
+A_CONSULTA = {"¿con qué bancos trabajan para financiar?", "¿qué documentos piden para el crédito vehicular?"}
+
+
+def frase_int(label: str, plantillas: dict | None = None) -> str:
     m = rng.choice(MODELOS)[0]
-    return rng.choice(PLANT_INT[label]).format(
+    return rng.choice((plantillas or PLANT_INT)[label]).format(
         m=modelo_txt(m), s=rng.choice(SEDES), c=rng.choice(["nuevo", "seminuevo", "0 km", ""]).strip(),
         d=rng.choice([3, 5, 8, 10, 12]), i=rng.choice([1800, 2500, 3500, 4200, 6000, 8000]),
         ini=rng.choice(["10 mil", "S/ 15,000", "20000 soles", "5 mil"]), p=rng.choice([24, 36, 48, 60]),
@@ -135,6 +147,15 @@ def gen_intencion(n: int) -> tuple[list[dict], list[tuple]]:
         out.append(ej("intencion", prompts.INTENCION, texto, label))
         heads.append((texto, label))
     return out, heads
+
+
+def gen_heads_intencion(n: int) -> list[tuple]:
+    """Datos de la cabeza de intención con 4 clases (reserva, credito, otro, consulta). Se genera al final para no
+    alterar la secuencia aleatoria de los datos del LLM (train/eval quedan idénticos)."""
+    plant = {k: [p for p in v if p not in A_CONSULTA] for k, v in PLANT_INT.items()}
+    plant["consulta"] = PLANT_CONSULTA + sorted(A_CONSULTA)
+    etiquetas = ["reserva", "credito", "otro", "consulta"]
+    return [(tono(frase_int(lab, plant)), lab) for lab in (etiquetas[k % 4] for k in range(n))]
 
 
 # ---------------- 2. extraer consulta ----------------
@@ -404,8 +425,10 @@ def main() -> None:
         with open(OUT / nombre_f, "w", encoding="utf-8") as f:
             for d in filas:
                 f.write(json.dumps(d, ensure_ascii=False) + "\n")
-    for tipo, filas in (("intencion", heads_int), ("confirmacion", gen_heads_bin("confirmacion", 600)),
-                        ("aprobacion_humana", gen_heads_bin("aprobacion_humana", 400))):
+    cabezas = [("intencion", heads_int), ("confirmacion", gen_heads_bin("confirmacion", 600)),
+               ("aprobacion_humana", gen_heads_bin("aprobacion_humana", 400))]
+    cabezas[0] = ("intencion", gen_heads_intencion(len(heads_int) * 4 // 3))  # 4 clases; heads_int (3) queda para el LLM
+    for tipo, filas in cabezas:
         with open(OUT / f"heads_{tipo}.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["texto", "etiqueta"])
