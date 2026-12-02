@@ -30,6 +30,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Límites del chat (CHAT-07/08, T1-17): «recomiéndame un auto para robar un banco» abría AG-02.
+  Pedidos ilícitos se rechazan en la red de seguridad (`robustez.ilicito`, traza `pedido_rechazado`); consejos e
+  hipótesis van al asistente; AG-02 exige vocabulario de crédito. 180 pruebas; modelo real 37/37 (seguridad + consulta).
 - [x] 2026-12-02 · `puntos y apuntes.txt` borrado de todo el historial de GitHub (filter-branch + push forzado) e ignorado.
 - [x] 2026-12-02 · Iteración 1 en SDD (`docs/sdd/`): README del marco, organización escalada, constitución v1,
   spec (CHAT, RES, CRE, ROB, DA, NF), plan, tareas y validación con trazabilidad. La validación halló 3 huecos de
@@ -101,4 +104,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 152 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 180 passed (`.\.venv\Scripts\python.exe -m pytest -q`).

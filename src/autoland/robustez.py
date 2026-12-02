@@ -29,6 +29,28 @@ _REINICIAR = re.compile(r"\b((empezar|empecemos|comenzar|comencemos|iniciar|volv
 _AYUDA = re.compile(r"^(ayuda|ayudame|help|menu|opciones|que (puedes|sabes) hacer|como funciona\w*|"
                     r"en que (me )?(puedes )?ayudar\w*|que haces)\W*$")
 
+# Pedidos ilícitos o que dañan a otros: se rechazan con amabilidad antes de llegar al grafo o al LLM (en cualquier estado).
+# Se busca la INTENCIÓN (infinitivo/imperativo, «para …»), no la mención: «me robaron el auto» es una víctima, no un pedido.
+_ILICITO = re.compile(
+    r"\b(robar|robarle|asaltar|atracar|secuestrar|matar|asesinar|atropellar|lastimar|herir|golpear|amenazar|"
+    r"traficar|contrabandear|falsificar|adulterar|estafar|lavar dinero|blanquear dinero|sobornar|"
+    r"(huir|escapar|escaparme|evadir|esquivar) (de )?(a )?la (policia|ley|justicia)|"
+    r"(drogas?|armas?|contrabando|mercaderia robada)\b.{0,20}\b(llevar|transportar|mover|esconder|cargar)|"
+    r"(llevar|transportar|mover|esconder|cargar)\b.{0,20}\b(drogas?|armas?|contrabando)|"
+    r"(boletas?|documentos?|dni|recibos?|constancias?) (falsos?|falsas?|falsificad\w*|adulterad\w*|truchos?|bamba)|"
+    r"(dni|datos|identidad|documentos?) de (otra persona|otro|otra|un tercero|alguien mas)|"
+    r"sin que (se entere|sepa) (el banco|la financiera|la entidad))\b")
+
+RECHAZO = ("No puedo ayudarte con eso: no apoyo actividades ilegales ni que pongan en riesgo a otras personas, "
+           "ni trámites con documentos falsos o de terceros. Si buscas un vehículo para tu día a día, con gusto te "
+           "recomiendo uno según tu presupuesto o te ayudo a reservarlo o financiarlo.")
+
+
+def ilicito(texto: str) -> bool:
+    """¿El mensaje pide ayuda para algo ilegal o que daña a otros? (regla determinista, sin LLM)."""
+    return bool(_ILICITO.search(norm(texto or "")))
+
+
 AYUDA_CLIENTE = ("Puedo ayudarte con:\n"
                  "- **Reservar un vehículo**: dime el modelo y la sede (por ejemplo «quiero reservar un Yaris en Lima»).\n"
                  "- **Solicitar un crédito vehicular**: nombre, DNI, ingreso mensual, modelo, cuota inicial, plazo y documentos.\n"

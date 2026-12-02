@@ -19,4 +19,5 @@
 | T1-13 | Simulador de clientes y regresiones permanentes | ROB-03, ROB-04 | `tests/test_simulador.py`, `tests/casos_regresion.json` | ✅ |
 | T1-14 | Salud conversacional y alertas | ROB-06 | `tests/test_salud.py` | ✅ |
 | T1-15 | Pruebas de la falla del orquestador (AG-01 y AG-02) y de la extracción (huecos hallados en la validación) | RES-12, CRE-05 | `test_fallo_del_orquestador_*`, `test_fallo_de_extraccion_pasa_al_analista` | ✅ |
+| T1-17 | Límites del chat: rechazo de pedidos ilícitos y consejos/hipótesis al asistente (hallazgo de una prueba del equipo) | CHAT-07, CHAT-08 | `tests/test_limites.py`, escenarios de «seguridad» y «consulta» | ✅ (spec pendiente de revisión) |
 | T1-16 | Documentación SDD de la iteración (constitución, organización, spec, plan, tareas, validación) y `AGENTS.md` | Const. art. 8 | `docs/sdd/` | 🔄 revisión humana |

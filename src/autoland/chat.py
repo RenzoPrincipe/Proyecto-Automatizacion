@@ -264,7 +264,10 @@ def _turno(tid: str, texto: str) -> Iterator[dict]:
     s = _sesion(tid)
     pend = _pendiente(tid)
     u = robustez.universal(texto) if s["rol"] == "cliente" else None
-    if u == "asesor":
+    if robustez.ilicito(texto):  # ni el grafo ni el LLM ven el pedido; un trámite en espera sigue intacto
+        gov.trazar(tid, "chat", "red_de_seguridad", ASISTENTE, "pedido_rechazado", {"motivo": "ilicito"})
+        yield _asistente(robustez.RECHAZO + (f"\n\nTu trámite sigue en pausa: {pend.get('descripcion')}." if pend else ""))
+    elif u == "asesor":
         yield from _derivar(tid, "lo pidió el cliente")
     elif u == "ayuda":
         yield _asistente(robustez.AYUDA_CLIENTE + (f"\n\nTienes un trámite en curso: {pend.get('descripcion')}." if pend else ""))

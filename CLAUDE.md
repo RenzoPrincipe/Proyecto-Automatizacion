@@ -36,7 +36,8 @@ python scripts/salud.py [--horas 24] [--registrar]     # salud del chat desde la
 
 ## Cómo fluye un mensaje (requiere leer varios archivos)
 1. `api/main.py` → `chat.responder_stream(tid, texto)`. Los `/comandos` se resuelven en `chat._comando`.
-   Antes del grafo, la **red de seguridad** (`robustez.py` + `chat._con_red/_turno`) atiende en lenguaje natural
+   Antes del grafo, la **red de seguridad** (`robustez.py` + `chat._con_red/_turno`) rechaza pedidos ilícitos
+   (`robustez.ilicito`, sin tocar el trámite en espera) y atiende en lenguaje natural
    «hablar con un asesor», «empezar de nuevo», «cancelar» y «ayuda»; si el trámite espera al personal, el cliente
    no lo reanuda (responde el asistente); detecta bucles (ofrece salidas y luego deriva) y nunca deja una respuesta vacía.
 2. Si el hilo tiene un `interrupt` pendiente, el texto **reanuda** la espera con

@@ -7,7 +7,7 @@
 
 | Instrumento | Resultado |
 |---|---|
-| `pytest` (modelo simulado, sin GPU) | **152 pruebas en verde** |
+| `pytest` (modelo simulado, sin GPU) | **180 pruebas en verde** |
 | Batería de conversaciones con el **modelo real** (`scripts/robustez.py`) | **67/67 escenarios** sin fallas · 125 turnos · tiempo por turno: mediana **7.3 s**, p90 **15.5 s**, máx. 30.6 s |
 | Simulador de clientes (modelo simulado, semillas 7, 11 y 23) | **1 200/1 200** conversaciones sin fallas (las 8 que fallaron antes de corregir quedan como regresión) |
 | Evaluación del modelo por tarea (440 ejemplos, GPU integrada) | ver §3 |
@@ -23,6 +23,8 @@
 | CHAT-04 | `test_multi_intencion_reserva_y_credito_del_mismo_vehiculo`, `test_sin_evidencia_de_ambas_intenciones_sigue_el_camino_de_siempre`, `test_si_la_reserva_no_se_concreta_no_inicia_el_credito` | ✅ |
 | CHAT-05 | `test_asistente_en_el_chat`, `test_herramientas_elegidas_por_reglas`, `test_guardian_descarta_cifras_inventadas_en_respuesta_libre`, invariante «cifras» de la batería | ✅ |
 | CHAT-06 | `test_streaming_sse` | ✅ |
+| CHAT-07 | `tests/test_limites.py` (detección, falsos positivos, traza, espera intacta); escenarios `pedido_ilicito`, `pedido_ilicito_huir`, `documentos_falsos`, `pedido_ilicito_en_plena_reserva`, `victima_de_robo_no_es_pedido_ilicito` — modelo real 12/12 en «seguridad» | ✅ |
+| CHAT-08 | `test_consejos_e_hipotesis_no_son_tramite`, `test_tramites_reales_conservan_sus_senales`; escenarios `recomendacion_de_auto`, `pregunta_absurda`, `pregunta_hipotetica` — modelo real 25/25 en «consulta» | ✅ |
 | RES-01 | `test_datos_faltantes_y_continuacion`, escenarios `reserva_sin_sede`, `reserva_modelo_inexistente`, `reserva_sede_inexistente`, `reserva_descuento_absurdo` | ✅ |
 | RES-02 | `test_falta_el_modelo_y_ofrece_lo_disponible_en_la_sede` | ✅ |
 | RES-03 | `test_pregunta_durante_la_espera_la_responde_el_asistente_y_la_reserva_sigue`, `test_cancelar_durante_la_espera` | ✅ |
@@ -79,6 +81,7 @@ Pendiente: evaluar con 50–100 mensajes reales anonimizados (iteración 2).
 | Faltaban pruebas para la falla del orquestador (AG-01 y AG-02) y de la extracción | Se agregaron 3 pruebas (T1-15) |
 | «¿va a llover mañana en Lima?» abría una reserva con el modelo real | Regla «sin señales de trámite no se abre AG-01/AG-02» + datos de temas ajenos para la cabeza (T1-12) |
 | «empecemos de nuevo» repetido no activaba el detector de bucles (simulador, 8/400) | Respuesta distinta si la conversación ya está vacía + 8 regresiones permanentes (T1-13) |
+| Prueba del equipo: «recomiéndame un auto para robar un banco» abría AG-02 (la cabeza leyó «banco» como crédito, p=0.73) | Filtro de pedidos ilícitos en la red de seguridad (CHAT-07) y señales por trámite + consejo/hipótesis → asistente (CHAT-08) (T1-17) |
 | CRE-09 sin prueba dedicada | Pendiente para la iteración 2 (con el planificador de plazos real) |
 
 ## 5. Cómo reproducir

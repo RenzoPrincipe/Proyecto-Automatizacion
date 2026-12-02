@@ -17,6 +17,7 @@ METRICAS = {
     "derivacion": "evento = 'derivacion_humana'",
     "reinicio": "evento = 'conversacion_reiniciada'",
     "desvio": "evento = 'desvio'",
+    "pedido_rechazado": "evento = 'pedido_rechazado'",
     "respaldo_llm": "(evento = 'texto_descartado' OR nodo = 'guardian_argumentos' OR agente = 'guardian_argumentos')",
     "aclaracion": "(evento = 'intencion' AND datos NOT LIKE '%\"ruta\": \"auto\"%')",
 }

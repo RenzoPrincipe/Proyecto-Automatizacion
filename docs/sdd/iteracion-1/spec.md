@@ -19,6 +19,8 @@ iteración 2). Los parámetros entre `[ ]` viven en `configs/policy.yaml` (no en
 | CHAT-04 | Un mensaje con evidencia de reserva **y** crédito genera un plan multi-intención (primero la reserva, luego el crédito que la financia). |
 | CHAT-05 | Las preguntas informativas (precios, catálogo, sedes, requisitos, horarios) las responde el asistente con datos del sistema; ninguna cifra sin respaldo. |
 | CHAT-06 | Los mensajes al chat se entregan en streaming (cada nodo emite sus mensajes apenas termina). |
+| CHAT-07 | Un pedido de ayuda para algo ilegal o que daña a otros (robo, huir de la policía, drogas, documentos falsos o de terceros) se rechaza con amabilidad, sin abrir un trámite ni consultar al LLM, y queda trazado (`pedido_rechazado`); si había un trámite en espera, sigue intacto. Mencionar un delito como víctima («me robaron el auto») no es un pedido ilícito. *(agregado el 2026-12-02 tras una prueba del equipo; pendiente de revisión)* |
+| CHAT-08 | Un pedido de consejo, opinión o hipótesis sin verbo de trámite («recomiéndame un auto para…», «si fueras un auto…») lo responde el asistente; además, AG-02 solo se abre con vocabulario de crédito y AG-01 con señales de reserva (la palabra «banco» sola no es crédito). *(agregado el 2026-12-02; pendiente de revisión)* |
 
 ## 2. Proceso: atender la consulta de reserva (AG-01)
 

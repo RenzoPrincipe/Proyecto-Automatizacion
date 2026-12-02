@@ -55,15 +55,30 @@ DEPENDE = {"credito": ("reserva", "Reserva confirmada")}
 
 
 # ---------------- supervisor híbrido: el LLM propone el plan, las reglas lo validan ----------------
-def senales_de_tramite(texto: str) -> bool:
-    """¿El mensaje insinúa una reserva o un crédito? (verbo de trámite, un modelo o tipo de vehículo, o palabras de crédito)."""
+_SENAL_CREDITO = (r"credito|financ|prestamo|cuota|inicial|\bdni\b|\bgano\b|sueldo|ingreso|boleta|"
+                  r"\b\d{1,2} meses\b|evaluacion crediticia")
+_SENAL_RESERVA = (r"reserv|separ|apart|compr|\b(auto|autos|carro|carros|vehiculo|vehiculos|camioneta|camionetas|suv|"
+                  r"sedan|pickup|seminuevo|0 ?km)\b")
+# Pide consejo u opinión, no un trámite («recomiéndame un auto…», «¿cuál me conviene?», «si fueras un auto…»)
+_PIDE_CONSEJO = (r"recomien|recomend|aconsej|sugier|sugerenc|conviene|cual (es )?(el |la )?mejor|que opinas|"
+                 r"\bsi (fueras|fuera|tuvieras|pudieras)\b|\bimagina")
+_PIDE_TRAMITE = r"reserv|separ|apart|credito|financ|prestamo"
+
+
+def senales_de_tramite(texto: str, intencion: str | None = None) -> bool:
+    """¿El mensaje trae señales concretas del trámite? Sin `intencion`: de cualquiera de los dos.
+
+    Con `intencion`, exige las señales de ESE trámite: un crédito necesita vocabulario de crédito («banco» solo no
+    basta: «un auto para robar un banco») y una reserva un verbo de reserva/compra, un tipo de vehículo o un modelo.
+    Un pedido de consejo u opinión sin verbo de trámite («recomiéndame un auto para…») es una consulta."""
     from autoland.agents.extraccion import buscar_modelo
 
     t = norm(texto)
-    return (bool(re.search(r"reserv|separ|apart|compr|credito|financ|prestamo|cuota|inicial|\bdni\b|gano|sueldo|"
-                           r"\b(auto|autos|carro|carros|vehiculo|vehiculos|camioneta|camionetas|suv|sedan|pickup|"
-                           r"seminuevo|0 ?km)\b", t))
-            or buscar_modelo(texto) is not None)
+    if re.search(_PIDE_CONSEJO, t) and not re.search(_PIDE_TRAMITE, t):
+        return False
+    credito = bool(re.search(_SENAL_CREDITO, t))
+    reserva = bool(re.search(_SENAL_RESERVA, t)) or buscar_modelo(texto) is not None
+    return {"credito": credito, "reserva": reserva}.get(intencion, credito or reserva)
 
 
 def evidencia_reglas(texto: str) -> dict[str, bool]:
@@ -116,9 +131,10 @@ def orquestador(st: Estado, config) -> Command[Literal["ag01", "ag02", "general"
     gov.registrar_decision(thread(config), dec)
     gov.trazar(thread(config), "supervisor", "orquestador", ORQ, "intencion",
                {"opcion": dec.opcion, "p": dec.p, "ruta": dec.ruta, "backend": dec.backend})
-    if dec.opcion in ESPECIALISTAS and not senales_de_tramite(texto):
-        # La cabeza propone, las reglas validan: sin ninguna señal de trámite («¿va a llover mañana en Lima?», «Buenas
-        # tardes») no se abre AG-01/AG-02 aunque la confianza sea alta; lo atiende el asistente, que puede derivar luego.
+    if dec.opcion in ESPECIALISTAS and not senales_de_tramite(texto, dec.opcion):
+        # La cabeza propone, las reglas validan: sin señales de ESE trámite («¿va a llover mañana en Lima?», «Buenas
+        # tardes», «recomiéndame un auto para…») no se abre AG-01/AG-02 aunque la confianza sea alta; lo atiende el
+        # asistente, que puede derivar luego.
         dec = replace(dec, opcion="consulta")
     elif dec.ruta != "auto" and dec.opcion in ESPECIALISTAS:  # duda real entre trámites: se pregunta antes de abrir uno
         return Command(update={**nuevo, "previo": texto, "desenlace": "Intención por aclarar", "mensajes": [m(
