@@ -34,3 +34,19 @@ def test_sin_trl_no_falla(monkeypatch):
     monkeypatch.setitem(sys.modules, "trl.kernels.chunked_logprob", None)   # import -> ImportError
     monkeypatch.setitem(sys.modules, "trl.kernels.chunked_divergence", None)
     assert _script().compat_gpu_antigua((7, 5)) is True
+
+
+def test_bf16_solo_con_soporte_nativo(monkeypatch):
+    tq = _script()
+    assert tq.usar_bf16((7, 5)) is False      # T4: fp16 (el bf16 emulado es muy lento)
+    assert tq.usar_bf16((8, 0)) is True       # A100
+    assert tq.usar_bf16((8, 9)) is True       # L4
+
+
+def test_retoma_desde_el_ultimo_checkpoint(tmp_path):
+    tq = _script()
+    assert tq.ultimo_checkpoint(tmp_path) is None
+    for n in (25, 100, 75):
+        (tmp_path / f"checkpoint-{n}").mkdir()
+    (tmp_path / "checkpoint-tmp").mkdir()
+    assert tq.ultimo_checkpoint(tmp_path).endswith("checkpoint-100")

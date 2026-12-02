@@ -6,6 +6,7 @@
 
 Requisitos: GPU NVIDIA (8 GB+ VRAM), pip install -r requirements-train.txt
 Uso:  python scripts/train_qlora.py [--epochs 2] [--max-steps 50 para una prueba rápida]
+      [--output-dir RUTA] [--save-steps N]   (si RUTA ya tiene checkpoint-*, retoma desde el último)
 """
 from __future__ import annotations
 
@@ -26,6 +27,18 @@ def kwargs_validos(cls, **kw):
     """Compatibilidad entre versiones de TRL (p. ej. max_length vs max_seq_length)."""
     params = inspect.signature(cls.__init__).parameters
     return {k: v for k, v in kw.items() if k in params}
+
+
+def usar_bf16(capacidad: tuple[int, int]) -> bool:
+    """bf16 solo con soporte nativo (capacidad ≥ 8.0). `torch.cuda.is_bf16_supported()` cuenta el bf16 EMULADO y
+    devuelve True en una T4: entrenar así es varias veces más lento que fp16, que la T4 sí ejecuta en tensor cores."""
+    return capacidad >= (8, 0)
+
+
+def ultimo_checkpoint(directorio: Path) -> str | None:
+    """Ruta del checkpoint-N más reciente en `directorio` (para retomar tras una desconexión de Colab), o None."""
+    cks = [p for p in Path(directorio).glob("checkpoint-*") if p.is_dir() and p.name.split("-")[-1].isdigit()]
+    return str(max(cks, key=lambda p: int(p.name.split("-")[-1]))) if cks else None
 
 
 def compat_gpu_antigua(capacidad: tuple[int, int]) -> bool:
@@ -49,7 +62,8 @@ def compat_gpu_antigua(capacidad: tuple[int, int]) -> bool:
     return True
 
 
-def construir_trainer(model, tok, cfg: dict, epochs: float, max_steps: int, bf16: bool, fp16: bool, optim: str):
+def construir_trainer(model, tok, cfg: dict, epochs: float, max_steps: int, bf16: bool, fp16: bool, optim: str,
+                      output_dir: Path, save_steps: int):
     from datasets import load_dataset
     from peft import LoraConfig
     from trl import SFTConfig, SFTTrainer
@@ -62,11 +76,11 @@ def construir_trainer(model, tok, cfg: dict, epochs: float, max_steps: int, bf16
     t = cfg["train"]
     args = SFTConfig(**kwargs_validos(
         SFTConfig,
-        output_dir=str(ROOT / t["output_dir"]), num_train_epochs=epochs, max_steps=max_steps,
+        output_dir=str(output_dir), num_train_epochs=epochs, max_steps=max_steps,
         per_device_train_batch_size=t["batch_size"], per_device_eval_batch_size=t["batch_size"],
         gradient_accumulation_steps=t["grad_accum"], learning_rate=t["lr"], lr_scheduler_type="cosine",
         warmup_ratio=t["warmup_ratio"], logging_steps=t["logging_steps"],
-        eval_strategy="steps", eval_steps=t["eval_steps"], save_steps=t["save_steps"], save_total_limit=2,
+        eval_strategy="steps", eval_steps=t["eval_steps"], save_steps=save_steps, save_total_limit=2,
         bf16=bf16, fp16=fp16, optim=optim, gradient_checkpointing=t["gradient_checkpointing"],
         max_length=t["max_seq_len"], max_seq_length=t["max_seq_len"], completion_only_loss=True,
         report_to="none", seed=42))
@@ -83,6 +97,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=float, default=cfg["train"]["epochs"])
     ap.add_argument("--max-steps", type=int, default=-1)
+    ap.add_argument("--output-dir", type=Path, default=ROOT / cfg["train"]["output_dir"],
+                    help="carpeta del adaptador y de los checkpoints (p. ej. en Google Drive)")
+    ap.add_argument("--save-steps", type=int, default=cfg["train"]["save_steps"])
     a = ap.parse_args()
 
     base = settings.base_model_dir
@@ -97,7 +114,8 @@ def main() -> None:
 
     if compat_gpu_antigua(torch.cuda.get_device_capability(0)):
         print("GPU con capacidad < 8.0: se usa la multiplicación fp32 de TRL (compatibilidad T4/V100).")
-    bf16 = torch.cuda.is_bf16_supported()
+    bf16 = usar_bf16(torch.cuda.get_device_capability(0))
+    print(f"Precisión de entrenamiento: {'bf16' if bf16 else 'fp16'}")
     dtype = torch.bfloat16 if bf16 else torch.float16
     model = AutoModelForCausalLM.from_pretrained(
         base, device_map="auto", dtype=dtype,
@@ -105,13 +123,17 @@ def main() -> None:
                                                bnb_4bit_compute_dtype=dtype, bnb_4bit_use_double_quant=True))
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=cfg["train"]["gradient_checkpointing"])
 
-    trainer = construir_trainer(model, tok, cfg, a.epochs, a.max_steps, bf16=bf16, fp16=not bf16, optim="paged_adamw_8bit")
-    t = cfg["train"]
+    salida = a.output_dir if a.output_dir.is_absolute() else ROOT / a.output_dir
+    trainer = construir_trainer(model, tok, cfg, a.epochs, a.max_steps, bf16=bf16, fp16=not bf16,
+                                optim="paged_adamw_8bit", output_dir=salida, save_steps=a.save_steps)
     trainer.model.print_trainable_parameters()
-    trainer.train()
-    trainer.save_model(str(ROOT / t["output_dir"]))
-    tok.save_pretrained(str(ROOT / t["output_dir"]))
-    print(f"Adaptador QLoRA guardado en {ROOT / t['output_dir']}")
+    previo = ultimo_checkpoint(salida)
+    if previo:
+        print(f"Retomando desde {previo}")
+    trainer.train(resume_from_checkpoint=previo)
+    trainer.save_model(str(salida))
+    tok.save_pretrained(str(salida))
+    print(f"Adaptador QLoRA guardado en {salida}")
     print("Siguiente: python scripts/eval_model.py  ·  luego uvicorn autoland.api.main:app")
 
 
