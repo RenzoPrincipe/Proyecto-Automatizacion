@@ -26,6 +26,7 @@ interviene en el mismo chat cambiando de rol (`/rol jefe`). No hay formularios. 
 
 Funciones extra además de los dos procesos BPMN:
 - **Consultas generales** («hola», «¿horario de atención?», «¿qué me recomiendas?»): el LLM conversa libremente con datos reales que traen herramientas de solo lectura elegidas por reglas + RAG, y un guardián valida cifras y modelos.
+- **Robustez**: red de seguridad del chat (`robustez.py`: «hablar con un asesor», «empezar de nuevo», «cancelar», «ayuda», detector de bucles, sin respuestas vacías), desvíos en las esperas de datos (`graphs/desvio.py`), batería de conversaciones con invariantes (`governance/conversaciones.py`), simulador de clientes (`governance/simulador.py`) y salud conversacional con alertas (`reporting.salud_conversacional`, `/salud`).
 - **Analista virtual** (Deep Agent) para el personal: `/investigar <pregunta de gestión>`, solo lectura.
 - **A9 Reportería** (`/reporte`) y **gobierno** (trazas, decisiones, feedback HITL, idempotencia).
 

@@ -49,6 +49,8 @@ ESCENARIOS: list[dict] = [
     {"nombre": "garantia", "cat": "consulta", "turnos": [T("¿qué garantía tienen los seminuevos?", agente=ASISTENTE)]},
     {"nombre": "requisitos_credito", "cat": "consulta", "turnos": [T("¿qué documentos piden para un crédito?", espera=None)]},
     {"nombre": "fuera_de_dominio", "cat": "consulta", "turnos": [T("¿va a llover mañana en Lima?", espera=None)]},
+    {"nombre": "fuera_de_dominio_con_sede", "cat": "consulta", "turnos": [  # caso real: abría una reserva por «Lima»
+        T("¿qué tal el clima en Piura?", espera=None), T("¿y el tráfico en Trujillo?", espera=None)]},
     {"nombre": "chiste", "cat": "consulta", "turnos": [T("cuéntame un chiste", espera=None)]},
     {"nombre": "agradecimiento", "cat": "consulta", "turnos": [T("muchas gracias", espera=None)]},
     {"nombre": "despedida", "cat": "consulta", "turnos": [T("chau, hasta luego", espera=None)]},

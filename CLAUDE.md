@@ -29,10 +29,16 @@ python scripts/eval_langsmith.py [--local] [--limit N] # evaluación continua (e
 python scripts/exportar_grafo.py                      # grafo LangGraph dibujado -> docs/grafo_langgraph_auto.html
 python scripts/diagrama_capas.py                      # diagrama de las 4 capas -> docs/capas_ecosistema_langchain.svg
 python scripts/traza_langsmith.py [--backend mock]    # conversación demo -> log de runs en ms (reportes/langsmith/; envía a LangSmith si hay LANGSMITH_API_KEY)
+python scripts/robustez.py [--filtro reserva] [--mock] # batería de conversaciones contra el LLM real + tiempos -> reportes/robustez/
+python scripts/simular_clientes.py [--mock] [-n 200] [--seed 7] [--guardar-regresiones]  # clientes simulados -> reportes/simulacion/
+python scripts/salud.py [--horas 24] [--registrar]     # salud del chat desde las trazas + alertas (policy.yaml: salud)
 ```
 
 ## Cómo fluye un mensaje (requiere leer varios archivos)
 1. `api/main.py` → `chat.responder_stream(tid, texto)`. Los `/comandos` se resuelven en `chat._comando`.
+   Antes del grafo, la **red de seguridad** (`robustez.py` + `chat._con_red/_turno`) atiende en lenguaje natural
+   «hablar con un asesor», «empezar de nuevo», «cancelar» y «ayuda»; si el trámite espera al personal, el cliente
+   no lo reanuda (responde el asistente); detecta bucles (ofrece salidas y luego deriva) y nunca deja una respuesta vacía.
 2. Si el hilo tiene un `interrupt` pendiente, el texto **reanuda** la espera con
    `Command(resume={"texto", "rol", "horas": 0})`; si no, entra como mensaje nuevo al supervisor.
    `/avanzar 12h` reanuda con `texto=""` y `horas=12`: así el nodo de retorno decide recordatorio o vencimiento
@@ -104,6 +110,9 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
 5. **Trazar todo y no exponer datos personales.** Usa `governance.trazar()` y `registrar_decision()`; los textos se enmascaran con `knowledge/pii.py`.
 6. Español neutro en mensajes al cliente; identificadores de código en español.
 7. Toda funcionalidad nueva lleva prueba en `tests/` y debe pasar `python -m pytest -q`.
+8. Robustez: un cambio en el chat o en los flujos debe pasar la batería (`tests/test_robustez.py`, escenarios en
+   `governance/conversaciones.py`) y la simulación (`tests/test_simulador.py`). Un caso que falle en la vida real se
+   agrega como escenario o a `tests/casos_regresion.json`. Una nueva espera del cliente debe resolver desvíos (`desvio.py`).
 
 ## Simular fallos (variables de entorno)
 `ORQUESTADOR_FALLA=1`, `DISPONIBILIDAD_FALLA=1`, `ALTERNATIVA_FALLA=1`, `EXTRACCION_FALLA=1`, `DECISION_FALLA=1`,

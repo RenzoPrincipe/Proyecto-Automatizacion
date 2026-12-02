@@ -29,6 +29,12 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Robustez en 4 capas: (1) red de seguridad del chat (`robustez.py`: asesor, empezar de nuevo, cancelar,
+  ayuda; esperas del personal; detector de bucles; sin respuestas vacías; entrada saneada); (2) batería de 58
+  conversaciones con invariantes (`governance/conversaciones.py`, `tests/test_robustez.py`, `scripts/robustez.py` con el
+  LLM real); (3) simulador de clientes con deformaciones y regresiones permanentes (`scripts/simular_clientes.py`,
+  `tests/casos_regresion.json`; 800/800 sin fallas en mock); (4) intención «consulta» en la cabeza calibrada (los datos
+  del LLM no cambian) y salud conversacional con alertas (`reporting.salud_conversacional`, `/salud`, `scripts/salud.py`).
 - [x] 2026-12-02 · Esperas de datos con salida (`graphs/desvio.py`): si el cliente pregunta otra cosa la responde el
   asistente y el trámite queda en pausa; «cancelar» lo cierra. AG-01 lista los modelos disponibles en la sede cuando
   falta el modelo. Caso real: «¿qué autos tienen en Trujillo?» quedaba atrapado pidiendo el modelo. 77 pruebas.
@@ -69,6 +75,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [x] Antes de 2026-12-01 · AG-01, AG-02, supervisor híbrido, Deep Agent, LCEL, RAG, MCP, gobierno, API; 57 pruebas en verde.
 
 ## Decisiones
+- 2026-12-02 · «Robusto» = nunca atrapado, nunca inventa, siempre hay salida (asesor) y los fallos se detectan con
+  pruebas/simulación antes que el usuario. La intención «consulta» solo vive en la cabeza calibrada y las reglas; el LLM
+  sigue con reserva/credito/otro (no se reentrena).
 - 2026-12-02 · Para bajar la latencia no se recorta el contexto ni se cuantiza más (pedido del usuario: sin perder
   contexto ni calidad); se usa la GPU integrada y la caché de prefijo de Ollama.
 - 2026-12-02 · En consultas generales el LLM conversa libre, pero los datos (precios, stock, políticas) los traen
