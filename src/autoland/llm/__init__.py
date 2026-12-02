@@ -26,7 +26,7 @@ def get_llm() -> BaseChatModel:
         from langchain_ollama import ChatOllama
 
         return ChatOllama(model=env("OLLAMA_MODEL", "autoland-llama32"),
-                          base_url=env("OLLAMA_BASE_URL", "http://localhost:11434"), temperature=0,
+                          base_url=env("OLLAMA_BASE_URL", "http://127.0.0.1:11434"), temperature=0,
                           keep_alive=keep_alive())
     if backend == "endpoint":
         from langchain_openai import ChatOpenAI
@@ -56,7 +56,7 @@ def precargar() -> bool:
     import httpx
 
     try:
-        httpx.post(f"{env('OLLAMA_BASE_URL', 'http://localhost:11434')}/api/generate",
+        httpx.post(f"{env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434')}/api/generate",
                    json={"model": env("OLLAMA_MODEL", "autoland-llama32"), "keep_alive": keep_alive()},
                    timeout=300).raise_for_status()
         return True

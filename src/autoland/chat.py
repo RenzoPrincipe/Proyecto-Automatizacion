@@ -22,12 +22,13 @@ from collections.abc import Iterator
 from langgraph.types import Command, StateSnapshot
 
 from autoland import governance as gov
-from autoland import robustez
+from autoland import moderacion, robustez
+from autoland.knowledge.pii import enmascarar
 from autoland.agents.extraccion import modelo_valido, sede_valida
 from autoland.decision.politica import ROLES, puede
 from autoland.graphs.supervisor import ESPECIALISTAS, grafo
 from autoland.llm.esquemas import ConsultaReserva, SolicitudCredito
-from autoland.reporting import tablero
+from autoland.reporting import revision_moderacion, tablero
 from autoland.tools import crm, documentos
 
 log = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ AYUDA = """**Comandos** (todo se hace desde esta misma caja de texto)
 - `/historial` — checkpoints de la conversación (asesor, jefe o analista)
 - `/investigar pregunta` — analista virtual (Deep Agent) para preguntas de gestión (asesor, jefe o analista)
 - `/reporte` — tablero A9 (asesor, jefe o analista) · `/docs` — documentos de ejemplo
+- `/rechazos` — pedidos rechazados y respuestas frenadas por la moderación, para revisión humana (asesor, jefe o analista)
 - `/nuevo` — nueva conversación · `/reiniciar` — restaurar CRM a la semilla
 
 **Pruébalo:** «Hola, quiero reservar un Tucson en Trujillo con 8% de descuento» o
@@ -216,6 +218,11 @@ def _comando(tid: str, texto: str) -> Iterator[dict]:
             yield from _sis("El tablero A9 es para asesor, jefe o analista (/rol asesor).")
         else:
             yield {"agente": "A9 · Reportería", "texto": tablero(), "estilo": "agente"}
+    elif cmd == "/rechazos":
+        if not puede(s["rol"], "revisar_rechazos"):
+            yield from _sis("La revisión de rechazos es para asesor, jefe o analista (/rol jefe).")
+        else:
+            yield from _sis(revision_moderacion())
     elif cmd == "/docs":
         yield from _sis("Documentos de ejemplo (menciónalos en tu mensaje para adjuntarlos): " + ", ".join(documentos.disponibles()))
     elif cmd == "/reiniciar":
@@ -264,9 +271,15 @@ def _turno(tid: str, texto: str) -> Iterator[dict]:
     s = _sesion(tid)
     pend = _pendiente(tid)
     u = robustez.universal(texto) if s["rol"] == "cliente" else None
-    if robustez.ilicito(texto):  # ni el grafo ni el LLM ven el pedido; un trámite en espera sigue intacto
-        gov.trazar(tid, "chat", "red_de_seguridad", ASISTENTE, "pedido_rechazado", {"motivo": "ilicito"})
-        yield _asistente(robustez.RECHAZO + (f"\n\nTu trámite sigue en pausa: {pend.get('descripcion')}." if pend else ""))
+    ver = moderacion.moderar_entrada(texto)  # capa 1: Llama Guard + reglas, antes del grafo y del LLM
+    if ver.fuente == "respaldo_reglas":
+        gov.trazar(tid, "chat", "moderacion", "Sistema", "moderador_respaldo", {})
+    if not ver.seguro:  # ni el grafo ni el LLM ven el pedido; un trámite en espera sigue intacto
+        gov.trazar(tid, "chat", "moderacion", ASISTENTE, "pedido_rechazado",
+                   {"motivos": list(ver.categorias), "fuente": ver.fuente, "rol": s["rol"],
+                    "texto": enmascarar(texto)[:300]})  # para la revisión humana (/rechazos), sin datos personales
+        yield _asistente((robustez.RECHAZO_TERCEROS if ver.categorias == ("terceros",) else robustez.RECHAZO)
+                         + (f"\n\nTu trámite sigue en pausa: {pend.get('descripcion')}." if pend else ""))
     elif u == "asesor":
         yield from _derivar(tid, "lo pidió el cliente")
     elif u == "ayuda":

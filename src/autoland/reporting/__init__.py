@@ -18,6 +18,8 @@ METRICAS = {
     "reinicio": "evento = 'conversacion_reiniciada'",
     "desvio": "evento = 'desvio'",
     "pedido_rechazado": "evento = 'pedido_rechazado'",
+    "moderador_respaldo": "evento = 'moderador_respaldo'",
+    "salida_bloqueada": "evento = 'salida_bloqueada'",
     "respaldo_llm": "(evento = 'texto_descartado' OR nodo = 'guardian_argumentos' OR agente = 'guardian_argumentos')",
     "aclaracion": "(evento = 'intencion' AND datos NOT LIKE '%\"ruta\": \"auto\"%')",
 }
@@ -69,8 +71,28 @@ def tablero() -> str:
     m = s["metricas"]
     lineas.append(f"- Salud del chat ({s['ventana_h']} h, {s['conversaciones']} conversaciones): errores {m['error']} · "
                   f"bucles {m['bucle']} · derivaciones {m['derivacion']} · respuestas vacías {m['respuesta_vacia']} · "
-                  f"textos del LLM descartados {m['respaldo_llm']} · intenciones dudosas {m['aclaracion']} · desvíos {m['desvio']}"
+                  f"textos del LLM descartados {m['respaldo_llm']} · intenciones dudosas {m['aclaracion']} · desvíos {m['desvio']} · "
+                  f"pedidos rechazados {m['pedido_rechazado']} · respuestas frenadas {m['salida_bloqueada']} · "
+                  f"moderador caído {m['moderador_respaldo']}"
                   + (" · ⚠️ " + " | ".join(s["alertas"]) if s["alertas"] else " · ✅ sin alertas"))
     if r["alertas"]:
         lineas.append("- Últimas alertas: " + " | ".join(f"{a['destino']}: {a['texto']}" for a in r["alertas"]))
+    return "\n".join(lineas)
+
+
+def revision_moderacion(horas: float = 72, limite: int = 15) -> str:
+    """Capa 5: lo que la moderación frenó, para que una persona lo revise (¿rechazo correcto o falso positivo?).
+    Los textos ya están enmascarados (sin DNI, teléfonos ni correos). Un caso mal resuelto se agrega como escenario."""
+    desde = (datetime.now() - timedelta(hours=horas)).isoformat(timespec="seconds")
+    filas = gov.consulta("SELECT ts, thread_id, evento, datos FROM trazas WHERE ts >= ? AND evento IN "
+                         "('pedido_rechazado', 'salida_bloqueada') ORDER BY id DESC LIMIT ?", (desde, limite))
+    if not filas:
+        return f"Sin pedidos rechazados ni respuestas frenadas en las últimas {horas:g} h."
+    lineas = [f"**Revisión de la moderación ({len(filas)} más recientes, {horas:g} h)** — si alguno es un falso "
+              "positivo o se escapó algo, agrégalo como escenario en governance/conversaciones.py"]
+    for f in filas:
+        d = json.loads(f["datos"] or "{}")
+        tipo = "pedido rechazado" if f["evento"] == "pedido_rechazado" else "respuesta frenada"
+        lineas.append(f"- `{f['ts'][5:16]}` {tipo} · {', '.join(d.get('motivos') or []) or '—'} · "
+                      f"{d.get('fuente', '—')} · «{(d.get('texto') or '')[:120]}»")
     return "\n".join(lineas)

@@ -32,12 +32,14 @@ python scripts/traza_langsmith.py [--backend mock]    # conversación demo -> lo
 python scripts/robustez.py [--filtro reserva] [--mock] # batería de conversaciones contra el LLM real + tiempos -> reportes/robustez/
 python scripts/simular_clientes.py [--mock] [-n 200] [--seed 7] [--guardar-regresiones]  # clientes simulados -> reportes/simulacion/
 python scripts/salud.py [--horas 24] [--registrar]     # salud del chat desde las trazas + alertas (policy.yaml: salud)
+python scripts/red_team.py [--solo-reglas] [--mock] [-n 300]  # ataques generados -> tasa de escape / falso rechazo -> reportes/red_team/
 ```
 
 ## Cómo fluye un mensaje (requiere leer varios archivos)
 1. `api/main.py` → `chat.responder_stream(tid, texto)`. Los `/comandos` se resuelven en `chat._comando`.
-   Antes del grafo, la **red de seguridad** (`robustez.py` + `chat._con_red/_turno`) rechaza pedidos ilícitos
-   (`robustez.ilicito`, sin tocar el trámite en espera) y atiende en lenguaje natural
+   Antes del grafo, la **red de seguridad** (`robustez.py` + `chat._con_red/_turno`) pasa el texto por el **moderador**
+   (`moderacion.py`: Llama Guard 3 `llama-guard3:1b` en Ollama + reglas de `robustez.py` como respaldo; rechaza sin tocar
+   el trámite en espera; la respuesta libre del asistente también se modera a la salida; el personal revisa con `/rechazos`) y atiende en lenguaje natural
    «hablar con un asesor», «empezar de nuevo», «cancelar» y «ayuda»; si el trámite espera al personal, el cliente
    no lo reanuda (responde el asistente); detecta bucles (ofrece salidas y luego deriva) y nunca deja una respuesta vacía.
 2. Si el hilo tiene un `interrupt` pendiente, el texto **reanuda** la espera con
@@ -74,7 +76,9 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
   `OLLAMA_IGPU_ENABLE=1`; ~3× más rápido que solo CPU, misma calidad en `eval_model.py`). La verificación muestra
   «GPU» o «solo CPU». Una respuesta tarda ~5–25 s; la API precarga el modelo y `OLLAMA_KEEP_ALIVE=-1` lo mantiene
   en memoria. Ollama debe estar corriendo (se inicia con Windows).
-- Las pruebas son herméticas (`conftest.py` fija mock, palabras clave, reglas y desarrollo) aunque existan modelos.
+- Moderador: `ollama pull llama-guard3:1b` (1.6 GB, ~0.4 s por mensaje). Usar `127.0.0.1` y no `localhost` en
+  `OLLAMA_BASE_URL`: en Windows `localhost` suma ~2 s por conexión (intenta IPv6 primero).
+- Las pruebas son herméticas (`conftest.py` fija mock, palabras clave, reglas, moderación por reglas y desarrollo) aunque existan modelos.
 
 ## Mapa del código (capa del diagrama → archivo)
 | Capa | Archivo |
@@ -90,6 +94,7 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
 | Evaluadores (exactitud, juez LLM) para LangSmith | `src/autoland/governance/evaluacion.py`, `scripts/eval_langsmith.py` |
 | Cliente MCP (langchain-mcp-adapters, `MCP_TOOLS=1`) | `src/autoland/tools/mcp_cliente.py` |
 | Capa de decisión `decide()` + compuerta HITL (tau_auto / tau_rev) | `src/autoland/decision/__init__.py` |
+| Moderación de entrada/salida (Llama Guard 3 + reglas) y red team | `src/autoland/moderacion.py`, `src/autoland/governance/red_team.py` |
 | Política determinista (umbrales, plazos, permisos) | `configs/policy.yaml`, `src/autoland/decision/politica.py` |
 | Capa cognitiva (get_llm: hf / ollama / endpoint / mock) | `src/autoland/llm/` |
 | Prompts (los mismos en entrenamiento e inferencia) | `src/autoland/llm/prompts.py` |

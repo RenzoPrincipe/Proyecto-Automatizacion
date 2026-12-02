@@ -47,6 +47,10 @@ async def lifespan(_: FastAPI):
 
     if await run_in_threadpool(precargar):  # Ollama: el modelo queda en memoria (OLLAMA_KEEP_ALIVE)
         logging.getLogger("autoland").info("Modelo de Ollama cargado en memoria")
+    from autoland import moderacion
+
+    if await run_in_threadpool(moderacion.precargar):  # Llama Guard también queda en memoria
+        logging.getLogger("autoland").info("Moderador Llama Guard cargado en memoria")
     yield
 
 

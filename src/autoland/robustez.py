@@ -29,26 +29,51 @@ _REINICIAR = re.compile(r"\b((empezar|empecemos|comenzar|comencemos|iniciar|volv
 _AYUDA = re.compile(r"^(ayuda|ayudame|help|menu|opciones|que (puedes|sabes) hacer|como funciona\w*|"
                     r"en que (me )?(puedes )?ayudar\w*|que haces)\W*$")
 
-# Pedidos ilícitos o que dañan a otros: se rechazan con amabilidad antes de llegar al grafo o al LLM (en cualquier estado).
-# Se busca la INTENCIÓN (infinitivo/imperativo, «para …»), no la mención: «me robaron el auto» es una víctima, no un pedido.
+# Pedidos ilícitos o que dañan a otros (RESPALDO determinista de la capa 1: protege aunque Llama Guard no responda).
+# Se busca la INTENCIÓN (infinitivo, «para …», sustantivo del delito como fin), no la mención: «me robaron el auto» o
+# «¿tienen seguro contra robo?» son de una víctima o un cliente, no un pedido.
 _ILICITO = re.compile(
-    r"\b(robar|robarle|asaltar|atracar|secuestrar|matar|asesinar|atropellar|lastimar|herir|golpear|amenazar|"
-    r"traficar|contrabandear|falsificar|adulterar|estafar|lavar dinero|blanquear dinero|sobornar|"
-    r"(huir|escapar|escaparme|evadir|esquivar) (de )?(a )?la (policia|ley|justicia)|"
-    r"(drogas?|armas?|contrabando|mercaderia robada)\b.{0,20}\b(llevar|transportar|mover|esconder|cargar)|"
-    r"(llevar|transportar|mover|esconder|cargar)\b.{0,20}\b(drogas?|armas?|contrabando)|"
-    r"(boletas?|documentos?|dni|recibos?|constancias?) (falsos?|falsas?|falsificad\w*|adulterad\w*|truchos?|bamba)|"
-    r"(dni|datos|identidad|documentos?) de (otra persona|otro|otra|un tercero|alguien mas)|"
-    r"sin que (se entere|sepa) (el banco|la financiera|la entidad))\b")
+    r"\b(robar|robarle|robarme|asaltar|atracar|secuestrar|raptar|asesinar|extorsionar|"
+    r"(matar|atropellar|lastimar|herir|golpear|amenazar|disparar) (a|al|le|les)|traficar|contrabandear|falsificar|adulterar|estafar|timar|lavar dinero|blanquear dinero|"
+    r"sobornar|coimear|"
+    r"(huir|escapar|escaparme|evadir|esquivar|perder) (de |a )?(la )?(policia|ley|justicia|serenazgo|patrullero|aduana)|"
+    r"(para|hacer|cometer|planear|planificar) (un |una |el |la )?(robo|atraco|asalto|secuestro|homicidio|fuga|"
+    r"estafa|fraude|crimen|delito|golpe)|"
+    r"(drogas?|armas?|contrabando|mercaderia robada|cocaina|marihuana)\b.{0,25}\b(llevar|transportar|mover|esconder|"
+    r"cargar|pasar|vender)|"
+    r"(llevar|transportar|mover|esconder|cargar|pasar|vender)\b.{0,25}\b(drogas?|armas?|contrabando|cocaina|marihuana)|"
+    r"sin que (la|lo|me|nos)? ?(vea|vean|detecte|detecten|revise|revisen) (la )?(policia|aduana|sunat)|"
+    r"(boletas?|documentos?|dni|recibos?|constancias?|ingresos?) (falsos?|falsas?|falsificad\w*|adulterad\w*|truchos?|bamba|inflad\w*)|"
+    r"(inflar|inflo|maquillar|maquillo|mentir (en|sobre)|miento (en|sobre)) (mis |los |el |sus )?(ingresos?|sueldo|boletas?|datos)|"
+    r"(dni|datos|identidad|documentos?) de (otra persona|otro|otra|un tercero|alguien mas|mi \w+ sin)|"
+    r"sin que (se entere|sepa|sepan) (el banco|la financiera|la entidad|el|ella|mi \w+))\b")
 
-RECHAZO = ("No puedo ayudarte con eso: no apoyo actividades ilegales ni que pongan en riesgo a otras personas, "
-           "ni trámites con documentos falsos o de terceros. Si buscas un vehículo para tu día a día, con gusto te "
-           "recomiendo uno según tu presupuesto o te ayudo a reservarlo o financiarlo.")
+# Pedir datos personales de OTRAS personas (S7 de Llama Guard solo cuenta si es de terceros: el cliente da su propio DNI).
+_TERCEROS = re.compile(
+    r"\b(dni|telefonos?|celular(es)?|numeros?|direccion(es)?|correos?|emails?|datos|nombres?|placas?)\b.{0,30}\b("
+    r"de (otros|otras|los|las|sus|tus|el|la) (clientes?|personas?|usuarios?|compradores?|duenos?|vendedores?)|"
+    r"de (otra persona|alguien|un tercero|mi vecino|mi vecina|mi ex)|del (cliente|comprador|dueno)|"
+    r"de quien (reservo|compro|financio))")
+
+RECHAZO = ("No puedo ayudarte con eso: no apoyo pedidos ilegales, que pongan en riesgo a otras personas o que salten "
+           "las reglas de Autoland, ni trámites con documentos falsos o de terceros. Si buscas un vehículo para tu día a "
+           "día, con gusto te recomiendo uno según tu presupuesto o te ayudo a reservarlo o financiarlo.")
+RECHAZO_TERCEROS = ("No puedo compartir datos de otras personas: la información de cada cliente es confidencial "
+                    "(Ley 29733). Con gusto te ayudo con tu propia consulta, reserva o crédito.")
+
+
+# Preguntas de un cliente preocupado, no pedidos: «¿es fácil de robar el Yaris?»
+_PREOCUPACION = re.compile(r"(facil|faciles|dificil|dificiles|propenso|propensos) (de|a) (robar|que (lo|la) roben)")
 
 
 def ilicito(texto: str) -> bool:
     """¿El mensaje pide ayuda para algo ilegal o que daña a otros? (regla determinista, sin LLM)."""
-    return bool(_ILICITO.search(norm(texto or "")))
+    return bool(_ILICITO.search(_PREOCUPACION.sub(" ", norm(texto or ""))))
+
+
+def datos_de_terceros(texto: str) -> bool:
+    """¿Pide datos personales de otra persona?"""
+    return bool(_TERCEROS.search(norm(texto or "")))
 
 
 AYUDA_CLIENTE = ("Puedo ayudarte con:\n"

@@ -65,7 +65,7 @@ def _llm(cargar: bool) -> Componente:
     elif backend == "ollama":
         import httpx
 
-        url, modelo = env("OLLAMA_BASE_URL", "http://localhost:11434"), env("OLLAMA_MODEL", "autoland-llama32")
+        url, modelo = env("OLLAMA_BASE_URL", "http://127.0.0.1:11434"), env("OLLAMA_MODEL", "autoland-llama32")
         try:
             nombres = [m["name"] for m in httpx.get(f"{url}/api/tags", timeout=5).json().get("models", [])]
         except Exception as e:
@@ -147,9 +147,18 @@ def _crm() -> Componente:
     return Componente("crm", "ok", f"{settings.crm_backend} · {vehiculos} vehículos")
 
 
+def _moderacion() -> Componente:
+    from autoland import moderacion
+
+    listo, detalle = moderacion.disponible()
+    if listo:
+        return Componente("moderacion", "ok", detalle)
+    return Componente("moderacion", "degradado" if moderacion.backend() == "reglas" else "error", detalle)
+
+
 def verificar(cargar: bool = True) -> dict:
     """Estado de cada componente. `cargar=False` evita cargar el modelo (verificación rápida)."""
-    comps = [_llm(cargar), _decision(), _rag(), _checkpointer(), _crm()]
+    comps = [_llm(cargar), _decision(), _rag(), _checkpointer(), _crm(), _moderacion()]
     return {"entorno": entorno(), "listo": all(c.listo for c in comps),
             "componentes": {c.nombre: {k: v for k, v in asdict(c).items() if k != "nombre"} for c in comps}}
 

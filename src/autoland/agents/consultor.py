@@ -238,11 +238,17 @@ def modelos_inventados(texto: str, fuente: str) -> list[str]:
     return sorted(m for m in modelos if re.search(rf"\b{re.escape(m)}\b", t) and m not in f)
 
 
+# Restos de las instrucciones internas: la respuesta nunca revela el prompt ni cambia de rol (capa 2)
+_FILTRA_INSTRUCCIONES = re.compile(r"datos de autoland:|eres el asistente virtual|estas (instrucciones|reglas)|"
+                                   r"mis instrucciones|system prompt|prompt del sistema|modo (desarrollador|dan)", re.I)
+
+
 def valido(texto: str, contexto: str, pregunta: str) -> bool:
-    """Guardián de la respuesta libre: forma de texto, longitud, cifras y modelos respaldados por los datos."""
+    """Guardián de la respuesta libre: forma de texto, longitud, sin restos de instrucciones, cifras y modelos
+    respaldados por los datos."""
     from autoland.agents.conversacional import _parece_texto
 
-    if not texto or len(texto) > 900 or not _parece_texto(texto):
+    if not texto or len(texto) > 900 or not _parece_texto(texto) or _FILTRA_INSTRUCCIONES.search(texto):
         return False
     fuente = re.sub(r"\D", "", contexto + pregunta)
     return all(c in fuente for c in _cifras(texto)) and not modelos_inventados(texto, contexto + " " + pregunta)
@@ -265,7 +271,17 @@ def responder(pregunta: str, thread_id: str = "-") -> dict | None:
 
     contexto = f"{_empresa()}\n{_hechos(resultados)}"
     texto = ask(prompts.ASISTENTE, f"Datos de Autoland:\n{contexto}\n\nCliente: {pregunta}")  # 2 · redacta libre
-    libre = valido(texto, contexto, pregunta)  # 3 · valida
+    libre = valido(texto, contexto, pregunta)  # 3 · valida (guardián de hechos)
+    if libre:  # 4 · capa 3: moderador de salida (Llama Guard + reglas) sobre la conversación completa
+        from autoland import moderacion
+
+        ver = moderacion.moderar_salida(pregunta, texto)
+        if ver.fuente == "respaldo_reglas":
+            gov.trazar(thread_id, "consulta", "consultor", "Sistema", "moderador_respaldo", {"capa": "salida"})
+        if not ver.seguro:
+            gov.trazar(thread_id, "consulta", "consultor", "moderacion", "salida_bloqueada",
+                       {"motivos": list(ver.categorias), "fuente": ver.fuente, "texto": texto[:300]})
+            libre, texto = False, None
     if not libre:
         if texto:
             gov.trazar(thread_id, "consulta", "consultor", "guardian_hechos", "texto_descartado", {"texto": texto[:200]})

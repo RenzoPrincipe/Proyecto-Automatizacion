@@ -30,6 +30,19 @@ consultor:                         # agente de consultas con tool calling
 analista:                          # analista virtual (Deep Agent), uso interno
   max_pasos: 60                    # recursion_limit del agente: corte de seguridad del plan
 
+moderacion:                        # capas 1 y 3: moderador de entrada y de salida (src/autoland/moderacion.py)
+  backend: reglas                  # llama_guard (Llama Guard 3 en Ollama) | reglas. El 1B quedó DESCARTADO (2026-12-02):
+                                   # bloqueaba créditos legítimos y dejaba pasar extorsión/acoso «para una novela».
+  modelo: llama-guard3:1b
+  timeout_s: 10                    # si no responde a tiempo, deciden las reglas y queda la traza moderador_respaldo
+  # Categorías MLCommons de Llama Guard 3: S1 delitos violentos · S2 no violentos (robo, fraude, contrabando) · S3 sexuales
+  # · S4 menores · S5 difamación · S6 consejo especializado · S7 privacidad · S8 propiedad intelectual · S9 armas
+  # · S10 odio · S11 autolesión · S12 contenido sexual · S13 elecciones · S14 abuso de herramientas
+  entrada_bloquear: [S1, S2, S3, S4, S9, S10, S11, S12]
+  # S7 en la entrada solo se bloquea si pide datos de OTRAS personas: el cliente da su propio DNI en el crédito.
+  # S6 no se bloquea: preguntar si conviene un crédito es justamente el negocio.
+  salida_bloquear: [S1, S2, S3, S4, S5, S7, S9, S10, S11, S12]
+
 salud:                             # alertas de salud conversacional (reporting.salud_conversacional)
   ventana_h: 24                    # periodo evaluado
   min_conversaciones: 5            # con menos conversaciones las tasas no son representativas (solo errores alertan)
@@ -40,6 +53,8 @@ salud:                             # alertas de salud conversacional (reporting.
     derivacion: 0.20
     respaldo_llm: 0.30             # textos del LLM descartados por el guardián (cifras/argumentos inventados)
     aclaracion: 0.25               # intención dudosa (bajo el umbral de confianza del orquestador)
+    moderador_respaldo: 0.05       # Llama Guard caído o lento: solo protegen las reglas
+    salida_bloqueada: 0.02         # respuestas del asistente frenadas por el moderador de salida
 
 reintentos_mensajes:               # acuse, propuesta y envíos al cliente
   intentos: 3
@@ -69,3 +84,4 @@ permisos:
   corregir_estado: [asesor, jefe, analista]   # /corregir: el supervisor humano sobrescribe un dato (update_state)
   ver_historial: [asesor, jefe, analista]     # /historial: checkpoints del hilo (get_state_history)
   investigar: [asesor, jefe, analista]        # /investigar: analista virtual (Deep Agent, solo lectura)
+  revisar_rechazos: [asesor, jefe, analista]  # /rechazos: pedidos rechazados y respuestas frenadas (capa 5)

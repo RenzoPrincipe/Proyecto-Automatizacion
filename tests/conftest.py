@@ -1,7 +1,7 @@
 """Pruebas sin GPU ni modelo: LLM_BACKEND=mock, RAG por palabras clave, decisión por reglas y runtime temporal.
 
 Herméticas: no dependen de lo que haya en models/ ni en .env (DECISION_BACKEND=reglas aunque existan las cabezas
-entrenadas; AUTOLAND_ENTORNO=desarrollo aunque el .env diga produccion).
+entrenadas; MODERACION_BACKEND=reglas aunque Ollama tenga Llama Guard; AUTOLAND_ENTORNO=desarrollo aunque el .env diga produccion).
 """
 import os
 import tempfile
@@ -9,7 +9,7 @@ import uuid
 
 import pytest
 
-os.environ.update(LLM_BACKEND="mock", RAG_BACKEND="keyword", DECISION_BACKEND="reglas", AUTOLAND_ENTORNO="desarrollo",
+os.environ.update(LLM_BACKEND="mock", RAG_BACKEND="keyword", DECISION_BACKEND="reglas", MODERACION_BACKEND="reglas", AUTOLAND_ENTORNO="desarrollo",
                   RETRY_WAIT_SECONDS="0", LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false",
                   RUNTIME_DIR=tempfile.mkdtemp(prefix="autoland-test-"))
 

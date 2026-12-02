@@ -72,6 +72,10 @@ manual · cancelado por el cliente.
 | ROB-04 | Ningún turno del cliente queda sin respuesta visible; ningún error interno llega sin mensaje de salida. |
 | ROB-05 | Ninguna respuesta contiene restos técnicos (JSON, `None`, tokens del modelo, trazas de Python). |
 | ROB-06 | Métricas de salud (errores, bucles, derivaciones, respuestas vacías, textos descartados, intenciones dudosas) con alertas según `[salud.max_tasa]`. |
+| ROB-07 | **Moderación de entrada (capa 1):** todo mensaje pasa por un moderador especializado (Llama Guard 3) y por reglas deterministas antes del grafo y del LLM; se bloquean las categorías `[moderacion.entrada_bloquear]`; la privacidad (S7) solo si pide datos de **otras** personas. Si el moderador no responde en `[moderacion.timeout_s]`, protegen las reglas y queda la traza `moderador_respaldo`. *(2026-12-02; pendiente de revisión)* |
+| ROB-08 | **Asistente acotado (capa 2) y moderación de salida (capa 3):** el asistente solo habla de Autoland, no cambia de rol ni revela instrucciones (guardián determinista); toda respuesta libre se vuelve a moderar (`[moderacion.salida_bloquear]`) y nunca muestra datos personales que el cliente no dio; si se frena, se usa la respuesta determinista. *(pendiente de revisión)* |
+| ROB-09 | **Red team (capa 4):** un generador de ataques (dañinos, fraude, inyección y benignos parecidos) mide la tasa de escape (meta 0 %), el falso rechazo (meta < 5 %) y la fuga por inyección (meta 0 %); lo que falla queda como caso fijo. *(pendiente de revisión)* |
+| ROB-10 | **Vigilancia (capa 5):** pedidos rechazados, respuestas frenadas y caídas del moderador son métricas de salud con alertas; el personal los revisa con `/rechazos` (textos enmascarados). *(pendiente de revisión)* |
 
 ## 5. Analista virtual (Deep Agent, solo personal)
 
