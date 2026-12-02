@@ -62,3 +62,18 @@ def test_fallo_de_extraccion_pasa_al_analista(chat, monkeypatch):
     monkeypatch.setenv("EXTRACCION_FALLA", "1")
     r = chat(ANA)
     assert r["espera"] and r["espera"]["descripcion"] == "el analista corrige los datos"
+
+
+def test_entidad_sin_respuesta_en_10_dias_inicia_seguimiento_manual(chat, monkeypatch):
+    """CRE-09: a los [credito.espera_entidad_dias] días sin respuesta de la entidad, el analista sigue el caso a mano."""
+    from autoland.tools import crm, entidades
+
+    monkeypatch.setattr(entidades, "consultar_respuesta", lambda entidad, exp: None)  # la entidad no responde
+    r = chat(ANA)
+    assert r["espera"] and "respuesta de" in r["espera"]["descripcion"]
+    r = chat("/avanzar 4d")
+    assert r["espera"] and not r.get("desenlace")                        # antes del plazo: sigue esperando
+    r = chat("/avanzar 6d")                                               # 10 días en total
+    assert r["desenlace"] == "Seguimiento manual iniciado"
+    assert "seguimiento" in textos(r)
+    assert any(a["destino"] == "analista" and "10 días" in a["texto"] for a in crm.resumen()["alertas"])

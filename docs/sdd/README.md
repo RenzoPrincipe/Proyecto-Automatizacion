@@ -32,8 +32,9 @@ Los agentes de código (Claude Code, Codex) trabajan con estas reglas: ver [`AGE
 
 | Artefacto | Versión | Revisado por | Fecha | Resultado / observaciones |
 |---|---|---|---|---|
-| constitution.md | v1 | _(pendiente)_ | | |
+| constitution.md | v1.1 | _(pendiente)_ | | |
 | organizacion.md | v1 | _(pendiente)_ | | |
 | iteracion-1/spec.md | v1 | _(pendiente)_ | | |
 | iteracion-1/plan.md | v1 | _(pendiente)_ | | |
 | iteracion-1/tasks.md | v1 | _(pendiente)_ | | |
+| iteracion-1/validacion.md | v1 | _(pendiente)_ | | |

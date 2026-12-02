@@ -38,11 +38,15 @@ un **tenant**: comparte el motor (agentes, modelo, orquestación) pero **nunca**
 
 Concesionarias de la demo (iteración 2, **supuesto** de escenario):
 
-| Tenant | Perfil | Marcas | Sedes |
-|---|---|---|---|
-| Autoland Norte | Concesionaria multimarca regional | Toyota, Hyundai, Kia, Nissan, Suzuki, Mazda | Trujillo, Chiclayo, Piura, Lima |
-| _(por definir)_ | Concesionaria monomarca | 1 marca | 2–3 sedes |
-| _(por definir)_ | Concesionaria de seminuevos | Varias | 1–2 sedes |
+| Tenant | Perfil | Marcas | Sedes | Política propia (lo que cambia respecto de la base) |
+|---|---|---|---|---|
+| **Autoland Norte** | Multimarca regional | Toyota, Hyundai, Kia, Nissan, Suzuki, Mazda | Trujillo, Chiclayo, Piura, Lima | La base: descuento automático hasta 5 %, propuesta válida 24 h, monto crítico S/ 120 000 |
+| **Motor Andino** | Monomarca (concesionario oficial) | Hyundai | Arequipa, Cusco | Descuento automático solo hasta 3 % (precios de marca más rígidos); propuesta válida 48 h (clientes de provincia); 2 entidades con convenio |
+| **Rueda Segura Seminuevos** | Seminuevos multimarca | Varias (unidades usadas, con inspección) | Lima Norte, Lima Sur | Descuento automático hasta 8 % (más margen de negociación); monto crítico S/ 60 000; plazos de crédito hasta 48 meses; garantía propia de 6 meses |
+
+Los tres nombres son **ficticios** (propuesta de la revisión del 2026-12-02, ajustable por el equipo). Se eligieron
+perfiles distintos a propósito: muestran que el mismo motor sirve a negocios diferentes cambiando solo los datos y la
+política de cada tenant, no el código.
 
 Por qué una plataforma y no un sistema por concesionaria:
 - **El conocimiento es reutilizable**: los procesos de reserva y crédito son casi iguales entre concesionarias; cambian los

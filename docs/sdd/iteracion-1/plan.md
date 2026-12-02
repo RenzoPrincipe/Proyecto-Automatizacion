@@ -11,7 +11,7 @@
 | **Componentes** (LangChain) | Cadenas LCEL `prompt \| llm \| parser` con `with_fallbacks`, salida estructurada Pydantic, RAG, herramientas `@tool`, cliente/servidores MCP | `llm/cadenas.py`, `llm/esquemas.py`, `knowledge/rag.py`, `tools/registry.py`, `mcp_servers/` |
 | **Cognición** | AutolandLLM = Llama 3.2 3B Instruct + QLoRA (entrenado en Colab T4), servido como GGUF Q8 en Ollama sobre la GPU integrada (Vulkan); cabezas calibradas para decisiones | `llm/__init__.py`, `models/heads/`, `scripts/train_qlora.py`, `notebooks/entrenar_colab.ipynb` |
 | **Agentes avanzados** | Deep Agent «Analista virtual» (deepagents: plan, sub-agentes, archivos) | `agents/analista.py` |
-| **Gobierno** | Trazas, decisiones, feedback, idempotencia, salud con alertas, PII enmascarada, evaluación | `governance/`, `reporting/`, `knowledge/pii.py` |
+| **Gobierno** | Trazas, decisiones, feedback, idempotencia, salud con alertas, PII enmascarada, evaluación, moderación y red team | `governance/`, `reporting/`, `knowledge/pii.py`, `moderacion.py`, `governance/red_team.py` |
 
 ## 2. Decisiones de diseño (y el principio que las justifica)
 
@@ -27,6 +27,8 @@
 | D8 | Modo producción que no arranca con respaldos (`produccion.py`) | Art. 7.1 |
 | D9 | Mismo prompt en entrenamiento e inferencia; la intención «consulta» vive solo en la cabeza y las reglas (el LLM no se reentrena) | Art. 6.3 |
 | D10 | Modelo local en la GPU integrada (Vulkan) y siempre cargado: ~3× más rápido sin perder contexto ni calidad (medido) | Art. 6.2 |
+| D11 | Moderación en capas sin modelo extra: reglas (ilícito, datos de terceros) + juez del **propósito** («un auto para X»: lista blanca o el modelo principal SI/NO) + capa suave antes de la respuesta libre + revisión de la salida. Llama Guard 3 (1B y 8B) evaluado y **descartado**: el 1B bloqueaba créditos legítimos y el 8B no cabe junto al modelo principal en la Vega | Art. 2.4 y 6.2 |
+| D12 | Red team con conjuntos *holdout* (frases nunca usadas para ajustar) para medir si la defensa generaliza, además del catálogo | Art. 6.2 |
 
 ## 3. Datos
 
@@ -46,3 +48,4 @@
    regresiones permanentes.
 4. **Evaluación del modelo por tarea** (`scripts/eval_model.py`, 440 ejemplos).
 5. **Verificación de producción** (`scripts/verificar_produccion.py`).
+6. **Red team** (`scripts/red_team.py`): tasa de escape y de falso rechazo en el catálogo y en *holdouts*.
