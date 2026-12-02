@@ -73,6 +73,13 @@ def _llm(cargar: bool) -> Componente:
         if not any(n == modelo or n.startswith(modelo + ":") for n in nombres):
             return Componente("llm", "error", f"Ollama no tiene el modelo '{modelo}': ollama create {modelo} -f scripts/Modelfile")
         fuente = f"Ollama · {modelo}"
+        try:  # ¿corre en la GPU? (Vega integrada con OLLAMA_VULKAN=1 y OLLAMA_IGPU_ENABLE=1 es ~3× más rápido)
+            cargados = httpx.get(f"{url}/api/ps", timeout=5).json().get("models", [])
+            vram = next((m.get("size_vram", 0) for m in cargados if m["name"].startswith(modelo)), None)
+            if vram is not None:
+                fuente += " · GPU" if vram > 0 else " · solo CPU"
+        except Exception:
+            pass
     elif backend == "endpoint":
         if not env("LLM_ENDPOINT_URL") or not env("LLM_ENDPOINT_MODEL"):
             return Componente("llm", "error", "Faltan LLM_ENDPOINT_URL o LLM_ENDPOINT_MODEL")
