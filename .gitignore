@@ -27,3 +27,6 @@ SESIONES/
 # Reportes generados por los scripts de robustez y simulación
 reportes/simulacion/
 reportes/robustez/
+
+# Notas del curso (no se versionan)
+puntos y apuntes.txt
