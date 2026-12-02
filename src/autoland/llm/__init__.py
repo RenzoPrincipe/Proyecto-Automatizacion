@@ -26,7 +26,8 @@ def get_llm() -> BaseChatModel:
         from langchain_ollama import ChatOllama
 
         return ChatOllama(model=env("OLLAMA_MODEL", "autoland-llama32"),
-                          base_url=env("OLLAMA_BASE_URL", "http://localhost:11434"), temperature=0)
+                          base_url=env("OLLAMA_BASE_URL", "http://localhost:11434"), temperature=0,
+                          keep_alive=keep_alive())
     if backend == "endpoint":
         from langchain_openai import ChatOpenAI
 
@@ -35,6 +36,32 @@ def get_llm() -> BaseChatModel:
     from autoland.llm.mock import MockChat
 
     return MockChat()
+
+
+def keep_alive() -> int | str:
+    """Cuánto mantiene Ollama el modelo en memoria tras cada llamada (OLLAMA_KEEP_ALIVE). Por defecto -1 = siempre.
+
+    Ollama lo descarga a los 5 minutos sin uso y el siguiente mensaje paga 20–30 s de carga en CPU. Acepta un entero
+    en segundos (-1 = indefinido, 0 = descargar al terminar) o una duración de Ollama como "30m"."""
+    valor = env("OLLAMA_KEEP_ALIVE", "-1").strip()
+    return int(valor) if valor.lstrip("-").isdigit() else valor
+
+
+def precargar() -> bool:
+    """Carga el modelo de Ollama en memoria al arrancar la API (la primera respuesta no espera la carga).
+
+    Una petición sin prompt a /api/generate solo carga el modelo y fija su keep_alive. False si no aplica o falla."""
+    if settings.llm_backend != "ollama":
+        return False
+    import httpx
+
+    try:
+        httpx.post(f"{env('OLLAMA_BASE_URL', 'http://localhost:11434')}/api/generate",
+                   json={"model": env("OLLAMA_MODEL", "autoland-llama32"), "keep_alive": keep_alive()},
+                   timeout=300).raise_for_status()
+        return True
+    except Exception:
+        return False
 
 
 def supports_scoring() -> bool:

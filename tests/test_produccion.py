@@ -53,3 +53,15 @@ def test_cabezas_faltantes_es_error(monkeypatch, tmp_path):
     monkeypatch.setattr(Settings, "heads_dir", property(lambda self: tmp_path))
     c = produccion.verificar(cargar=False)["componentes"]["decision"]
     assert c["estado"] == "error" and "train_heads" in c["detalle"]
+
+
+def test_ollama_mantiene_el_modelo_en_memoria(monkeypatch):
+    from autoland import llm
+
+    monkeypatch.delenv("OLLAMA_KEEP_ALIVE", raising=False)
+    assert llm.keep_alive() == -1                       # por defecto: siempre cargado (evita 20-30 s de recarga)
+    monkeypatch.setenv("OLLAMA_KEEP_ALIVE", "30m")
+    assert llm.keep_alive() == "30m"
+    monkeypatch.setenv("OLLAMA_KEEP_ALIVE", "600")
+    assert llm.keep_alive() == 600
+    assert llm.precargar() is False                     # backend mock: no hay nada que precargar

@@ -60,7 +60,8 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
 - Listos: cabezas calibradas (`models/heads/`), índice Chroma (`data/runtime/chroma`) y el LLM ajustado, entrenado en
   Colab (`notebooks/entrenar_colab.ipynb`) y servido como GGUF con Ollama (`models/autoland-llama32-3b-q8.gguf` →
   modelo `autoland-llama32`, `LLM_BACKEND=ollama`). `verificar_produccion.py` dice LISTO. En CPU un mensaje tarda
-  ~15–80 s (la primera llamada carga el modelo); Ollama debe estar corriendo (se inicia con Windows).
+  ~15–40 s; la API precarga el modelo al arrancar y `OLLAMA_KEEP_ALIVE=-1` lo mantiene en memoria.
+  Ollama debe estar corriendo (se inicia con Windows).
 - Las pruebas son herméticas (`conftest.py` fija mock, palabras clave, reglas y desarrollo) aunque existan modelos.
 
 ## Mapa del código (capa del diagrama → archivo)

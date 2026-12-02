@@ -19,6 +19,8 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - (nada en curso)
 
 ## Pendientes conocidos (backlog)
+- [ ] Evaluar GGUF Q4_K_M (≈1.5–2× más rápido en CPU) contra Q8_0 con `eval_model.py` antes de adoptarlo.
+- [ ] Respuestas en streaming token a token en el chat (menor espera percibida).
 - [ ] Mejorar la elección de alternativa del LLM (69 % en simulados): más ejemplos o dejarla solo a las reglas.
 - [ ] Evaluar con 50–100 mensajes reales escritos a mano (los datos simulados dan métricas optimistas).
 - [ ] Corregir el README: dice 52 pruebas (son 62) y el ejemplo de instalación usa una ruta de otra PC.
@@ -27,6 +29,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Latencia: Ollama mantiene el modelo en memoria (`OLLAMA_KEEP_ALIVE=-1`) y la API lo precarga al
+  arrancar; se quitan los 20–30 s de recarga tras 5 min sin uso. Medido en CPU: lectura del prompt ~21–34 tok/s,
+  escritura ~7.5 tok/s. Se descartó acortar el contexto (decisión del usuario: no perder contexto); Q4 queda en backlog.
 - [x] 2026-12-02 · Consultas generales con respuesta libre del LLM: las reglas eligen las herramientas de lectura
   según lo que menciona el cliente, el LLM redacta con sus palabras (`prompts.ASISTENTE`) y un guardián valida cifras y
   modelos. El ciclo de tool calling del LLM queda opcional (`consultor.tool_calling_llm`): con el modelo de 3B pedía
@@ -71,4 +76,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 71 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 72 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
