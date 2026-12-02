@@ -20,6 +20,7 @@ from autoland.agents.extraccion import extraer_documento, extraer_solicitud, mon
 from autoland.config import env, policy, settings
 from autoland.decision import decide_booleano, decide_texto
 from autoland.decision.politica import puede, roles_de
+from autoland.graphs import desvio
 from autoland.graphs.state import A5, A6, A7, A8, AG02, Entrada, Salida, esperar, m, nota, thread, volver
 from autoland.graphs.state import EstadoCredito as Estado
 from autoland.textutil import norm
@@ -37,20 +38,32 @@ def _a8(st: Estado, config, tipo: str, ctx: dict) -> dict:
 
 
 # ---------- 1-2. Solicitud y contrato ----------
-def c_extraer(st: Estado, config) -> Command[Literal["c_validar"]]:
+def c_extraer(st: Estado, config) -> Command[Literal["c_validar", "esperar", "__end__"]]:
     esp = st.get("espera") or {}
     seguir = esp.get("tipo") == "datos_credito"
     texto = (st.get("evento") or {}).get("texto") if seguir else f"{st.get('previo', '')} {st.get('entrada', '')}".strip()
     nuevo = extraer_solicitud(texto or "")
     previa = (st.get("solicitud") or {}) if seguir else {}
+    if seguir and (texto or "").strip():  # ¿responde a la espera, pregunta otra cosa o cancela?
+        claves = ("nombre", "dni", "ingreso_mensual", "modelo", "cuota_inicial", "plazo_meses", "documentos")
+        tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, claves), completo=not faltantes(previa))
+        if tipo:
+            gov.trazar(thread(config), P, "c_extraer", AG02, "desvio", {"tipo": tipo})
+        if tipo == "cancelar":
+            return Command(update={"espera": {}, "evento": {}, "desenlace": "Solicitud de crédito cancelada por el cliente",
+                                   "mensajes": [m(A8, "Listo, dejé sin efecto tu solicitud de crédito. ¿En qué más te ayudo?")]},
+                           goto="__end__")
+        if tipo == "pregunta":
+            msgs = desvio.responder_pregunta(texto, thread(config), A8, "solicitud de crédito", esp.get("faltantes", ""))
+            return Command(update={"mensajes": msgs, "espera": esp, "evento": {}}, goto="esperar")
     s = {**previa, **{k: v for k, v in nuevo.items() if v not in (None, "", [])}}
     s["documentos"] = list(dict.fromkeys((previa.get("documentos") or []) + (nuevo.get("documentos") or [])))
     gov.trazar(thread(config), P, "c_extraer", AG02, "solicitud_extraida", s)
     return Command(update={"solicitud": s, "espera": {}, "evento": {}}, goto="c_validar")
 
 
-def c_validar(st: Estado, config) -> Command[Literal["esperar", "c_idempotencia"]]:
-    s = st["solicitud"]
+def faltantes(s: dict) -> list[str]:
+    """Datos que le faltan a la solicitud para el contrato del BPMN (vacío = completa)."""
     pol = policy()["credito"]
     faltan = []
     if not s.get("nombre"):
@@ -67,13 +80,19 @@ def c_validar(st: Estado, config) -> Command[Literal["esperar", "c_idempotencia"
         faltan.append(f"el plazo en meses ({', '.join(map(str, pol['plazos_meses_validos']))})")
     if not s.get("documentos"):
         faltan.append(f"tus documentos adjuntos (por ejemplo: {', '.join(documentos.disponibles()[:2])})")
+    return faltan
+
+
+def c_validar(st: Estado, config) -> Command[Literal["esperar", "c_idempotencia"]]:
+    faltan = faltantes(st["solicitud"])
     dec = decide_booleano("contrato_valido", not faltan, evidencia={"faltantes": faltan})
     gov.registrar_decision(thread(config), dec)
     if faltan:
         msg = _a8(st, config, "datos_faltantes", {"tramite": "solicitud de crédito", "faltantes": ", ".join(faltan)})
         return Command(update={"mensajes": [msg], "desenlace": "Solicitud en espera de los datos del cliente",
                                "espera": {"tipo": "datos_credito", "retorno": "c_extraer", "roles": ["cliente"],
-                                          "descripcion": "datos faltantes de la solicitud"}}, goto="esperar")
+                                          "descripcion": "datos faltantes de la solicitud",
+                                          "faltantes": ", ".join(faltan)}}, goto="esperar")
     return Command(update={"desenlace": ""}, goto="c_idempotencia")
 
 

@@ -29,6 +29,9 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Esperas de datos con salida (`graphs/desvio.py`): si el cliente pregunta otra cosa la responde el
+  asistente y el trámite queda en pausa; «cancelar» lo cierra. AG-01 lista los modelos disponibles en la sede cuando
+  falta el modelo. Caso real: «¿qué autos tienen en Trujillo?» quedaba atrapado pidiendo el modelo. 77 pruebas.
 - [x] 2026-12-02 · Ollama en la Vega 8 integrada (Vulkan; `OLLAMA_VULKAN=1`, `OLLAMA_IGPU_ENABLE=1` como variables de
   usuario). Lectura del prompt ~3–4× más rápida (760 tok: 24 s → 6 s); «¿atienden los domingos?» 12.7 s → ~5–9 s.
   Evaluación 440 ejemplos: igual que en Colab (intención, extracción, entidad y mensajes ≈100 %; alternativa 72 %).
@@ -81,4 +84,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 72 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 77 passed (`.\.venv\Scripts\python.exe -m pytest -q`).

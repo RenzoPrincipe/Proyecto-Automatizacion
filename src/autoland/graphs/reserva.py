@@ -21,6 +21,7 @@ from autoland.config import env, policy
 from autoland.decision import decide_booleano, decide_texto
 from autoland.decision.politica import descuento_requiere_jefe, puede, roles_de
 from autoland.domain import SEDES, TIPO_CAMBIO
+from autoland.graphs import desvio
 from autoland.graphs.state import A1, A3, A4, AG01, Entrada, Salida, esperar, m, nota, thread, volver
 from autoland.graphs.state import EstadoReserva as Estado
 from autoland.knowledge import buscar
@@ -43,16 +44,40 @@ def _vehiculo_txt(v: dict) -> str:
 
 
 # ---------- 1-2. Formular y validar la consulta ----------
-def r_extraer(st: Estado, config) -> Command[Literal["r_validar"]]:
+def r_extraer(st: Estado, config) -> Command[Literal["r_validar", "esperar", "__end__"]]:
     esp = st.get("espera") or {}
-    texto = (st.get("evento") or {}).get("texto") if esp.get("tipo") == "datos_reserva" else \
-        f"{st.get('previo', '')} {st.get('entrada', '')}".strip()
+    seguir = esp.get("tipo") == "datos_reserva"
+    texto = (st.get("evento") or {}).get("texto") if seguir else f"{st.get('previo', '')} {st.get('entrada', '')}".strip()
     nuevo = extraer_consulta(texto or "")
-    previa = (st.get("consulta") or {}) if esp.get("tipo") == "datos_reserva" else {}
+    previa = (st.get("consulta") or {}) if seguir else {}
+    if seguir and (texto or "").strip():  # ¿responde a la espera, pregunta otra cosa o cancela?
+        tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, ("modelo", "sede", "descuento_pct")),
+                                 completo=bool(previa.get("modelo")) and previa.get("sede") in SEDES)
+        if tipo:
+            gov.trazar(thread(config), P, "r_extraer", AG01, "desvio", {"tipo": tipo})
+        if tipo == "cancelar":
+            return Command(update={"espera": {}, "evento": {}, "desenlace": "Consulta de reserva cancelada por el cliente",
+                                   "mensajes": [m(A4, "Listo, dejé sin efecto tu consulta de reserva. ¿En qué más te ayudo?")]},
+                           goto="__end__")
+        if tipo == "pregunta":
+            msgs = desvio.responder_pregunta(texto, thread(config), A4, "consulta de reserva", esp.get("faltantes", ""))
+            return Command(update={"mensajes": msgs, "espera": esp, "evento": {}}, goto="esperar")
     consulta = {**previa, **{k: v for k, v in nuevo.items() if v not in (None, "")}}
     consulta.setdefault("canal", st.get("canal", "whatsapp"))
     gov.trazar(thread(config), P, "r_extraer", AG01, "consulta_extraida", consulta)
     return Command(update={"consulta": consulta, "espera": {}, "evento": {}}, goto="r_validar")
+
+
+def _opciones_en_sede(sede: str) -> str:
+    """Modelos disponibles en una sede, agrupados (para que el cliente elija cuando no dijo el modelo)."""
+    filas = [v for v in crm.inventario_disponible() if v["sede"] == sede]
+    if not filas:
+        return f"Por ahora no tenemos vehículos disponibles en {sede}; puedo buscarte uno en otra sede."
+    grupos: dict[str, set] = {}
+    for v in filas:
+        grupos.setdefault(f"{v['marca']} {v['modelo']}", set()).add(v["condicion"])
+    lista = "; ".join(f"{k} ({' y '.join(sorted(c))})" for k, c in sorted(grupos.items()))
+    return f"En {sede} tenemos disponibles: {lista}. ¿Cuál te interesa?"
 
 
 def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar"]]:
@@ -70,10 +95,13 @@ def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar"]]:
     dec = decide_booleano("contrato_valido", not faltan, evidencia={"faltantes": faltan})
     gov.registrar_decision(thread(config), dec)
     if faltan:
-        msg = _a4(st, config, "datos_faltantes", {"tramite": "consulta de reserva", "faltantes": ", ".join(faltan)})
-        return Command(update={"consulta": c, "mensajes": [msg], "desenlace": "Consulta en espera de los datos del cliente",
+        msgs = [_a4(st, config, "datos_faltantes", {"tramite": "consulta de reserva", "faltantes": ", ".join(faltan)})]
+        if not c.get("modelo") and c.get("sede") in SEDES:  # A1: ofrece lo que hay en esa sede (dato del CRM)
+            msgs.append(m(A1, _opciones_en_sede(c["sede"])))
+        return Command(update={"consulta": c, "mensajes": msgs, "desenlace": "Consulta en espera de los datos del cliente",
                                "espera": {"tipo": "datos_reserva", "retorno": "r_extraer", "roles": ["cliente"],
-                                          "descripcion": "datos faltantes del cliente"}}, goto="esperar")
+                                          "descripcion": "datos faltantes del cliente",
+                                          "faltantes": ", ".join(faltan)}}, goto="esperar")
     return Command(update={"consulta": {**c, "descuento_pct": float(c.get("descuento_pct") or 0)}, "desenlace": ""},
                    goto="r_registrar")
 

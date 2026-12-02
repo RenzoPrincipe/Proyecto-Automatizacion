@@ -37,6 +37,9 @@ python scripts/traza_langsmith.py [--backend mock]    # conversación demo -> lo
    `Command(resume={"texto", "rol", "horas": 0})`; si no, entra como mensaje nuevo al supervisor.
    `/avanzar 12h` reanuda con `texto=""` y `horas=12`: así el nodo de retorno decide recordatorio o vencimiento
    comparando `horas` acumuladas con los plazos de `policy.yaml`.
+   En las esperas de datos del cliente (`datos_reserva`, `datos_credito`), un mensaje que no aporta datos nuevos
+   es un desvío (`graphs/desvio.py`): «cancelar» cierra el trámite y otra pregunta la responde el asistente general
+   mientras el trámite queda en pausa.
 3. `graphs/supervisor.py` (`orquestador`) clasifica con `decide_texto("intencion")` y delega en `ag01`/`ag02`
    (subgrafos), `general` (tool calling) o `analista` (`/investigar` corre en el hilo aparte `"{tid}::analista"`).
 4. Dentro del subgrafo, `Send` lanza subagentes en paralelo (A1 por sede, A5 por documento) y un nodo de fan-in
