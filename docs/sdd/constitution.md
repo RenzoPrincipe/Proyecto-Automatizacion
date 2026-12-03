@@ -1,6 +1,6 @@
-# Constitución de Autoland · v1.1
+# Constitución de Autoland · v1.2
 
-> Estado: **propuesta — pendiente de aprobación del equipo** (registrar en `docs/sdd/README.md`).
+> Estado: **aprobada por el equipo el 2026-12-02** (v1.2, con el cambio al art. 7.2). Registro en `docs/sdd/README.md`.
 > Estos principios están por encima de cualquier especificación, plan, prompt o línea de código. Si una tarea los
 > contradice, la tarea se corrige, no el principio. Cambiar un principio exige una nueva versión aprobada por el equipo.
 
@@ -48,9 +48,9 @@
    palabras clave, decisión por reglas); los respaldos por llamada siguen activos para fallas puntuales.
 2. La demo representa el sistema como si ya estuviera implantado: los procesos usan datos, documentos, plazos y canales
    reales o servicios equivalentes, no simulaciones dentro del código.
-   **Vigencia:** aplica desde la iteración 2. En la iteración 1 las entidades financieras, la mensajería y los
-   documentos son servicios simulados dentro del código, y así se declara en `spec.md` §7 (aclaración de la revisión
-   del 2026-12-02).
+   **Vigencia: desde la iteración 1** (decisión del equipo en la revisión del 2026-12-02): entidades financieras,
+   mensajería, documentos y plazos funcionan como servicios reales, no simulados dentro del código. Las simulaciones de
+   fallas (`*_FALLA`) y el reloj manual (`/avanzar`) quedan solo para las pruebas automáticas.
 
 ## Artículo 8 · Trabajo con SDD
 1. Ningún cambio de comportamiento sin especificación: primero `spec.md`, luego `plan.md` y `tasks.md`, revisados por

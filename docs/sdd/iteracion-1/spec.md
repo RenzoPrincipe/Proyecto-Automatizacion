@@ -1,8 +1,9 @@
 # Especificación · Iteración 1 · v1
 
+> Versión 1.1 (v1 aprobada por el equipo el 2026-12-02; la §7 es la ampliación pendiente de revisión).
 > Fuente: los BPMN TO-BE (`docs/*.bpmn`), `docs/sdd/organizacion.md` y `configs/policy.yaml`. Describe **qué** debe
 > hacer el sistema; el **cómo** está en `plan.md`. Cada criterio de aceptación (CA) tiene un identificador y se valida en
-> `validacion.md`. Estado: **pendiente de revisión humana**.
+> `validacion.md`.
 
 Convenciones: «el sistema» = Autoland para una concesionaria (el aislamiento entre concesionarias se especifica en la
 iteración 2). Los parámetros entre `[ ]` viven en `configs/policy.yaml` (no en el código ni en prompts).
@@ -95,6 +96,20 @@ manual · cancelado por el cliente.
 | NF-03 | Datos personales enmascarados en trazas y en todo lo que se envía a servicios externos. |
 | NF-04 | Calidad del modelo por tarea (440 ejemplos de evaluación): intención y extracción ≥ 95 %, mensajes que conservan los hechos ≥ 95 %. |
 
-## 7. Fuera de alcance de la iteración 1
-Varias concesionarias (tenants) · inicio de sesión del personal · interfaces de backoffice · mensajería, documentos y
-entidades reales · despliegue en AWS · costos. Todo eso es la iteración 2.
+## 7. Servicios reales (art. 7.2 de la constitución, vigente desde esta iteración)
+
+*Ampliación v1.1, derivada de la decisión del equipo del 2026-12-02 — pendiente de revisión.* Ningún proceso usa una
+simulación dentro del código; las simulaciones de fallas (`*_FALLA`) y `/avanzar` quedan solo para las pruebas.
+
+| CA | Criterio de aceptación |
+|---|---|
+| INT-01 | **Mensajería por correo real (SMTP):** acuse, propuesta, recordatorios, confirmación, pedido de documento y resultado del crédito llegan al correo que da el cliente (dato del contrato de reserva y de crédito); se reintenta según `[reintentos_mensajes]` y, si falla, se alerta al asesor; el chat muestra el mismo mensaje. |
+| INT-02 | **Entidades financieras como servicio aparte:** cada entidad es un servicio independiente (otro proceso y puerto, API HTTP) que recibe el expediente y devuelve un acuse; si no responde, aplican los reintentos de CRE-07. |
+| INT-03 | **Portal del evaluador:** una persona de la entidad entra al portal del servicio, ve los expedientes recibidos (solo los datos necesarios) y los aprueba, rechaza o pide un documento; AG-02 recibe esa respuesta y reanuda el trámite (CRE-08, CRE-10). |
+| INT-04 | **Documentos reales:** el cliente sube archivos (PDF o imagen) desde el chat; A5 extrae el texto (PDF directo; imagen por OCR si está instalado, si no la corrige el analista por HITL) y valida que el DNI del documento coincida con el declarado. |
+| INT-05 | **Plazos reales:** un planificador en segundo plano reanuda cada espera al vencer su plazo (12 h, 24 h, 4 h, 3 d, 10 d) con la hora real; para la demo los plazos se pueden escalar por política (`[plazos.escala]`, p. ej. 1 h → 1 min), nunca con `sleep`. |
+| INT-06 | **Producción:** `verificar()` incluye correo, servicio de entidades, planificador y extracción de documentos; si alguno no está listo, la API no arranca (NF-01). |
+
+## 8. Fuera de alcance de la iteración 1
+Varias concesionarias (tenants) · inicio de sesión del personal · CRM/backoffice web · portal del cliente con su historial ·
+despliegue en AWS · costos. Todo eso es la iteración 2.

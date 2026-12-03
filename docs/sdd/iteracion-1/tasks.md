@@ -21,4 +21,10 @@
 | T1-15 | Pruebas de la falla del orquestador (AG-01 y AG-02) y de la extracción (huecos hallados en la validación) | RES-12, CRE-05 | `test_fallo_del_orquestador_*`, `test_fallo_de_extraccion_pasa_al_analista` | ✅ |
 | T1-17 | Límites del chat: rechazo de pedidos ilícitos y consejos/hipótesis al asistente (hallazgo de una prueba del equipo) | CHAT-07, CHAT-08 | `tests/test_limites.py`, escenarios de «seguridad» y «consulta» | ✅ (spec pendiente de revisión) |
 | T1-18 | Defensa en profundidad: reglas + juez de propósitos (lista blanca) + capa suave, asistente acotado, moderación de salida, red team con holdouts, `/rechazos` y métricas (Llama Guard 1B/8B evaluados y descartados) | ROB-07…10 | `tests/test_moderacion.py`, `scripts/red_team.py`, validación §5 | ✅ escape residual documentado (spec pendiente de revisión) |
-| T1-16 | Documentación SDD de la iteración (constitución, organización, spec, plan, tareas, validación) y `AGENTS.md` | Const. art. 8 | `docs/sdd/` | 🔄 revisión humana |
+| T1-19 | Correo real: correo del cliente en los contratos, envío SMTP con reintentos y alerta | INT-01 | pruebas con SMTP local | ⬜ |
+| T1-20 | Servicio de entidades (API + base propia) y cliente HTTP en A7 | INT-02 | pruebas del servicio y de AG-02 | ⬜ |
+| T1-21 | Portal del evaluador y *webhook* que reanuda AG-02 | INT-03 | pruebas de punta a punta | ⬜ |
+| T1-22 | Subida de documentos, extracción PDF/OCR y validación del DNI | INT-04 | pruebas con PDF real | ⬜ |
+| T1-23 | Planificador de plazos con escala de demo | INT-05 | pruebas con reloj inyectado | ⬜ |
+| T1-24 | Verificación de producción de los servicios nuevos | INT-06 | `test_produccion.py` | ⬜ |
+| T1-16 | Documentación SDD de la iteración (constitución, organización, spec, plan, tareas, validación) y `AGENTS.md` | Const. art. 8 | `docs/sdd/` | ✅ aprobada por el equipo (2026-12-02) |
