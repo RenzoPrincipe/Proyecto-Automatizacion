@@ -26,7 +26,7 @@ Los agentes de código (Claude Code, Codex) trabajan con estas reglas: ver [`AGE
 | Iteración | Alcance | Estado |
 |---|---|---|
 | [1](iteracion-1/) | Organización escalada, constitución, especificación de los procesos de reserva y crédito, plan, tareas y validación del sistema construido (AG-01, AG-02, supervisor, Deep Agent, robustez) **+ servicios reales** (entidades, correo, documentos, plazos) por el art. 7.2 | Aprobada el 2026-12-02 — en implementación de los servicios reales (INT-01…06) |
-| 2 | Deep Agents (4 pilares, prompt de 12 bloques medido), multi-concesionaria (tenant), constitución v2, despliegue (vistas de componentes y arquitectura AWS), costos (TCO, ROI, VAN), CRM/backoffice y portal del cliente | Planificada (`docs/plan_cambio_enfoque.md`) |
+| [2](iteracion-2/) | Deep Agents (4 pilares, frenos, prompt de 12 bloques medido), 3 concesionarias aisladas (tenant), sesiones del personal, backoffice y portal del cliente, despliegue documentado (componentes y AWS), costos (TCO, ROI, VAN), constitución v2 y conclusiones | Borrador de spec, plan y tareas — pendiente de revisión humana |
 
 ## Registro de aprobaciones
 
@@ -38,3 +38,7 @@ Los agentes de código (Claude Code, Codex) trabajan con estas reglas: ver [`AGE
 | iteracion-1/plan.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobado (D1–D16, incluida la ampliación) |
 | iteracion-1/tasks.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobado (T1-01…24, incluida la ampliación) |
 | iteracion-1/validacion.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobada: 48/48 criterios con prueba, 212 pruebas, batería 75/75 |
+| iteracion-2/spec.md | v1 | _(pendiente)_ | | |
+| iteracion-2/plan.md | v1 | _(pendiente)_ | | |
+| iteracion-2/tasks.md | v1 | _(pendiente)_ | | |
+| constitución v2 (propuesta) | — | _(pendiente)_ | | |
