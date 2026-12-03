@@ -4,21 +4,49 @@
     {
       "name": "entidades",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "servicio_entidades.app:app", "--app-dir", "src", "--port", "8100"],
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "servicio_entidades.app:app",
+        "--app-dir",
+        "src",
+        "--port",
+        "8100"
+      ],
       "port": 8100
     },
     {
       "name": "autoland",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "autoland.api.main:app", "--app-dir", "src", "--port", "8000"],
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "autoland.api.main:app",
+        "--app-dir",
+        "src",
+        "--port",
+        "8000"
+      ],
       "port": 8000
     },
     {
       "name": "autoland-verificacion",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "autoland.api.main:app", "--app-dir", "src", "--port", "8010"],
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "autoland.api.main:app",
+        "--app-dir",
+        "src",
+        "--port",
+        "8010"
+      ],
       "port": 8010,
-      "env": {"AUTOLAND_URL": "http://127.0.0.1:8010", "PLAZOS_ESCALA": "3600", "LANGSMITH_TRACING": "false"}
+      "env": {
+        "AUTOLAND_URL": "http://127.0.0.1:8010",
+        "PLAZOS_ESCALA": "3600",
+        "LANGSMITH_TRACING": "false"
+      }
     }
   ]
 }
