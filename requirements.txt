@@ -40,6 +40,9 @@ pypdf>=4.0                        # texto de PDF
 pytesseract                       # OCR de imágenes (requiere instalar Tesseract aparte; sin él, HITL del analista)
 pillow
 
+# --- Costos (COS-03) ---
+openpyxl                          # libro de TCO, ROI y VAN (scripts/costos.py)
+
 # --- Herramientas MCP (opcional, servidores reales) ---
 mcp>=1.2
 langchain-mcp-adapters>=0.1       # cliente MCP -> herramientas de LangChain (MCP_TOOLS=1)
