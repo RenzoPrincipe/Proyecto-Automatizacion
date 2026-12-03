@@ -49,6 +49,29 @@ donde el LLM solo propone y las reglas validan (constitución, arts. 2 y 3). El 
                       informe verificado  o  informe determinista (terminación)
 ```
 
+### Sub-agentes del Analista virtual
+
+El Analista delega con la herramienta `task` en tres sub-agentes definidos en `analista.construir()` (lista
+`subagentes`). Cada uno tiene su propio prompt (`SUB_DATOS_CRM`, `SUB_AUDITOR` y `SUB_POLITICAS` en `llm/prompts.py`), solo las herramientas de su especialidad y un
+contexto limpio que se descarta al devolver el resultado.
+
+| Sub-agente | Para qué se usa | Herramientas (todas de lectura) | Qué devuelve |
+|---|---|---|---|
+| `datos-crm` | Cifras de consultas de reserva, expedientes de crédito e inventario | `consultas_agrupadas` (por sede, estado, modelo o canal) · `expedientes_agrupados` (por estado, entidad, modelo o plazo) · `inventario_agrupado` (por sede, segmento, estado o modelo) · `crm_resumen` (panorama y últimas alertas enmascaradas) | Resumen breve con las cifras exactas y su fuente |
+| `auditor-decisiones` | Decisiones automáticas frente a revisión humana, feedback HITL y trazas | `decisiones_resumen` (por tipo y ruta, con p promedio) · `feedback_resumen` (tasa de acierto del modelo en las compuertas HITL) · `trazas_eventos` (eventos más frecuentes por proceso y nodo, sin su contenido) | Cuántas decisiones fueron automáticas, cuántas pasaron a revisión, la tasa de acierto y los eventos frecuentes |
+| `politicas` | Reglas comerciales y de crédito vigentes de la concesionaria | `politicas_buscar` (RAG sobre la colección de la concesionaria) | Las reglas que aplican, citadas textualmente |
+
+Reglas comunes a los tres:
+- **Solo lectura y cifras agregadas:** ninguna herramienta escribe ni devuelve DNI o nombres. Los campos para agrupar
+  salen de una lista blanca (`Literal` de Pydantic), nunca de texto libre del modelo.
+- **Archivos virtuales** compartidos con el agente principal (`ls`, `read_file`, `write_file`, `edit_file`, `glob`,
+  `grep`; sin `execute` ni `delete`), en `estado["files"]`.
+- **No delegan:** un `task` dentro de un sub-agente lo corta el freno 3 (profundidad 1).
+- **Solo su concesionaria:** leen la base y la colección RAG del tenant del contexto (DA-10).
+- **Toda cifra pasa por el guardián:** el informe final solo se acepta si sus cifras salen de estas herramientas.
+
+El agente principal tiene además `crm_resumen` para una vista rápida sin delegar.
+
 ## 3. Los 4 pilares, con evidencia
 
 | Pilar (S11) | Cómo está implementado | Dónde está |
