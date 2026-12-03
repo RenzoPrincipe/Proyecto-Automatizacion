@@ -1,0 +1,10 @@
+# Motor Andino · concesionario oficial Hyundai (organizacion.md)
+nombre: Motor Andino
+perfil: Concesionario oficial Hyundai
+sedes: [Arequipa, Cusco]
+politica:                          # solo lo que cambia respecto de configs/policy.yaml
+  reserva:
+    umbral_descuento_pct: 3        # precios de marca más rígidos
+    plazo_respuesta_h: 48          # clientes de provincia
+    recordatorio_cliente_h: 24
+    siguientes_pasos: "Acércate a nuestra sede de Arequipa o Cusco con tu DNI y el código de tu reserva; un asesor Hyundai te indicará el pago de la separación y la fecha de entrega."

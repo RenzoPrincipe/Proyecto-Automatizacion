@@ -1,0 +1,11 @@
+vin,modelo,marca,segmento,anio,condicion,color,sede,estado
+RS00001,Corolla,Toyota,sedan,2022,seminuevo,gris,Lima Norte,disponible
+RS00002,Yaris,Toyota,sedan,2023,seminuevo,rojo,Lima Sur,disponible
+RS00003,Yaris,Toyota,sedan,2022,seminuevo,blanco,Lima Norte,disponible
+RS00004,RAV4,Toyota,suv,2021,seminuevo,negro,Lima Sur,disponible
+RS00005,Kicks,Nissan,suv,2023,seminuevo,azul,Lima Norte,disponible
+RS00006,Versa,Nissan,sedan,2022,seminuevo,blanco,Lima Sur,disponible
+RS00007,Rio,Kia,sedan,2023,seminuevo,rojo,Lima Norte,disponible
+RS00008,Sportage,Kia,suv,2022,seminuevo,gris,Lima Sur,disponible
+RS00009,Swift,Suzuki,hatchback,2023,seminuevo,plata,Lima Norte,disponible
+RS00010,CX-30,Mazda,suv,2022,seminuevo,rojo,Lima Sur,disponible

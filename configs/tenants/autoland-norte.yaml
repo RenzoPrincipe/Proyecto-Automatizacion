@@ -1,0 +1,5 @@
+# Autoland Norte · multimarca regional (la base de policy.yaml, sin cambios)
+nombre: Autoland Norte
+perfil: Concesionaria multimarca regional
+sedes: [Trujillo, Chiclayo, Piura, Lima]
+politica: {}

@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import logging
 from functools import lru_cache
+from pathlib import Path
 
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
 from langchain_core.documents import Document
@@ -40,9 +41,20 @@ def cargar_documentos() -> list[Document]:
     return fragmentar(_documentos_fuente())
 
 
+def _fuentes_tenant() -> tuple[list, Path]:
+    """(archivos .md, carpeta de la semilla) de la concesionaria actual (TEN-03: una colección por tenant)."""
+    from autoland import tenant
+
+    t = tenant.actual()
+    if t == tenant.PREDETERMINADO:
+        return sorted(KNOW.glob("*.md")), SEED
+    return sorted((KNOW / "tenants" / t).glob("*.md")), SEED / "tenants" / t
+
+
 def _documentos_fuente() -> list[Document]:
     docs: list[Document] = []
-    for md in sorted(KNOW.glob("*.md")):
+    archivos, semilla = _fuentes_tenant()
+    for md in archivos:
         coleccion = md.stem
         bloque = []
         for line in md.read_text(encoding="utf-8").splitlines():
@@ -53,11 +65,11 @@ def _documentos_fuente() -> list[Document]:
                 bloque.append(line)
         if bloque:
             docs.append(Document(enmascarar("\n".join(bloque)), metadata={"coleccion": coleccion, "fuente": md.name}))
-    with open(SEED / "precios.csv", encoding="utf-8") as f:
+    with open(semilla / "precios.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             docs.append(Document(f"Precio de lista {r['modelo']} {r['condicion']}: USD {r['precio_usd']} (S/ {r['precio_pen']}).",
                                  metadata={"coleccion": "precios", "fuente": "precios.csv"}))
-    with open(SEED / "entidades.csv", encoding="utf-8") as f:
+    with open(semilla / "entidades.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             docs.append(Document(
                 f"{r['entidad']}: ingreso mínimo S/ {r['ingreso_min']}, cuota máxima {float(r['ratio_cuota_max']):.0%} del ingreso, "
@@ -83,8 +95,11 @@ def get_vectorstore(rebuild: bool = False):
 
     emb = HuggingFaceEmbeddings(model_name=env("EMBEDDINGS_MODEL",
                                                "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"))
+    from autoland import tenant
+
     persist = settings.runtime_dir / "chroma"
-    vs = Chroma(collection_name="autoland", embedding_function=emb, persist_directory=str(persist))
+    coleccion = "autoland" if tenant.actual() == tenant.PREDETERMINADO else f"autoland_{tenant.actual()}"
+    vs = Chroma(collection_name=coleccion, embedding_function=emb, persist_directory=str(persist))
     if rebuild or not vs.get(limit=1)["ids"]:
         if rebuild:
             vs.reset_collection()
@@ -92,8 +107,15 @@ def get_vectorstore(rebuild: bool = False):
     return vs
 
 
-@lru_cache(maxsize=1)
 def get_retriever():
+    """Recuperador de la concesionaria actual (cada una con su colección)."""
+    from autoland import tenant
+
+    return _retriever(tenant.actual())
+
+
+@lru_cache(maxsize=8)
+def _retriever(_tenant: str):
     if settings.rag_backend == "chroma":
         try:
             return get_vectorstore().as_retriever(search_kwargs={"k": 4})

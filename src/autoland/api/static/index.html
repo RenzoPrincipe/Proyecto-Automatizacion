@@ -56,7 +56,7 @@
 </style>
 </head>
 <body>
-<header><div class="logo">A</div><b>Autoland</b><span>reservas y créditos vehiculares</span></header>
+<header><div class="logo" id="logo">A</div><b id="marca">Autoland</b><span id="perfil">reservas y créditos vehiculares</span></header>
 <main id="scroll"><div class="col" id="chat"></div></main>
 <footer>
   <div class="box">
@@ -71,14 +71,24 @@
 const chat = document.getElementById('chat'), t = document.getElementById('t'), b = document.getElementById('b');
 const estado = document.getElementById('estado'), scroll = document.getElementById('scroll');
 const f = document.getElementById('f'), clip = document.getElementById('clip');
+// Concesionaria del portal: sale de la dirección (/c/<id>), nunca de lo que escribe el cliente (TEN-05)
+const TENANT = (location.pathname.match(/^\/c\/([\w-]+)/) || [])[1] || 'autoland-norte';
+const pref = 'autoland.' + TENANT + '.';
+fetch('/api/tenants/' + TENANT).then(r => r.ok ? r.json() : null).then(t => {
+  if (!t) return;
+  document.getElementById('marca').textContent = t.nombre;
+  document.getElementById('perfil').textContent = t.perfil + ' · ' + t.sedes.join(', ');
+  document.getElementById('logo').textContent = t.nombre[0];
+  document.title = t.nombre;
+}).catch(() => {});
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-let thread = store.get('autoland.thread', null) || nuevoThread();
-let historial = store.get('autoland.hist.' + thread, []);
+let thread = store.get(pref + 'thread', null) || nuevoThread();
+let historial = store.get(pref + 'hist.' + thread, []);
 
-function nuevoThread() { const id = 'th-' + Math.random().toString(36).slice(2, 10); store.set('autoland.thread', id); return id; }
+function nuevoThread() { const id = 'th-' + Math.random().toString(36).slice(2, 10); store.set(pref + 'thread', id); return id; }
 function esc(s) { return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 
@@ -105,17 +115,17 @@ async function enviar() {
   const texto = t.value.trim();
   if (!texto) return;
   t.value = ''; ajustar();
-  if (texto === '/nuevo') { thread = nuevoThread(); historial = []; store.set('autoland.hist.' + thread, []); render(); pintarEstado(null); return; }
+  if (texto === '/nuevo') { thread = nuevoThread(); historial = []; store.set(pref + 'hist.' + thread, []); render(); pintarEstado(null); return; }
   if (!historial.length) chat.innerHTML = '';
   const yo = { yo: true, texto }; historial.push(yo); pintar(yo); abajo();
-  store.set('autoland.hist.' + thread, historial.slice(-200));  // el mensaje no se pierde si se corta la conexión
+  store.set(pref + 'hist.' + thread, historial.slice(-200));  // el mensaje no se pierde si se corta la conexión
   b.disabled = true;
   const typing = document.createElement('div'); typing.className = 'typing'; typing.textContent = 'Los agentes están trabajando…';
   chat.appendChild(typing); abajo();
   try {
     // Streaming (SSE sobre POST): cada mensaje se pinta apenas el nodo del grafo que lo produce termina.
     const res = await fetch('/api/chat/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify({ thread_id: thread, mensaje: texto }) });
+                                                  body: JSON.stringify({ thread_id: thread, mensaje: texto, tenant: TENANT }) });
     const lector = res.body.getReader(), dec = new TextDecoder();
     let buf = '';
     for (;;) {
@@ -136,7 +146,7 @@ async function enviar() {
   } catch (e) {
     typing.remove(); const m = { estilo: 'sistema', texto: 'No se pudo conectar con el servidor.' }; pintar(m);
   }
-  store.set('autoland.hist.' + thread, historial.slice(-200));
+  store.set(pref + 'hist.' + thread, historial.slice(-200));
   b.disabled = false; abajo(); t.focus();
 }
 function ajustar() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; }
@@ -151,7 +161,7 @@ f.addEventListener('change', async () => {
   for (const archivo of f.files) {
     const datos = new FormData(); datos.append('archivo', archivo);
     try {
-      const r = await fetch(`/api/documentos/${thread}`, { method: 'POST', body: datos });
+      const r = await fetch(`/api/documentos/${thread}?t=${TENANT}`, { method: 'POST', body: datos });
       const j = await r.json();
       if (r.ok) nombres.push(j.nombre);
       else aviso(`No se pudo subir ${archivo.name}: ${j.detail || r.status}`);
@@ -167,20 +177,20 @@ f.addEventListener('change', async () => {
 function aviso(texto) {
   if (!historial.length) chat.innerHTML = '';
   const m = { estilo: 'sistema', texto }; historial.push(m); pintar(m); abajo();
-  store.set('autoland.hist.' + thread, historial.slice(-200));
+  store.set(pref + 'hist.' + thread, historial.slice(-200));
 }
 
 // Buzón: lo que llega sin que escribas (respuesta de la entidad, recordatorios, vencimientos de plazos).
 async function revisarBuzon() {
-  const clave = 'autoland.buzon.' + thread;
+  const clave = pref + 'buzon.' + thread;
   try {
-    const r = await fetch(`/api/buzon/${thread}?desde=${store.get(clave, 0)}`);
+    const r = await fetch(`/api/buzon/${thread}?t=${TENANT}&desde=${store.get(clave, 0)}`);
     if (!r.ok) return;
     const j = await r.json();
     if (j.mensajes.length) {
       if (!historial.length) chat.innerHTML = '';
       for (const m of j.mensajes) { historial.push(m); pintar(m); }
-      store.set(clave, j.ultimo); store.set('autoland.hist.' + thread, historial.slice(-200));
+      store.set(clave, j.ultimo); store.set(pref + 'hist.' + thread, historial.slice(-200));
       if (j.rol) pintarEstado(j);
       abajo();
     }

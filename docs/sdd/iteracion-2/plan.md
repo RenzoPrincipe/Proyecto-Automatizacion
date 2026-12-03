@@ -1,6 +1,6 @@
-# Plan técnico · Iteración 2 · v1 (borrador)
+# Plan técnico · Iteración 2 · v1
 
-> Cómo se cumple `spec.md` de la iteración 2 respetando la constitución. Estado: **pendiente de revisión humana.**
+> Cómo se cumple `spec.md` de la iteración 2 respetando la constitución. Estado: **aprobado por el equipo el 2026-12-02.**
 
 ## 1. Orden de trabajo (cada bloque termina con pruebas en verde y commit)
 
@@ -14,7 +14,7 @@
 
 | # | Decisión | Por qué |
 |---|---|---|
-| D2-1 | **Tenant como columna** (`tenant_id`) en las bases locales (SQLite), filtrada en una sola capa de acceso (`crm`, `governance`, `buzon`, `planificador`) que recibe el tenant del contexto de la petición; en AWS se traduce a esquema/RLS en Aurora | Aislamiento verificable en un solo lugar; misma regla local y en la nube |
+| D2-1 | **Ajuste en la implementación (pendiente de confirmar por el equipo): una base por concesionaria** (CRM, trazas, buzón, plazos; aislamiento por construcción, equivale a un esquema por tenant en AWS) en lugar de **tenant como columna** (`tenant_id`) en las bases locales (SQLite), filtrada en una sola capa de acceso (`crm`, `governance`, `buzon`, `planificador`) que recibe el tenant del contexto de la petición; en AWS se traduce a esquema/RLS en Aurora | Aislamiento verificable en un solo lugar; misma regla local y en la nube |
 | D2-2 | **Contexto de tenant** con `contextvars`: la API lo fija a partir de la URL del cliente (`/c/{tenant}`) o de la sesión del personal; agentes y herramientas lo leen, **nunca lo reciben del LLM** | El tenant no puede inyectarse por un mensaje (TEN-05) |
 | D2-3 | **Hilos con prefijo de tenant** (`{tenant}:{conversación}`) en el checkpointer | Las conversaciones de dos concesionarias no se mezclan aunque compartan base |
 | D2-4 | **Política en capas**: `policy.yaml` (base) ⊕ `configs/tenants/<id>.yaml` (sobrescritura) | Un motor, reglas distintas por negocio (organizacion.md) |

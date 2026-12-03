@@ -11,6 +11,7 @@ ENTIDAD_API_FALLA=1 simula la caída de la API (solo pruebas: dispara los reinte
 """
 from __future__ import annotations
 
+from autoland import tenant
 from autoland.config import env
 
 
@@ -54,7 +55,8 @@ def enviar_expediente(entidad: str, expediente: dict) -> str:
     try:
         with _cliente() as c:
             r = c.post("/api/expedientes", headers={"X-Token": token()},
-                       json={"entidad": entidad, "expediente_id": expediente["id"], "callback_url": callback,
+                       json={"entidad": entidad, "tenant": tenant.actual(), "expediente_id": expediente["id"],
+                             "callback_url": callback,
                              "datos": _carga(expediente)})
     except Exception as e:  # servicio caído o inalcanzable
         raise ErrorEnvio(f"{entidad}: {type(e).__name__}") from e

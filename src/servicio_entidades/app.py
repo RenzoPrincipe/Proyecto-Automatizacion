@@ -37,8 +37,8 @@ _db_cache: dict[str, sqlite3.Connection] = {}
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS entidades (nombre TEXT PRIMARY KEY, ingreso_min REAL, ratio_cuota_max REAL, tasa_anual REAL,
-    plazo_max INTEGER, monto_max REAL, evaluacion TEXT);
-CREATE TABLE IF NOT EXISTS expedientes (ack TEXT PRIMARY KEY, entidad TEXT, expediente_id TEXT, recibido TEXT,
+    plazo_max INTEGER, monto_max REAL, evaluacion TEXT, convenios TEXT);
+CREATE TABLE IF NOT EXISTS expedientes (ack TEXT PRIMARY KEY, entidad TEXT, tenant TEXT, expediente_id TEXT, recibido TEXT,
     datos TEXT, callback_url TEXT, estado TEXT, resultado TEXT, detalle TEXT, documento TEXT, cuota REAL,
     tasa_anual REAL, decidido_por TEXT, decidido TEXT, notificado INTEGER DEFAULT 0);
 """
@@ -61,18 +61,31 @@ def db() -> sqlite3.Connection:
             con = sqlite3.connect(ruta, check_same_thread=False, isolation_level=None)
             con.row_factory = sqlite3.Row
             con.executescript(ESQUEMA)
+            _migrar(con)
             if not con.execute("SELECT COUNT(*) FROM entidades").fetchone()[0]:
                 _sembrar(con)
             _db_cache[ruta] = con
         return _db_cache[ruta]
 
 
+def _migrar(con: sqlite3.Connection) -> None:
+    """Bases creadas antes de las concesionarias: agrega `convenios` y `tenant` y completa los convenios de la semilla."""
+    columnas = {t: {c[1] for c in con.execute(f"PRAGMA table_info({t})")} for t in ("entidades", "expedientes")}
+    if "convenios" not in columnas["entidades"]:
+        con.execute("ALTER TABLE entidades ADD COLUMN convenios TEXT")
+        with open(SEED, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                con.execute("UPDATE entidades SET convenios=? WHERE nombre=?", (r.get("convenios", ""), r["entidad"]))
+    if "tenant" not in columnas["expedientes"]:
+        con.execute("ALTER TABLE expedientes ADD COLUMN tenant TEXT DEFAULT 'autoland-norte'")
+
+
 def _sembrar(con: sqlite3.Connection) -> None:
     with open(SEED, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            con.execute("INSERT INTO entidades VALUES (?,?,?,?,?,?,?)",
+            con.execute("INSERT INTO entidades VALUES (?,?,?,?,?,?,?,?)",
                         (r["entidad"], float(r["ingreso_min"]), float(r["ratio_cuota_max"]), float(r["tasa_anual"]),
-                         int(r["plazo_max"]), float(r["monto_max"]), r["evaluacion"]))
+                         int(r["plazo_max"]), float(r["monto_max"]), r["evaluacion"], r.get("convenios", "")))
 
 
 def reiniciar() -> None:
@@ -111,6 +124,7 @@ app = FastAPI(title="Servicio de entidades financieras", version="1.0")
 
 class ExpedienteIn(BaseModel):
     entidad: str
+    tenant: str = Field("autoland-norte", description="Concesionaria que envía el expediente (TEN-07)")
     expediente_id: str = Field(min_length=3, max_length=40)
     callback_url: str | None = None
     datos: dict
@@ -122,7 +136,8 @@ def _auth(x_token: str | None) -> None:
 
 
 def _respuesta(r: sqlite3.Row) -> dict:
-    out = {"ack": r["ack"], "entidad": r["entidad"], "expediente_id": r["expediente_id"], "estado": r["estado"]}
+    out = {"ack": r["ack"], "entidad": r["entidad"], "tenant": r["tenant"], "expediente_id": r["expediente_id"],
+           "estado": r["estado"]}
     if r["estado"] == "decidido":
         out.update({k: r[k] for k in ("resultado", "detalle", "documento", "cuota", "tasa_anual") if r[k] is not None})
     return out
@@ -135,11 +150,13 @@ def recibir(body: ExpedienteIn, x_token: str | None = Header(None)) -> dict:
     ent = con.execute("SELECT * FROM entidades WHERE nombre=?", (body.entidad,)).fetchone()
     if ent is None:
         raise HTTPException(404, f"Entidad desconocida: {body.entidad}")
+    if body.tenant not in (ent["convenios"] or "").split(";"):  # solo concesionarias con convenio
+        raise HTTPException(403, f"{body.entidad} no tiene convenio con {body.tenant}")
     ack = "ACK-" + uuid.uuid4().hex[:8].upper()
     ahora = datetime.now().isoformat(timespec="seconds")
     with _lock:
-        con.execute("INSERT INTO expedientes (ack, entidad, expediente_id, recibido, datos, callback_url, estado) "
-                    "VALUES (?,?,?,?,?,?,?)", (ack, body.entidad, body.expediente_id, ahora,
+        con.execute("INSERT INTO expedientes (ack, entidad, tenant, expediente_id, recibido, datos, callback_url, estado) "
+                    "VALUES (?,?,?,?,?,?,?,?)", (ack, body.entidad, body.tenant, body.expediente_id, ahora,
                                                 json.dumps(body.datos, ensure_ascii=False), body.callback_url, "pendiente"))
     if ent["evaluacion"] == "automatica":
         _decidir(ack, evaluar_automatico(ent, body.datos), "motor automático", notificar=False)
@@ -213,7 +230,8 @@ def portal() -> str:
         if not filas:
             partes.append("<p><small>Sin expedientes.</small></p>")
             continue
-        partes.append("<table><tr><th>Recibido</th><th>Expediente</th><th>Solicitud</th><th>Documentos</th>"
+        partes.append(f"<small>Convenio con: {html.escape((ent['convenios'] or '').replace(';', ', '))}</small>")
+        partes.append("<table><tr><th>Recibido</th><th>Concesionaria · expediente</th><th>Solicitud</th><th>Documentos</th>"
                       "<th>Sugerencia del motor</th><th>Estado / decisión</th></tr>")
         for r in filas:
             d = json.loads(r["datos"])
@@ -238,7 +256,8 @@ def portal() -> str:
                           f"<input type='text' name='detalle' placeholder='motivo del rechazo'><button>Rechazar</button></form>"
                           f"<form method='post' action='/portal/{a}/decidir'><input type='hidden' name='resultado' value='falta_documento'>"
                           f"<input type='text' name='documento' placeholder='documento que falta'><button>Pedir documento</button></form>")
-            partes.append(f"<tr><td>{r['recibido'][5:16].replace('T', ' ')}</td><td>{html.escape(r['expediente_id'])}<br>"
+            partes.append(f"<tr><td>{r['recibido'][5:16].replace('T', ' ')}</td><td>{html.escape(r['tenant'] or '')}<br>"
+                          f"{html.escape(r['expediente_id'])}<br>"
                           f"<small>{html.escape(r['ack'])}</small></td><td>{solicitud}</td><td>{documentos}</td>"
                           f"<td>{html.escape(sug['resultado'])}<br><small>{html.escape(sug.get('detalle', ''))}</small></td>"
                           f"<td>{estado}</td></tr>")

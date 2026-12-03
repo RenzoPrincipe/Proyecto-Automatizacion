@@ -1,0 +1,4 @@
+entidad,ingreso_min,ratio_cuota_max,tasa_anual,plazo_max,monto_max,responde
+Financiera Norte,2200,0.4,15.5,48,150000,True
+Caja Moche,1800,0.4,17.9,48,90000,True
+Crédito Pacífico,2800,0.38,15.9,48,180000,False

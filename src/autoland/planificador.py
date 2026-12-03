@@ -39,7 +39,9 @@ def escala() -> float:
 
 
 def _db() -> sqlite3.Connection:
-    ruta = str(settings.runtime_dir / "planificador.sqlite")
+    from autoland import tenant
+
+    ruta = str(settings.runtime_dir / tenant.archivo("planificador.sqlite"))
     with _lock:
         if ruta not in _cache:
             settings.runtime_dir.mkdir(parents=True, exist_ok=True)
@@ -74,7 +76,18 @@ def pendientes() -> list[dict]:
 
 
 def revisar(ahora: float | None = None) -> int:
-    """Reanuda los hilos cuyo plazo cruzó el siguiente umbral. Devuelve cuántos reanudó."""
+    """Revisa los plazos de TODAS las concesionarias (cada una en su base y con su política). Devuelve cuántos reanudó."""
+    from autoland import tenant
+
+    n = 0
+    for tid in tenant.ids():
+        with tenant.usar(tid):
+            n += _revisar_tenant(ahora)
+    return n
+
+
+def _revisar_tenant(ahora: float | None = None) -> int:
+    """Reanuda los hilos de la concesionaria actual cuyo plazo cruzó el siguiente umbral."""
     from autoland.chat import reanudar
 
     ahora = ahora if ahora is not None else time.time()

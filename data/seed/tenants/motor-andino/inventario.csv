@@ -1,0 +1,10 @@
+vin,modelo,marca,segmento,anio,condicion,color,sede,estado
+MA00001,Tucson,Hyundai,suv,2026,nuevo,blanco,Arequipa,disponible
+MA00002,Tucson,Hyundai,suv,2026,nuevo,gris,Cusco,disponible
+MA00003,Tucson,Hyundai,suv,2024,seminuevo,negro,Arequipa,disponible
+MA00004,Creta,Hyundai,suv,2026,nuevo,rojo,Arequipa,disponible
+MA00005,Creta,Hyundai,suv,2026,nuevo,blanco,Cusco,disponible
+MA00006,Accent,Hyundai,sedan,2026,nuevo,plata,Arequipa,disponible
+MA00007,Accent,Hyundai,sedan,2025,seminuevo,azul,Cusco,disponible
+MA00008,Elantra,Hyundai,sedan,2026,nuevo,gris,Arequipa,disponible
+MA00009,Elantra,Hyundai,sedan,2026,nuevo,negro,Cusco,disponible

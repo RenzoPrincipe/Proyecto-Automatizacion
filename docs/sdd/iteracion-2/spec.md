@@ -1,8 +1,8 @@
-# Especificación · Iteración 2 · v1 (borrador)
+# Especificación · Iteración 2 · v1
 
 > Qué debe cumplir el sistema al cerrar la iteración 2. Fuentes: notas del profesor (iteración 2), sesiones S11 (Deep
 > Agents y prompts avanzados), S12 (despliegue multiagente en AWS) y S13 (ROI y TCO), `organizacion.md` y la
-> constitución. El **cómo** está en `plan.md`. Estado: **pendiente de revisión humana.**
+> constitución. El **cómo** está en `plan.md`. Estado: **aprobado por el equipo el 2026-12-02.**
 
 Alcance: (1) identificar, documentar y medir los Deep Agents; (2) escalar a varias concesionarias (tenants);
 (3) completar la demo local sin simulaciones (backoffice del personal y portal del cliente); (4) documentar el

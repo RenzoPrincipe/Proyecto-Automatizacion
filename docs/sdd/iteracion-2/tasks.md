@@ -1,13 +1,13 @@
-# Tareas · Iteración 2 · v1 (borrador)
+# Tareas · Iteración 2 · v1
 
 > Cada tarea cubre criterios de `spec.md`, tiene su prueba y su commit. Estado: ✅ hecha · 🔄 en curso · ⬜ pendiente.
 
 | ID | Tarea | Cubre | Prueba / evidencia | Estado |
 |---|---|---|---|---|
-| T2-01 | Contexto de tenant (`contextvars`) y `tenant_id` en CRM, gobierno, buzón, planificador, contactos y documentos | TEN-01, TEN-05 | `tests/test_tenants.py` | ⬜ |
-| T2-02 | Semilla de 3 concesionarias (sedes, catálogo, precios, entidades) y política por tenant | TEN-02, TEN-03 | pruebas de política y semilla | ⬜ |
-| T2-03 | Hilos con prefijo de tenant, RAG por tenant y servicio de entidades con tenant | TEN-01, TEN-03, TEN-07 | `test_tenants.py` | ⬜ |
-| T2-04 | Pruebas de aislamiento por cada vía de acceso (herramientas, SQL, RAG, reportes, reanudaciones, analista) | TEN-04, DA-10 | `test_aislamiento.py` | ⬜ |
+| T2-01 | Contexto de tenant (`contextvars`) y `tenant_id` en CRM, gobierno, buzón, planificador, contactos y documentos | TEN-01, TEN-05 | `tests/test_tenants.py` | ✅ |
+| T2-02 | Semilla de 3 concesionarias (sedes, catálogo, precios, entidades) y política por tenant | TEN-02, TEN-03 | pruebas de política y semilla | ✅ |
+| T2-03 | Hilos con prefijo de tenant, RAG por tenant y servicio de entidades con tenant | TEN-01, TEN-03, TEN-07 | `test_tenants.py` | ✅ |
+| T2-04 | Pruebas de aislamiento por cada vía de acceso (herramientas, SQL, RAG, reportes, reanudaciones, analista) | TEN-04, DA-10 | `test_aislamiento.py` | ✅ |
 | T2-05 | Sesiones del personal (usuarios por tenant y rol, contraseña cifrada) | TEN-06 | `test_sesiones.py` | ⬜ |
 | T2-06 | Backoffice: bandeja HITL, reservas, expedientes, inventario, alertas, tablero, moderación, analista | DEM-01 | pruebas de endpoints + navegador | ⬜ |
 | T2-07 | Portal del cliente por concesionaria (chat, estado, notificaciones) y retiro de comandos de prueba | DEM-02, DEM-03 | pruebas + navegador | ⬜ |

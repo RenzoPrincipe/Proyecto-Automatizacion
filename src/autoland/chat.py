@@ -22,7 +22,7 @@ from collections.abc import Iterator
 from langgraph.types import Command, StateSnapshot
 
 from autoland import governance as gov
-from autoland import buzon, moderacion, planificador, postventa, robustez
+from autoland import buzon, moderacion, planificador, postventa, robustez, tenant
 from autoland.knowledge.pii import enmascarar
 from autoland.agents.extraccion import extraer_correo, modelo_valido, sede_valida
 from autoland.decision.politica import ROLES, puede
@@ -344,7 +344,20 @@ def _con_red(tid: str, texto: str) -> Iterator[dict]:
 
 
 def responder_stream(tid: str, texto: str) -> Iterator[dict]:
-    """Punto de entrada único del chat, en streaming: {..., 'evento': 'mensaje'} por mensaje y al final {..., 'evento': 'fin'}."""
+    """Punto de entrada único del chat, en streaming: {..., 'evento': 'mensaje'} por mensaje y al final {..., 'evento': 'fin'}.
+
+    La concesionaria sale del prefijo de la conversación (`{tenant}:{conversación}`), nunca del texto (TEN-05)."""
+    token = tenant.fijar(tenant.de_hilo(tid))
+    try:
+        yield from _responder_stream(tid, texto)
+    finally:
+        try:
+            tenant._actual.reset(token)
+        except ValueError:  # la API itera en otro hilo/contexto: allí el contexto se descarta solo
+            pass
+
+
+def _responder_stream(tid: str, texto: str) -> Iterator[dict]:
     texto = (texto or "").strip()
     lock = _locks.setdefault(tid, threading.Lock())
     with lock:
@@ -369,6 +382,11 @@ def responder_stream(tid: str, texto: str) -> Iterator[dict]:
 def reanudar(tid: str, origen: str, horas: float = 0) -> list[dict]:
     """Reanuda la espera de un hilo SIN mensaje del cliente: llegó la respuesta de la entidad (webhook) o venció un
     plazo (planificador). Los mensajes van al buzón, que la interfaz recoge por sondeo. [] si no había espera."""
+    with tenant.usar(tenant.de_hilo(tid)):
+        return _reanudar(tid, origen, horas)
+
+
+def _reanudar(tid: str, origen: str, horas: float = 0) -> list[dict]:
     lock = _locks.setdefault(tid, threading.Lock())
     with lock:
         if _pendiente(tid) is None:

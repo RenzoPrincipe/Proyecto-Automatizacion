@@ -18,7 +18,7 @@ from autoland.config import env, env_bool, settings
 from autoland.knowledge.pii import enmascarar
 
 log = logging.getLogger(__name__)
-_DB = None
+_DBS: dict = {}  # una base de trazas por concesionaria
 _LOCK = threading.RLock()
 
 
@@ -34,9 +34,13 @@ class _Locked:
 
 
 def _db() -> "_Locked":
-    global _DB
-    if _DB is None:
-        db = sqlite3.connect(settings.runtime_dir / "trazas.sqlite", check_same_thread=False, isolation_level=None)
+    from autoland import tenant
+
+    clave = str(settings.runtime_dir / tenant.archivo("trazas.sqlite"))
+    with _LOCK:
+        if clave in _DBS:
+            return _DBS[clave]
+        db = sqlite3.connect(clave, check_same_thread=False, isolation_level=None)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS trazas (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, thread_id TEXT, proceso TEXT,
             nodo TEXT, agente TEXT, evento TEXT, datos TEXT);
@@ -45,8 +49,8 @@ def _db() -> "_Locked":
         CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, decision_id TEXT, tipo TEXT,
             p REAL, opcion_modelo TEXT, etiqueta_humana TEXT, rol TEXT, acierto INT);
         """)
-        _DB = _Locked(db)
-    return _DB
+        _DBS[clave] = _Locked(db)
+        return _DBS[clave]
 
 
 def _ts() -> str:

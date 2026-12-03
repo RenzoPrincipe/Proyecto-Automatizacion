@@ -5,6 +5,7 @@ Temporizadores: 3 min por documento (A5), 3 días por documento adicional, 10 d�
 from __future__ import annotations
 
 import concurrent.futures as cf
+import contextvars
 import re
 import time
 import uuid
@@ -18,7 +19,7 @@ from autoland.agents import conversacional as conv
 from autoland.agents.decision_agentes import FalloAgente, elegir_entidad
 from autoland.agents.extraccion import extraer_documento, extraer_solicitud, monto
 from autoland.config import env, policy, settings
-from autoland.domain import SEDES, TIPO_CAMBIO
+from autoland.domain import TIPO_CAMBIO, sedes
 from autoland.decision import decide_booleano, decide_texto
 from autoland.decision.politica import puede, roles_de
 from autoland.graphs import desvio
@@ -139,8 +140,8 @@ def faltantes(s: dict) -> list[str]:
         faltan.append("el modelo del vehículo")
     elif not s.get("condicion") and len(crm.condiciones_disponibles(s["modelo"])) > 1:
         faltan.append("si lo quieres nuevo o seminuevo")
-    if s.get("sede") not in SEDES:
-        faltan.append(f"tu sede preferida ({', '.join(SEDES)})")
+    if s.get("sede") not in sedes():
+        faltan.append(f"tu sede preferida ({', '.join(sedes())})")
     if s.get("cuota_inicial") is None:
         faltan.append("la cuota inicial en soles")
     elif (minimo := _inicial_invalida(s)):  # A4/A5: la inicial debe ser menor que el precio y al menos el mínimo
@@ -259,7 +260,7 @@ def c_doc(arg: dict) -> dict:
     """A5 · multi-instancia: una instancia por documento, con temporizador de frontera de 3 min."""
     with cf.ThreadPoolExecutor(1) as ex:
         try:
-            campos = ex.submit(_extraer, arg["nombre"], arg.get("thread")).result(timeout=policy()["credito"]["timeout_extraccion_s"])
+            campos = ex.submit(contextvars.copy_context().run, _extraer, arg["nombre"], arg.get("thread")).result(timeout=policy()["credito"]["timeout_extraccion_s"])
             return {"docs": [{"run": arg["run"], "nombre": arg["nombre"], "campos": campos}]}
         except Exception as e:
             return {"docs": [{"run": arg["run"], "nombre": arg["nombre"], "error": str(e) or "3 min sin respuesta"}]}

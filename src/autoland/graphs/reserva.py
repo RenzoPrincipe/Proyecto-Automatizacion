@@ -6,6 +6,7 @@ Temporizadores (12 h, 24 h, 4 h, 30 s) = reloj simulado con /avanzar en el chat.
 from __future__ import annotations
 
 import concurrent.futures as cf
+import contextvars
 import re
 import uuid
 from typing import Literal
@@ -21,7 +22,7 @@ from autoland.agents.extraccion import (buscar_modelo, color_de, condicion_de, d
 from autoland.config import env, policy
 from autoland.decision import decide_booleano, decide_texto
 from autoland.decision.politica import descuento_requiere_jefe, puede, roles_de
-from autoland.domain import SEDES, TIPO_CAMBIO
+from autoland.domain import TIPO_CAMBIO, sedes
 from autoland.graphs import desvio
 from autoland.graphs.state import A1, A3, A4, AG01, Entrada, Salida, esperar, m, nota, thread, volver
 from autoland.graphs.state import EstadoReserva as Estado
@@ -54,7 +55,7 @@ def r_extraer(st: Estado, config) -> Command[Literal["r_validar", "esperar", "__
     previa = (st.get("consulta") or {}) if seguir else {}
     if seguir and (texto or "").strip():  # ¿responde a la espera, pregunta otra cosa o cancela?
         tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, ("modelo", "sede", "descuento_pct", "correo", "color", "condicion", "descuento_monto")),
-                                 completo=bool(previa.get("modelo")) and previa.get("sede") in SEDES)
+                                 completo=bool(previa.get("modelo")) and previa.get("sede") in sedes())
         if tipo:
             gov.trazar(thread(config), P, "r_extraer", AG01, "desvio", {"tipo": tipo})
         if tipo == "cancelar":
@@ -97,8 +98,8 @@ def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar", "
     faltan = []
     if not c.get("modelo"):
         faltan.append("el modelo que te interesa")
-    if not c.get("sede") or c["sede"] not in SEDES:
-        faltan.append(f"tu sede preferida ({', '.join(SEDES)})")
+    if not c.get("sede") or c["sede"] not in sedes():
+        faltan.append(f"tu sede preferida ({', '.join(sedes())})")
     if mensajeria.correo_obligatorio() and not c.get("correo"):
         faltan.append("tu correo electrónico (para enviarte la propuesta)")
     d = c.get("descuento_pct")
@@ -109,7 +110,7 @@ def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar", "
     gov.registrar_decision(thread(config), dec)
     if faltan:
         msgs = [_a4(st, config, "datos_faltantes", {"tramite": "consulta de reserva", "faltantes": ", ".join(faltan)})]
-        if not c.get("modelo") and c.get("sede") in SEDES:  # A1: ofrece lo que hay en esa sede (dato del CRM)
+        if not c.get("modelo") and c.get("sede") in sedes():  # A1: ofrece lo que hay en esa sede (dato del CRM)
             msgs.append(m(A1, _opciones_en_sede(c["sede"])))
         return Command(update={"consulta": c, "mensajes": msgs, "desenlace": "Consulta en espera de los datos del cliente",
                                "espera": {"tipo": "datos_reserva", "retorno": "r_extraer", "roles": ["cliente"],
@@ -135,8 +136,8 @@ def r_orquestar(st: Estado, config) -> Command[Literal["r_disp", "r_precio", "r_
                                "desenlace": "Derivado a atención manual"}, goto="__end__")
     run = uuid.uuid4().hex[:8]
     c = st["consulta"]
-    gov.trazar(thread(config), P, "r_orquestar", AG01, "subagentes_activados", {"sedes": SEDES, "run": run})
-    envios = [Send("r_disp", {"run": run, "sede": s, "modelo": c["modelo"], "condicion": c.get("condicion")}) for s in SEDES]
+    gov.trazar(thread(config), P, "r_orquestar", AG01, "subagentes_activados", {"sedes": sedes(), "run": run})
+    envios = [Send("r_disp", {"run": run, "sede": s, "modelo": c["modelo"], "condicion": c.get("condicion")}) for s in sedes()]
     envios += [Send("r_precio", {"run": run, "modelo": c["modelo"]}),
                Send("r_acuse", {"run": run, "canal": _canal(st), "thread": thread(config)})]
     return Command(update={"run": run}, goto=envios)
@@ -155,7 +156,7 @@ def r_disp(arg: dict) -> dict:
 
     with cf.ThreadPoolExecutor(1) as ex:
         try:
-            vehiculos = ex.submit(_consulta).result(timeout=policy()["reserva"]["timeout_disponibilidad_s"])
+            vehiculos = ex.submit(contextvars.copy_context().run, _consulta).result(timeout=policy()["reserva"]["timeout_disponibilidad_s"])
             return {"disp": [{"run": arg["run"], "sede": arg["sede"], "vehiculos": vehiculos}]}
         except Exception as e:
             return {"disp": [{"run": arg["run"], "sede": arg["sede"], "error": str(e) or "30 s sin respuesta"}]}

@@ -193,7 +193,10 @@ def _empresa() -> str:
         marcas.setdefault(f["marca"], []).append(f["modelo"])
     sedes = ", ".join(f["sede"] for f in crm._rows("SELECT DISTINCT sede FROM inventario ORDER BY sede"))
     catalogo = "; ".join(m + " (" + ", ".join(v) + ")" for m, v in marcas.items())
-    return (f"Autoland es una concesionaria de autos nuevos y seminuevos con sedes en {sedes}. "
+    from autoland import tenant
+
+    perfil = tenant.info().get("perfil", "concesionaria de autos nuevos y seminuevos")
+    return (f"{tenant.nombre()} ({perfil}) tiene sedes en {sedes}. "
             f"Modelos que vende: {catalogo}. Atiende reservas de vehículos y solicitudes de crédito vehicular.")
 
 
@@ -278,7 +281,10 @@ def responder(pregunta: str, thread_id: str = "-") -> dict | None:
         return {"texto": robustez.NEUTRAL, "herramientas": [r["herramienta"] for r in resultados], "libre": False}
 
     contexto = f"{_empresa()}\n{_hechos(resultados)}"
-    texto = ask(prompts.ASISTENTE, f"Datos de Autoland:\n{contexto}\n\nCliente: {pregunta}")  # 2 · redacta libre
+    from autoland import tenant
+
+    sistema = prompts.ASISTENTE.replace("de Autoland, una concesionaria", f"de {tenant.nombre()}, una concesionaria")
+    texto = ask(sistema, f"Datos de Autoland:\n{contexto}\n\nCliente: {pregunta}")  # 2 · redacta libre
     libre = valido(texto, contexto, pregunta)  # 3 · valida (guardián de hechos)
     if libre:  # 4 · capa 3: moderador de salida (Llama Guard + reglas) sobre la conversación completa
         from autoland import moderacion

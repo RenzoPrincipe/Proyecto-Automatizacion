@@ -16,6 +16,15 @@ from autoland.knowledge import cargar_documentos, get_vectorstore  # noqa: E402
 
 
 def main() -> None:
+    from autoland import tenant
+
+    for t in tenant.ids():  # una colección por concesionaria (TEN-03)
+        with tenant.usar(t):
+            print(f"== {tenant.nombre()} ({t})")
+            _indexar()
+
+
+def _indexar() -> None:
     docs = cargar_documentos()
     print(f"{len(docs)} fragmentos: " + ", ".join(sorted({d.metadata['coleccion'] for d in docs})))
     if settings.rag_backend != "chroma":

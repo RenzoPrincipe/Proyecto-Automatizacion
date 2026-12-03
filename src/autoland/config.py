@@ -80,6 +80,28 @@ settings = Settings()
 
 
 @lru_cache(maxsize=1)
-def policy() -> dict:
+def _politica_base() -> dict:
     with open(ROOT / "configs" / "policy.yaml", encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+@lru_cache(maxsize=16)
+def _politica(tid: str) -> dict:
+    from autoland.tenant import politica_de
+
+    return politica_de(_politica_base(), tid)
+
+
+def policy() -> dict:
+    """Política de la concesionaria actual: configs/policy.yaml ⊕ configs/tenants/<id>.yaml (TEN-02)."""
+    from autoland.tenant import actual
+
+    return _politica(actual())
+
+
+def _limpiar_politica() -> None:
+    _politica_base.cache_clear()
+    _politica.cache_clear()
+
+
+policy.cache_clear = _limpiar_politica  # compatibilidad: config.policy.cache_clear()

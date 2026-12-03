@@ -14,10 +14,11 @@ import threading
 import uuid
 from datetime import datetime
 
+from autoland import tenant
 from autoland.config import ROOT, settings
 
 _lock = threading.RLock()  # una conexión compartida por los subagentes paralelos: acceso serializado
-_DB = None
+_DBS: dict[str, "_Locked"] = {}  # una base por concesionaria (aislamiento por construcción, TEN-01/04)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS inventario (vin TEXT PRIMARY KEY, modelo TEXT, marca TEXT, segmento TEXT, anio INT,
@@ -65,20 +66,27 @@ class _Res:
         return self._filas[0] if self._filas else None
 
 
+def _ruta() -> "Path":
+    return settings.runtime_dir / tenant.archivo("crm.sqlite")
+
+
 def conn() -> "_Locked":
-    global _DB
-    if _DB is None:
-        db = sqlite3.connect(settings.runtime_dir / "crm.sqlite", check_same_thread=False, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.executescript(SCHEMA)
-        if db.execute("SELECT COUNT(*) FROM inventario").fetchone()[0] == 0:
-            _seed(db)
-        _DB = _Locked(db)
-    return _DB
+    """Conexión al CRM de la concesionaria actual (tenant del contexto, nunca del mensaje)."""
+    clave = str(_ruta())
+    with _lock:
+        if clave not in _DBS:
+            db = sqlite3.connect(clave, check_same_thread=False, isolation_level=None)
+            db.row_factory = sqlite3.Row
+            db.executescript(SCHEMA)
+            if db.execute("SELECT COUNT(*) FROM inventario").fetchone()[0] == 0:
+                _seed(db)
+            _DBS[clave] = _Locked(db)
+        return _DBS[clave]
 
 
 def _seed(db: sqlite3.Connection) -> None:
-    seed = ROOT / "data" / "seed"
+    t = tenant.actual()
+    seed = ROOT / "data" / "seed" if t == tenant.PREDETERMINADO else ROOT / "data" / "seed" / "tenants" / t
     with open(seed / "inventario.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             db.execute("INSERT INTO inventario VALUES (?,?,?,?,?,?,?,?,?,NULL,NULL)",
@@ -97,11 +105,11 @@ def _seed(db: sqlite3.Connection) -> None:
 
 def reset() -> None:
     """Reinicia el CRM a la semilla (útil en pruebas: comando /reiniciar en el chat)."""
-    global _DB
-    if _DB is not None:
-        _DB.close()
-        _DB = None
-    (settings.runtime_dir / "crm.sqlite").unlink(missing_ok=True)
+    clave = str(_ruta())
+    with _lock:
+        if clave in _DBS:
+            _DBS.pop(clave).close()
+        _ruta().unlink(missing_ok=True)
     conn()
 
 

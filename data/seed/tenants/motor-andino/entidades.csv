@@ -1,0 +1,3 @@
+entidad,ingreso_min,ratio_cuota_max,tasa_anual,plazo_max,monto_max,responde
+Banco Andino,3500,0.35,11.9,72,250000,True
+Financiera Norte,2200,0.4,15.5,60,150000,True

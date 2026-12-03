@@ -1,6 +1,13 @@
 """Catálogo de dominio de Autoland (datos ficticios, compartidos por la semilla y el generador de datos)."""
 
-SEDES = ["Trujillo", "Chiclayo", "Piura", "Lima"]
+SEDES = ["Trujillo", "Chiclayo", "Piura", "Lima"]  # Autoland Norte: las del entrenamiento del modelo (prompts fijos)
+
+
+def sedes() -> list[str]:
+    """Sedes de la concesionaria actual (configs/tenants/<id>.yaml)."""
+    from autoland import tenant
+
+    return tenant.sedes() or list(SEDES)
 
 # modelo, marca, segmento, precio lista nuevo (USD)
 MODELOS = [

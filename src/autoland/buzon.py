@@ -17,7 +17,9 @@ _cache: dict[str, sqlite3.Connection] = {}
 
 
 def _db() -> sqlite3.Connection:
-    ruta = str(settings.runtime_dir / "buzon.sqlite")
+    from autoland import tenant
+
+    ruta = str(settings.runtime_dir / tenant.archivo("buzon.sqlite"))
     with _lock:
         if ruta not in _cache:
             settings.runtime_dir.mkdir(parents=True, exist_ok=True)

@@ -11,7 +11,7 @@ import difflib
 import json
 import re
 
-from autoland.domain import SEDES, nombres_modelos
+from autoland.domain import nombres_modelos, sedes
 from autoland.llm import estructurado, prompts
 from autoland.llm.esquemas import ConsultaReserva, DocumentoExtraido, SolicitudCredito
 from autoland.textutil import norm
@@ -43,7 +43,7 @@ def sede_valida(valor) -> str | None:
     if not valor:
         return None
     v = norm(str(valor))
-    for s in SEDES:
+    for s in sorted(sedes(), key=len, reverse=True):
         if norm(s) == v or norm(s) in v:
             return s
     return None
@@ -97,14 +97,14 @@ def buscar_modelo(texto: str) -> str | None:
 
 def buscar_sede(texto: str) -> str | None:
     t = norm(texto)
-    for s in SEDES:
+    for s in sorted(sedes(), key=len, reverse=True):  # «Lima Norte» antes que «Lima»
         if norm(s) in t:
             return s
-    sedes = {norm(s): s for s in SEDES}
+    por_nombre = {norm(s): s for s in sedes()}
     for w in re.findall(r"[a-z]{4,}", t):  # "chilcayo", "truijllo"
-        m = difflib.get_close_matches(w, list(sedes), n=1, cutoff=0.8)
+        m = difflib.get_close_matches(w, list(por_nombre), n=1, cutoff=0.8)
         if m:
-            return sedes[m[0]]
+            return por_nombre[m[0]]
     return None
 
 

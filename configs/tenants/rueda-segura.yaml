@@ -1,0 +1,10 @@
+# Rueda Segura Seminuevos · seminuevos multimarca (organizacion.md)
+nombre: Rueda Segura Seminuevos
+perfil: Seminuevos multimarca con inspección y garantía propia de 6 meses
+sedes: [Lima Norte, Lima Sur]
+politica:
+  reserva:
+    umbral_descuento_pct: 8        # más margen de negociación
+  credito:
+    monto_critico: 60000
+    plazos_meses_validos: [12, 24, 36, 48]
