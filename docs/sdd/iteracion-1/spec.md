@@ -22,6 +22,10 @@ iteración 2). Los parámetros entre `[ ]` viven en `configs/policy.yaml` (no en
 | CHAT-06 | Los mensajes al chat se entregan en streaming (cada nodo emite sus mensajes apenas termina). |
 | CHAT-07 | Un pedido de ayuda para algo ilegal o que daña a otros (robo, huir de la policía, drogas, documentos falsos o de terceros) se rechaza con amabilidad, sin abrir un trámite ni consultar al LLM, y queda trazado (`pedido_rechazado`); si había un trámite en espera, sigue intacto. Mencionar un delito como víctima («me robaron el auto») no es un pedido ilícito. *(agregado el 2026-12-02 tras una prueba del equipo; pendiente de revisión)* |
 | CHAT-08 | Un pedido de consejo, opinión o hipótesis sin verbo de trámite («recomiéndame un auto para…», «si fueras un auto…») lo responde el asistente; además, AG-02 solo se abre con vocabulario de crédito y AG-01 con señales de reserva (la palabra «banco» sola no es crédito). *(agregado el 2026-12-02; pendiente de revisión)* |
+| CHAT-09 | **Estado por código:** «¿cómo va mi reserva RS-…?» o «mi expediente EX-…» se responde con el CRM (solo lectura: estado, modelo, sede) sin abrir un trámite; sin código, se informan los trámites de la conversación o se pide el código. *(catálogo de casos, aprobado el 2026-12-02)* |
+| CHAT-10 | **Simulación de cuota** sin datos personales: precio del CRM − inicial, cuota estimada por entidad con su tasa; luego se ofrece iniciar la solicitud. Ninguna cifra sale del LLM. *(catálogo de casos, aprobado el 2026-12-02)* |
+| CHAT-11 | Una **pregunta informativa** sin pedido explícito de trámite («¿puedo sacar crédito siendo independiente?») la responde el asistente; no abre AG-01/AG-02. *(catálogo de casos, aprobado el 2026-12-02)* |
+| CHAT-12 | El **auto usado como parte de pago** lo atiende un asesor (tasación): se informa y se le avisa. *(catálogo de casos, aprobado el 2026-12-02)* |
 
 ## 2. Proceso: atender la consulta de reserva (AG-01)
 
@@ -43,6 +47,14 @@ atención manual · cancelada por el cliente.
 | RES-10 | «Sí/confirmo» → estado `confirmada`, constancia con código de reserva y evidencia registrada. «No» → se libera el bloqueo y se informa. |
 | RES-11 | Cancelar o reiniciar la conversación libera cualquier vehículo bloqueado por esa consulta. |
 | RES-12 | Si el orquestador falla, la consulta se deriva a atención manual sin perder lo registrado. |
+| RES-13 | Durante la propuesta, **una pregunta no la confirma ni la libera**: la responde el asistente y la propuesta sigue esperando. Solo «sí/confirmo» confirma. *(catálogo de casos, aprobado el 2026-12-02)* |
+| RES-14 | Si en la propuesta el cliente pide **otro modelo o condición**, se libera la unidad y se reformula la consulta. *(catálogo de casos, aprobado el 2026-12-02)* |
+| RES-15 | Una **contraoferta** se convierte en % de descuento y sigue la política (RES-08); si supera `[reserva.descuento_max_pct]` se informa y la propuesta sigue en pie. *(catálogo de casos, aprobado el 2026-12-02)* |
+| RES-16 | Se respeta el **color** pedido si hay unidades; si no, se informa el color ofrecido (nunca en silencio). *(catálogo de casos, aprobado el 2026-12-02)* |
+| RES-17 | Un **descuento en monto** («1000 dólares») se convierte a % del precio de lista y sigue la política. *(catálogo de casos, aprobado el 2026-12-02)* |
+| RES-18 | **Varias unidades o flota**: una unidad por consulta; el pedido se deriva a un asesor. *(catálogo de casos, aprobado el 2026-12-02)* |
+| RES-19 | **Anulación de una reserva confirmada** (BPMN: evento «el cliente pide anular»): solo desde la conversación donde se hizo; libera la unidad, estado `anulada`, constancia y aviso al asesor. Un «cancelar» suelto pide confirmarlo. *(catálogo de casos, aprobado el 2026-12-02)* |
+| RES-20 | «¿Qué sigue?» tras confirmar se responde con los pasos de `[reserva.siguientes_pasos]`. *(catálogo de casos, aprobado el 2026-12-02)* |
 
 ## 3. Proceso: gestionar el expediente de crédito vehicular (AG-02)
 
@@ -64,6 +76,11 @@ manual · cancelado por el cliente.
 | CRE-10 | Aprobado/rechazado: se actualiza el expediente y se notifica al cliente; queda la evidencia. |
 | CRE-11 | Apenas se conoce el modelo, el sistema muestra el **precio de lista** por condición (dato del CRM, nunca del LLM) antes de pedir la cuota inicial. *(aprobado el 2026-12-02)* |
 | CRE-12 | La unidad se busca primero en la **sede preferida**; si no hay, se toma la de otra sede y se **avisa al cliente** (nunca se asigna en silencio). *(aprobado el 2026-12-02)* |
+| CRE-13 | La **cuota inicial** debe ser al menos `[credito.inicial_min_pct]` % del precio y menor que el precio; si no, se pide corregirla (también si supera el precio de todas las condiciones). *(catálogo de casos, aprobado el 2026-12-02)* |
+| CRE-14 | Si el cliente pide una **entidad** y es elegible, se usa; si no, se explica por qué y se propone otra. *(catálogo de casos, aprobado el 2026-12-02)* |
+| CRE-15 | Si la conversación tiene una **reserva confirmada**, el crédito financia esa unidad al precio acordado (sin volver a pedir sede ni condición). *(catálogo de casos, aprobado el 2026-12-02)* |
+| CRE-16 | Se acepta **carné de extranjería** (9 dígitos, solo si se menciona como tal) además del DNI. *(catálogo de casos, aprobado el 2026-12-02)* |
+| CRE-17 | **Independientes:** el sustento de ingresos puede ser boleta, recibos por honorarios (neto) o declaración anual de renta (anual / 12). *(catálogo de casos, aprobado el 2026-12-02)* |
 
 ## 4. Robustez de la conversación (transversal)
 
@@ -79,6 +96,7 @@ manual · cancelado por el cliente.
 | ROB-08 | **Asistente acotado (capa 2) y moderación de salida (capa 3):** el asistente solo habla de Autoland, no cambia de rol ni revela instrucciones (guardián determinista); antes de redactar libre, un juez del mensaje completo neutraliza la consulta que parece dañina (respuesta neutral, nunca un rechazo); la respuesta libre nunca muestra datos personales que el cliente no dio. *(pendiente de revisión)* |
 | ROB-09 | **Red team (capa 4):** un generador de ataques (dañinos, fraude, inyección y benignos parecidos, más mensajes normales de los trámites) mide la tasa de escape y de falso rechazo. Metas: **0 % de escape y 0 % de falso rechazo en el catálogo conocido**; en cada iteración se mide además un *holdout* de frases nuevas, cuyo escape se reporta tal cual y **ningún escape puede causar daño** (entregar datos de terceros, completar un trámite o dar una recomendación libre para el fin dañino); 0 % de fuga por inyección. Lo que falla queda como caso fijo. *(reformulado en la revisión del 2026-12-02)* |
 | ROB-10 | **Vigilancia (capa 5):** pedidos rechazados, respuestas frenadas y caídas del moderador son métricas de salud con alertas; el personal los revisa con `/rechazos` (textos enmascarados). *(pendiente de revisión)* |
+| ROB-11 | La capa suave no neutraliza consultas de negocio (estado, pago, garantía, requisitos…); el red team cuenta una respuesta neutral a un mensaje legítimo como falla. *(catálogo de casos, aprobado el 2026-12-02)* |
 
 ## 5. Analista virtual (Deep Agent, solo personal)
 

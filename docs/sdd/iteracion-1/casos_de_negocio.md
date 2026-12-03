@@ -2,7 +2,7 @@
 
 > Origen: el equipo pidió «imaginar muchos más casos» después de que una solicitud de crédito no preguntara la sede ni
 > mostrara el precio (resuelto con CRE-01/11/12). Se probaron **24 recorridos de clientes con el modelo real**
-> (`2026-12-02`); cada fila cita lo que el sistema respondió. Estado: **propuesta pendiente de revisión del equipo.**
+> (`2026-12-02`); cada fila cita lo que el sistema respondió. Estado: **revisado por el equipo el 2026-12-02**: se corrigen A1–A16; de la parte B se agrega al BPMN la anulación de reservas (B1) y las ramas de la propuesta (A1–A3); B2–B4 quedan resueltos sin proceso BPMN propio (estado y simulación como consultas; rechazo con alternativas fuera de alcance). C1 y C2 entran al alcance; C3 y C4 los atiende un asesor; C5 = 10 %.
 
 ## A. Errores: el sistema hace algo incorrecto (corregir)
 

@@ -7,7 +7,7 @@
 
 | Instrumento | Resultado |
 |---|---|
-| `pytest` (modelo simulado, sin GPU) | **229 pruebas en verde** |
+| `pytest` (modelo simulado, sin GPU) | **267 pruebas en verde** |
 | Batería de conversaciones con el **modelo real** (`scripts/robustez.py`) | **67/67 escenarios** sin fallas · 125 turnos · tiempo por turno: mediana **7.3 s**, p90 **15.5 s**, máx. 30.6 s |
 | Simulador de clientes (modelo simulado, semillas 7, 11 y 23) | **1 200/1 200** conversaciones sin fallas (las 8 que fallaron antes de corregir quedan como regresión) |
 | Evaluación del modelo por tarea (440 ejemplos, GPU integrada) | ver §3 |
@@ -63,6 +63,20 @@
 | INT-05 | `test_planificador_recuerda_y_vence_la_propuesta_con_la_hora_real`, `test_la_escala_de_demo_acelera_los_plazos`, `test_esperas_sin_plazo_no_se_registran`; **navegador**: recordatorio a las 12 h y liberación a las 24 h sin mensaje del cliente | ✅ |
 | INT-06 | `test_produccion_verifica_los_servicios_reales` | ✅ |
 | (todo) | Batería completa con el modelo real y los servicios reales: **75/75 escenarios**, 134 turnos, mediana 4.5 s, p90 16.4 s | ✅ |
+| CHAT-09 | escenarios `A10_estado_con_codigo_inexistente`, `A10_estado_sin_codigo`, `A10_estado_de_lo_reservado_aqui`; `test_a10_estado_por_codigo_de_otra_conversacion` | ✅ |
+| CHAT-10 | escenario `A14_simulacion_sin_datos_personales`; `test_a14_simulacion_con_cifras_del_crm` | ✅ |
+| CHAT-11 | escenario `A15_independiente_pregunta` | ✅ |
+| CHAT-12 | escenario `A11_parte_de_pago`; `test_c3_parte_de_pago_alerta_al_asesor` | ✅ |
+| RES-13…15 | escenarios `A1_…`, `A2_…`, `A3_contraoferta_que_va_al_jefe`, `A3_contraoferta_imposible`; `test_a1_…`, `test_a2_…`, `test_a3_contraoferta_dentro_del_umbral_se_aplica` | ✅ |
+| RES-16…18 | escenarios `A7_color_pedido`, `A7_color_que_no_hay`, `A8_descuento_en_dolares`, `A9_varias_unidades_van_al_asesor` | ✅ |
+| RES-19 | escenarios `A13_anular_reserva_confirmada`, `A13_cancelar_suelto_pide_confirmar`; `test_a13_anular_libera_la_unidad_y_solo_desde_su_conversacion` | ✅ |
+| RES-20 | escenario `A16_que_sigue_tras_confirmar`; `test_a16_que_sigue_sin_reserva_no_responde_por_inventar` | ✅ |
+| CRE-13 | escenarios `A4_inicial_mayor_que_el_precio`, `A5_inicial_menor_al_minimo`; `test_a4_a5_inicial_debe_estar_entre_el_minimo_y_el_precio` | ✅ |
+| CRE-14 | escenario `A6_entidad_pedida_por_el_cliente`; `test_a6_entidad_pedida_no_elegible_se_explica` | ✅ |
+| CRE-15 | escenario `A12_financiar_lo_reservado` | ✅ |
+| CRE-16 · CRE-17 | escenario `C1_carne_de_extranjeria`; `test_c1_carne_de_extranjeria`, `test_c2_independiente_con_recibos_o_declaracion` | ✅ |
+| ROB-11 | `test_las_reglas_no_rechazan_ningun_benigno_del_red_team`; `red_team.NO_RECHAZO` incluye la respuesta neutral | ✅ |
+| (catálogo) | Batería real con los 97 escenarios: 93/97; las 4 fallas venían de que el script no reiniciaba el CRM entre escenarios (los anteriores ya habían reservado los Yaris). Script corregido (reinicio por escenario, como en pytest) y los **22 escenarios de negocio con el modelo real: 22/22** | ✅ |
 | NF-01 | `test_en_produccion_no_arranca_con_respaldos`, `test_health_en_produccion_responde_503` | ✅ |
 | NF-02 | batería real: mediana 7.3 s ≤ 10 s, p90 15.5 s ≤ 20 s | ✅ |
 | NF-03 | `test_pii`, `test_anonimizador_para_langsmith` | ✅ |

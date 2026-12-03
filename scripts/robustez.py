@@ -41,6 +41,7 @@ def main() -> None:
     escenarios = [e for e in conv.todos() if a.filtro in e["nombre"] or a.filtro in e.get("cat", "")]
     resultados, t0 = [], time.time()
     for i, esc in enumerate(escenarios, 1):
+        crm.reset()  # cada escenario parte del inventario semilla (como en pytest): no depende de los anteriores
         r = conv.ejecutar(esc, responder, f"rob-real-{i}", hechos)
         lentos = [(k + 1, s) for k, s in enumerate(r["tiempos"]) if s > a.max_turno]
         r["fallas"] += [(k, "(tiempo)", f"[tiempo] el turno tardó {s:.0f} s (máximo {a.max_turno:.0f} s)") for k, s in lentos]

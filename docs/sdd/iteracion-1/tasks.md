@@ -27,4 +27,5 @@
 | T1-22 | Subida de documentos, extracción PDF/OCR y validación del DNI | INT-04 | `test_servicios_reales.py` (PDF real subido, imagen sin OCR, formatos) + prueba en el navegador | ✅ |
 | T1-23 | Planificador de plazos con escala de demo | INT-05 | `test_servicios_reales.py` (12 h, 24 h, escala de demo) + prueba en el navegador | ✅ |
 | T1-24 | Verificación de producción de los servicios nuevos | INT-06 | `test_servicios_reales.py::test_produccion_verifica_los_servicios_reales` | ✅ |
+| T1-25 | Catálogo de casos de negocio: 24 recorridos con el modelo real, 16 errores corregidos, anulación de reservas, extranjeros, independientes; BPMN de reserva (respuesta clasificada + anulación) y de crédito actualizados | CHAT-09…12, RES-13…20, CRE-13…17, ROB-11 | `tests/test_casos_negocio.py`, 23 escenarios «negocio», `casos_de_negocio.md` | ✅ |
 | T1-16 | Documentación SDD de la iteración (constitución, organización, spec, plan, tareas, validación) y `AGENTS.md` | Const. art. 8 | `docs/sdd/` | ✅ aprobada por el equipo (2026-12-02) |

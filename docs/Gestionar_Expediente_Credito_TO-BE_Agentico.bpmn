@@ -5,6 +5,10 @@
     <bpmn:participant id="P_ent" name="Entidad financiera (sistema externo)" />
     <bpmn:messageFlow id="m1" name="Expediente completo" sourceRef="snd" targetRef="P_ent" />
     <bpmn:messageFlow id="m2" name="Aprobada, rechazada o falta un documento" sourceRef="P_ent" targetRef="msgR" />
+    <bpmn:textAnnotation id="ta_rev">
+      <bpmn:text>Revisión del equipo (2026-12-02, catálogo de casos): el contrato pide condición y sede preferida; antes de la inicial se muestra el precio de lista (CRM); la inicial va del 10 % al precio; si el cliente reservó en la conversación se financia esa unidad al precio acordado; se acepta carné de extranjería y, para independientes, recibos por honorarios o declaración anual; se respeta la entidad pedida si es elegible. La entidad financiera es un servicio aparte con portal del evaluador (webhook).</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="ta_rev_as" sourceRef="ta_rev" targetRef="v1" />
     <bpmn:textAnnotation id="ta_card">
       <bpmn:text>ESCENARIO 2 DE 2
 Gestionar el expediente de crédito vehicular (TO-BE agéntico)
@@ -107,7 +111,7 @@ Agentes: Orquestador, Conversacional, de Automatización y de Decisión   |   Ex
       <bpmn:outgoing>f01</bpmn:outgoing>
       <bpmn:messageEventDefinition id="s0_d" />
     </bpmn:startEvent>
-    <bpmn:userTask id="u1" name="«user»&#10;Completar la solicitud y adjuntar los documentos">
+    <bpmn:userTask id="u1" name="«user»&#10;Completar la solicitud (modelo, condición, sede, inicial, plazo, correo) y subir los documentos (identidad y sustento de ingresos)">
       <bpmn:incoming>f01</bpmn:incoming>
       <bpmn:outgoing>f02</bpmn:outgoing>
     </bpmn:userTask>
@@ -149,7 +153,7 @@ Agentes: Orquestador, Conversacional, de Automatización y de Decisión   |   Ex
     <bpmn:endEvent id="xEsc" name="Expediente escalado al asesor">
       <bpmn:incoming>f46</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:serviceTask id="v1" name="«service · reglas»&#10;Validar el contrato de la solicitud">
+    <bpmn:serviceTask id="v1" name="«service · reglas»&#10;Validar el contrato de la solicitud (DNI o carné; inicial entre 10 % y el precio) y mostrar el precio de lista">
       <bpmn:incoming>f02</bpmn:incoming>
       <bpmn:outgoing>f03</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -185,7 +189,7 @@ Agentes: Orquestador, Conversacional, de Automatización y de Decisión   |   Ex
     <bpmn:endEvent id="x2" name="Duplicado detectado: sin cambios">
       <bpmn:incoming>f10</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:serviceTask id="veh" name="«service · CRM»&#10;Verificar el vehículo en el inventario">
+    <bpmn:serviceTask id="veh" name="«service · CRM»&#10;Verificar el vehículo: la unidad reservada o la de la sede preferida (otra sede, con aviso)">
       <bpmn:incoming>f11</bpmn:incoming>
       <bpmn:outgoing>f12</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -252,12 +256,12 @@ Agentes: Orquestador, Conversacional, de Automatización y de Decisión   |   Ex
       <bpmn:outgoing>f33</bpmn:outgoing>
       <bpmn:timerEventDefinition id="tim10_d" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:callActivity id="ext" name="«Agente de Automatización» · «call · subagente»&#10;Extraer y validar cada documento (OCR + LLM)">
+    <bpmn:callActivity id="ext" name="«Agente de Automatización» · «call · subagente»&#10;Extraer y validar cada documento: PDF o foto (OCR + LLM); boleta, recibos por honorarios o declaración anual">
       <bpmn:incoming>f19</bpmn:incoming>
       <bpmn:outgoing>f21</bpmn:outgoing>
       <bpmn:multiInstanceLoopCharacteristics />
     </bpmn:callActivity>
-    <bpmn:serviceTask id="dec" name="«Agente de Decisión» · «service · LLM»&#10;Evaluar y seleccionar la entidad financiera">
+    <bpmn:serviceTask id="dec" name="«Agente de Decisión» · «service · LLM»&#10;Evaluar y seleccionar la entidad financiera (la pedida por el cliente si es elegible)">
       <bpmn:incoming>f22</bpmn:incoming>
       <bpmn:outgoing>f23</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -1058,6 +1062,13 @@ Agentes: Orquestador, Conversacional, de Automatización y de Decisión   |   Ex
         <bpmndi:BPMNLabel>
           <dc:Bounds x="4387" y="1427" width="85" height="40" />
         </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="ta_rev_di" bpmnElement="ta_rev">
+        <dc:Bounds x="1780" y="74" width="760" height="110" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="ta_rev_as_di" bpmnElement="ta_rev_as">
+        <di:waypoint x="1780" y="160" />
+        <di:waypoint x="650" y="560" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
