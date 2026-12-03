@@ -128,9 +128,11 @@ def disponibles(thread_id: str | None = None) -> list[str]:
 
 def tipo_documento(texto: str) -> str:
     t = texto.lower()
-    if "boleta" in t or "remuneraci" in t or "ingreso bruto" in t or "neto" in t:
+    # sustento de ingresos (se valida como «boleta»): boleta, recibo por honorarios o declaración anual (C2)
+    if any(k in t for k in ("boleta", "remuneraci", "ingreso bruto", "neto", "honorarios", "renta anual",
+                            "renta neta", "declaracion jurada anual", "declaración jurada anual")):
         return "boleta"
-    if "dni" in t or "documento nacional" in t:
+    if "dni" in t or "documento nacional" in t or "extranjer" in t:  # DNI o carné de extranjería (C1)
         return "dni"
     return "desconocido"
 

@@ -18,7 +18,7 @@ from autoland.agents import conversacional as conv
 from autoland.agents.decision_agentes import FalloAgente, elegir_entidad
 from autoland.agents.extraccion import extraer_documento, extraer_solicitud, monto
 from autoland.config import env, policy, settings
-from autoland.domain import SEDES
+from autoland.domain import SEDES, TIPO_CAMBIO
 from autoland.decision import decide_booleano, decide_texto
 from autoland.decision.politica import puede, roles_de
 from autoland.graphs import desvio
@@ -61,7 +61,7 @@ def c_extraer(st: Estado, config) -> Command[Literal["c_validar", "esperar", "__
     s = {**previa, **{k: v for k, v in nuevo.items() if v not in (None, "", [])}}
     s["documentos"] = list(dict.fromkeys((previa.get("documentos") or []) + (nuevo.get("documentos") or [])))
     s = mensajeria.con_correo(thread(config), s)
-    s = _completar_vehiculo(s, st.get("contexto") or {})
+    s = _completar_vehiculo(s, {**(st.get("contexto") or {}), "thread_id": thread(config)})
     gov.trazar(thread(config), P, "c_extraer", AG02, "solicitud_extraida", s)
     return Command(update={"solicitud": s, "espera": {}, "evento": {}}, goto="c_validar")
 
@@ -71,11 +71,43 @@ def _completar_vehiculo(s: dict, ctx: dict) -> dict:
     existe en una condición, no se pregunta."""
     if ctx.get("vin") and (v := crm.vehiculo(ctx["vin"])):
         return {**s, "modelo": s.get("modelo") or v["modelo"], "sede": v["sede"], "condicion": v["condicion"]}
+    reserva = crm.reserva_confirmada(ctx.get("thread_id", "")) if ctx.get("thread_id") else None
+    if reserva and (not s.get("modelo") or norm(s["modelo"]) == norm(reserva["modelo"])):
+        # A12: financia la unidad que el cliente reservó en esta conversación, al precio acordado
+        v = crm.vehiculo(reserva["vin"])
+        return {**s, "modelo": v["modelo"], "sede": v["sede"], "condicion": v["condicion"], "vin_reservado": v["vin"],
+                "codigo_reserva": reserva["id"], "precio_reservado_pen": round(float(reserva["precio_final"]) * TIPO_CAMBIO)}
     if s.get("modelo") and not s.get("condicion"):
         conds = crm.condiciones_disponibles(s["modelo"])
         if len(conds) == 1:
             s = {**s, "condicion": conds[0]}
     return s
+
+
+def _precio_pen(s: dict) -> float | None:
+    if s.get("precio_reservado_pen"):
+        return float(s["precio_reservado_pen"])
+    if s.get("modelo") and s.get("condicion") and (pr := crm.precio(s["modelo"], s["condicion"])):
+        return float(pr["precio_pen"])
+    return None
+
+
+def _inicial_invalida(s: dict) -> str | None:
+    """Texto del dato a corregir si la inicial no cumple (≥ inicial_min_pct del precio y < precio); None si cumple."""
+    precio = _precio_pen(s)
+    ini, pct = float(s["cuota_inicial"]), policy()["credito"]["inicial_min_pct"]
+    if precio is None:  # aún sin condición: si supera el precio de TODAS, ya es inválida
+        precios = [float(pr["precio_pen"]) for c in crm.condiciones_disponibles(s.get("modelo") or "")
+                   if (pr := crm.precio(s["modelo"], c))]
+        if precios and ini >= max(precios):
+            return (f"una cuota inicial menor que el precio del vehículo (hasta S/ {max(precios):,.0f}); si pagas al "
+                    "contado no necesitas crédito")
+        return None
+    if ini >= precio:
+        return f"una cuota inicial menor que el precio del vehículo (S/ {precio:,.0f}); si pagas al contado no necesitas crédito"
+    if ini < precio * pct / 100:
+        return f"una cuota inicial de al menos S/ {precio * pct / 100:,.0f} ({pct:g} % del precio de S/ {precio:,.0f})"
+    return None
 
 
 def precios_del_modelo(modelo: str, condicion: str | None = None) -> str:
@@ -99,8 +131,8 @@ def faltantes(s: dict) -> list[str]:
     faltan = []
     if not s.get("nombre"):
         faltan.append("tu nombre completo")
-    if not re.fullmatch(r"\d{8}", str(s.get("dni") or "")):
-        faltan.append("tu DNI (8 dígitos)")
+    if not re.fullmatch(r"\d{8,9}", str(s.get("dni") or "")):
+        faltan.append("tu DNI (8 dígitos) o carné de extranjería (9 dígitos)")
     if not s.get("ingreso_mensual") or float(s["ingreso_mensual"]) <= 0:
         faltan.append("tu ingreso mensual en soles")
     if not s.get("modelo"):
@@ -111,12 +143,15 @@ def faltantes(s: dict) -> list[str]:
         faltan.append(f"tu sede preferida ({', '.join(SEDES)})")
     if s.get("cuota_inicial") is None:
         faltan.append("la cuota inicial en soles")
+    elif (minimo := _inicial_invalida(s)):  # A4/A5: la inicial debe ser menor que el precio y al menos el mínimo
+        faltan.append(minimo)
     if s.get("plazo_meses") not in pol["plazos_meses_validos"]:
         faltan.append(f"el plazo en meses ({', '.join(map(str, pol['plazos_meses_validos']))})")
     if mensajeria.correo_obligatorio() and not s.get("correo"):
         faltan.append("tu correo electrónico (para avisarte la respuesta)")
     if not s.get("documentos"):
-        faltan.append("tus documentos: DNI y boleta de pago (súbelos con el clip 📎)")
+        faltan.append("tus documentos: DNI o carné de extranjería y un sustento de ingresos (boleta de pago; si eres "
+                      "independiente, recibos por honorarios o tu declaración anual), súbelos con el clip 📎")
     return faltan
 
 
@@ -157,6 +192,10 @@ def c_vehiculo(st: Estado, config) -> Command[Literal["c_registrar", "__end__"]]
     # Multi-intención: si AG-01 acaba de reservar un vehículo para este cliente, se financia ESE vehículo
     # (ya está reservado, por eso no se busca entre los disponibles) al precio final acordado.
     aviso: list[dict] = []
+    if not ctx.get("vin") and s.get("vin_reservado"):  # A12: la reserva confirmada en esta conversación
+        ctx = {**ctx, "vin": s["vin_reservado"], "precio_final_pen": s["precio_reservado_pen"]}
+        aviso.append(m(A8, f"Financiamos el {s['modelo']} que reservaste ({s['codigo_reserva']}) al precio acordado "
+                           f"de S/ {s['precio_reservado_pen']:,.0f}."))
     reservado = crm.vehiculo(ctx["vin"]) if ctx.get("vin") else None
     if reservado is not None and reservado["estado"] == "reservado":
         v, precio_pen = reservado, float(ctx.get("precio_final_pen") or crm.precio(reservado["modelo"], reservado["condicion"])["precio_pen"])
@@ -258,7 +297,7 @@ def c_hitl_datos(st: Estado, config) -> Command[Literal["esperar", "c_decidir"]]
                        goto="esperar")
     exp = dict(st["expediente"])
     t = norm(ev.get("texto", ""))
-    dni = re.search(r"\b(\d{8})\b", t)
+    dni = re.search(r"\b(\d{8,9})\b", t)
     ing = re.search(r"(?:ingreso|neto|sueldo)\D{0,15}(\d[\d,\.]*)", t)
     val = dict(exp.get("documentos_validados") or {})
     if dni:
@@ -282,6 +321,17 @@ def c_decidir(st: Estado, config) -> Command[Literal["esperar", "c_enviar"]]:
                                "espera": {"tipo": "hitl_decision", "retorno": "c_hitl_dec",
                                           "roles": roles_de("validar_decision_credito"), "descripcion": "el analista elige la entidad"}},
                        goto="esperar")
+    aviso_entidad = []
+    pref = exp.get("entidad_preferida")
+    if pref and pref in info["evaluacion"] and pref != info["entidad"]:
+        ev_pref = info["evaluacion"][pref]
+        if ev_pref["elegible"]:  # A6: se respeta la entidad que pidió el cliente si cumple sus criterios
+            dec.opcion, info = pref, {**info, "entidad": pref, "motivo": (
+                f"es la entidad que pediste y cumple sus criterios con cuota estimada de S/ {ev_pref['cuota']:,.2f} "
+                f"({ev_pref['ratio']:.0%} del ingreso) a {ev_pref['tasa_anual']}% anual")}
+        else:
+            aviso_entidad.append(m(A8, f"{pref} no puede evaluar esta solicitud ({'; '.join(ev_pref['motivos'])}); "
+                                       f"te proponemos {info['entidad']}."))
     did = gov.registrar_decision(thread(config), dec)
     exp = {**exp, "entidad_propuesta": info["entidad"], "motivo_entidad": info["motivo"], "decision_id": did, "p_entidad": dec.p}
     detalle = f"propone {info['entidad']} (p={dec.p:.2f}, {dec.backend}): {info['motivo']}."
@@ -295,7 +345,8 @@ def c_decidir(st: Estado, config) -> Command[Literal["esperar", "c_enviar"]]:
             "Analista: escribe /rol analista y responde «apruebo», «rechazo» o el nombre de otra entidad.")],
             "espera": {"tipo": "hitl_decision", "retorno": "c_hitl_dec", "roles": roles_de("validar_decision_credito"),
                        "descripcion": "el analista valida la entidad"}}, goto="esperar")
-    return Command(update={"expediente": {**exp, "entidad": info["entidad"]}, "mensajes": [nota(detalle[:1].upper() + detalle[1:], A6)]},
+    return Command(update={"expediente": {**exp, "entidad": info["entidad"]},
+                           "mensajes": aviso_entidad + [nota(detalle[:1].upper() + detalle[1:], A6)]},
                    goto="c_enviar")
 
 

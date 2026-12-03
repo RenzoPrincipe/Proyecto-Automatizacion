@@ -9,6 +9,8 @@ reserva:
   recordatorio_jefe_h: 4           # recordatorio al jefe si no responde
   timeout_disponibilidad_s: 30     # temporizador de frontera del subagente A1
   canales: [whatsapp, llamada, visita]
+  # Lo que se le dice al cliente si pregunta «¿y ahora qué sigue?» tras confirmar (supuesto del equipo; editable)
+  siguientes_pasos: "Acércate a la sede con tu DNI y el código de tu reserva: un asesor te indicará el pago de la separación y la fecha de entrega. Si vas a financiarlo, puedo iniciar aquí tu solicitud de crédito."
 
 credito:
   timeout_extraccion_s: 180        # 3 min por documento (A5)
@@ -17,6 +19,7 @@ credito:
   reintentos_envio: 3              # A7: máximo 3 intentos
   espera_reintento_min: 5
   monto_critico: 120000            # monto financiado (S/) que siempre pasa por el analista
+  inicial_min_pct: 10              # cuota inicial mínima, % del precio (decisión del equipo, 2026-12-02)
   plazos_meses_validos: [12, 24, 36, 48, 60, 72]
   documentos_requeridos: [dni, boleta]
 

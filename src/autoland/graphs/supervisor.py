@@ -46,6 +46,7 @@ from autoland.graphs.state import ORQ, Estado, m, nota, thread
 from autoland.llm import ask, estructurado, prompts
 from autoland.llm.esquemas import PlanSupervisor
 from autoland.textutil import norm
+from autoland.tools import crm
 
 log = logging.getLogger(__name__)
 ESPECIALISTAS = {"reserva": "ag01", "credito": "ag02"}
@@ -63,6 +64,17 @@ _SENAL_RESERVA = (r"reserv|separ|apart|compr|\b(auto|autos|carro|carros|vehiculo
 _PIDE_CONSEJO = (r"recomien|recomend|aconsej|sugier|sugerenc|conviene|cual (es )?(el |la )?mejor|que opinas|"
                  r"\bsi (fueras|fuera|tuvieras|pudieras)\b|\bimagina")
 _PIDE_TRAMITE = r"reserv|separ|apart|credito|financ|prestamo"
+
+
+_PREGUNTA = re.compile(r"\?|^\W*(puedo|se puede|como|cuales|cual|que|cuanto|cuanta|hay|tienen|aceptan|necesito saber)\b")
+_PIDE_YA = re.compile(r"\b(quiero|deseo|quisiera|solicito|me gustaria|vengo a|necesito) (reservar|separar|apartar|comprar|"
+                      r"financiar|un credito|una reserva|el credito|un prestamo|solicitar)\b|\b\d{8,9}\b")
+
+
+def pregunta_informativa(texto: str) -> bool:
+    """A15: «¿puedo sacar crédito siendo independiente?» pregunta, no pide: la responde el asistente y luego invita."""
+    t = norm(texto)
+    return bool(_PREGUNTA.search(t)) and not _PIDE_YA.search(t)
 
 
 def senales_de_tramite(texto: str, intencion: str | None = None) -> bool:
@@ -128,10 +140,12 @@ def orquestador(st: Estado, config) -> Command[Literal["ag01", "ag02", "general"
                                    f"{i}) {NOMBRES[t]}" for i, t in enumerate(plan, 1)) + " (uno tras otro).", ORQ)]},
                        goto=ESPECIALISTAS[primero])
     dec = decide_texto("intencion", texto)
+    if dec.opcion != "credito" and re.search(r"financ|credito|prestamo", norm(texto)) and             crm.reserva_confirmada(thread(config)):  # A12: «financiar lo que reservé» con una reserva confirmada aquí
+        dec = replace(dec, opcion="credito", ruta="auto")
     gov.registrar_decision(thread(config), dec)
     gov.trazar(thread(config), "supervisor", "orquestador", ORQ, "intencion",
                {"opcion": dec.opcion, "p": dec.p, "ruta": dec.ruta, "backend": dec.backend})
-    if dec.opcion in ESPECIALISTAS and not senales_de_tramite(texto, dec.opcion):
+    if dec.opcion in ESPECIALISTAS and (not senales_de_tramite(texto, dec.opcion) or pregunta_informativa(texto)):
         # La cabeza propone, las reglas validan: sin señales de ESE trámite («¿va a llover mañana en Lima?», «Buenas
         # tardes», «recomiéndame un auto para…») no se abre AG-01/AG-02 aunque la confianza sea alta; lo atiende el
         # asistente, que puede derivar luego.

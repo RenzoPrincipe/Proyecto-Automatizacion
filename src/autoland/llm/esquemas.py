@@ -54,7 +54,7 @@ class ConsultaReserva(Tolerante):
 class SolicitudCredito(Tolerante):
     """Solicitud de crédito vehicular (AG-02, tarea extraer_solicitud)."""
     nombre: str | None = None
-    dni: str | None = Field(None, pattern=r"^\d{8}$")
+    dni: str | None = Field(None, pattern=r"^\d{8,9}$")  # DNI (8) o carné de extranjería (9)
     ingreso_mensual: Numero = Field(None, gt=0)
     modelo: str | None = None
     cuota_inicial: Numero = Field(None, ge=0)
@@ -65,7 +65,7 @@ class SolicitudCredito(Tolerante):
 class DocumentoExtraido(Tolerante):
     """Campos de un DNI o de una boleta de pago (A5, tarea extraer_documento)."""
     tipo: Literal["dni", "boleta", "desconocido"] | None = None
-    dni: str | None = Field(None, pattern=r"^\d{8}$")
+    dni: str | None = Field(None, pattern=r"^\d{8,9}$")
     nombres: str | None = None
     apellidos: str | None = None
     empleador: str | None = None

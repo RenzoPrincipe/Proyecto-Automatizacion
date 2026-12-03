@@ -22,7 +22,7 @@ from collections.abc import Iterator
 from langgraph.types import Command, StateSnapshot
 
 from autoland import governance as gov
-from autoland import buzon, moderacion, planificador, robustez
+from autoland import buzon, moderacion, planificador, postventa, robustez
 from autoland.knowledge.pii import enmascarar
 from autoland.agents.extraccion import extraer_correo, modelo_valido, sede_valida
 from autoland.decision.politica import ROLES, puede
@@ -297,10 +297,13 @@ def _turno(tid: str, texto: str) -> Iterator[dict]:
             yield from _reiniciar(tid, "Listo, empezamos de nuevo. ¿En qué te ayudo? Puedo reservar un vehículo, "
                                        "tramitar un crédito vehicular o responder tus consultas.")
     elif u == "cancelar" and (pend or {}).get("tipo") not in robustez.ESPERAS_CON_DESVIO:
-        if pend is None:
-            yield _asistente("No tienes ningún trámite en curso. ¿En qué te ayudo?")
+        if pend is None:  # sin trámite en curso: ¿hay una reserva confirmada que quiera anular? (A13)
+            yield _asistente(postventa.anular(texto, tid, explicito=True))
         else:
             yield from _reiniciar(tid, "Listo, cancelé tu trámite en curso. ¿En qué más te ayudo?")
+    elif pend is None and s["rol"] == "cliente" and (resp := postventa.atender(texto, tid)):
+        # estado, anulación, qué sigue, parte de pago o simulación: sin abrir un trámite nuevo
+        yield {"agente": resp[0], "texto": resp[1], "estilo": "agente"}
     elif pend is not None and s["rol"] == "cliente" and pend.get("roles") and "cliente" not in pend["roles"]:
         yield from _en_revision(tid, texto, pend)
     else:

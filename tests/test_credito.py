@@ -37,7 +37,7 @@ def test_reintentos_agotados(chat, monkeypatch):
 
 
 def test_sin_entidad_elegible_requiere_analista(chat):
-    r = chat("soy Luis Quispe dni 70214589 gano 1980, crédito para un Frontier seminuevo en Piura inicial 10 mil a 60 meses, "
+    r = chat("soy Luis Quispe dni 70214589 gano 1980, crédito para un Frontier seminuevo en Piura inicial 15 mil a 60 meses, "
              "adjunto dni_luis.txt y boleta_luis.txt")
     assert r["espera"]["roles"] == ["analista"]
     chat("/rol analista")

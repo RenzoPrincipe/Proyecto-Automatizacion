@@ -16,7 +16,8 @@ from langgraph.types import Command, Send
 from autoland import governance as gov
 from autoland.agents import conversacional as conv
 from autoland.agents.decision_agentes import FalloAgente, sugerir_alternativa
-from autoland.agents.extraccion import extraer_consulta
+from autoland.agents.extraccion import (buscar_modelo, color_de, condicion_de, descuento_monto_de, extraer_consulta,
+                                        monto)
 from autoland.config import env, policy
 from autoland.decision import decide_booleano, decide_texto
 from autoland.decision.politica import descuento_requiere_jefe, puede, roles_de
@@ -25,6 +26,7 @@ from autoland.graphs import desvio
 from autoland.graphs.state import A1, A3, A4, AG01, Entrada, Salida, esperar, m, nota, thread, volver
 from autoland.graphs.state import EstadoReserva as Estado
 from autoland.knowledge import buscar
+from autoland.textutil import norm
 from autoland.tools import crm, mensajeria
 
 P = "reserva"
@@ -51,7 +53,7 @@ def r_extraer(st: Estado, config) -> Command[Literal["r_validar", "esperar", "__
     nuevo = extraer_consulta(texto or "")
     previa = (st.get("consulta") or {}) if seguir else {}
     if seguir and (texto or "").strip():  # ¿responde a la espera, pregunta otra cosa o cancela?
-        tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, ("modelo", "sede", "descuento_pct", "correo")),
+        tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, ("modelo", "sede", "descuento_pct", "correo", "color", "condicion", "descuento_monto")),
                                  completo=bool(previa.get("modelo")) and previa.get("sede") in SEDES)
         if tipo:
             gov.trazar(thread(config), P, "r_extraer", AG01, "desvio", {"tipo": tipo})
@@ -81,9 +83,17 @@ def _opciones_en_sede(sede: str) -> str:
     return f"En {sede} tenemos disponibles: {lista}. ¿Cuál te interesa?"
 
 
-def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar"]]:
+def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar", "__end__"]]:
     c = st["consulta"]
     pol = policy()["reserva"]
+    if (c.get("cantidad") or 1) > 1:  # A9/C4: varias unidades o flota -> lo atiende un asesor
+        crm.alerta("asesor", f"Pedido de {c['cantidad']} unidades ({c.get('modelo') or 'modelo por definir'}) en "
+                             f"{c.get('sede') or 'sede por definir'}: atender como flota")
+        gov.trazar(thread(config), P, "r_validar", AG01, "derivacion_flota", {"cantidad": c["cantidad"]})
+        return Command(update={"mensajes": [m(A4, "Por este chat reservamos una unidad por consulta. Para varias unidades "
+                                                  "(flota o empresa) te atiende un asesor comercial con condiciones "
+                                                  "especiales; ya le avisé y te contactará pronto.")],
+                               "desenlace": "Derivado a un asesor: varias unidades"}, goto="__end__")
     faltan = []
     if not c.get("modelo"):
         faltan.append("el modelo que te interesa")
@@ -174,11 +184,16 @@ def r_consolidar(st: Estado, config) -> Command[Literal["esperar", "r_alternativ
                        "descripcion": "el asesor resuelve la disponibilidad"}}, goto="esperar")
     preferida = [v for d in items if d["sede"] == c["sede"] for v in d.get("vehiculos", [])]
     otras = [v for d in items if d["sede"] != c["sede"] for v in d.get("vehiculos", [])]
-    v = (preferida or otras or [None])[0]
+    color = c.get("color")
+    con_color = [v for v in preferida + otras if color and v["color"] == color]   # A7: el color pedido primero
+    v = (con_color or preferida or otras or [None])[0]
     if v is None:
         return Command(goto="r_alternativa")
-    return Command(update={"reserva": {**st["reserva"], "vehiculo": v, "otra_sede": v["sede"] != c["sede"]}},
-                   goto="r_bloquear")
+    msgs = []
+    if color and v["color"] != color:  # nunca se cambia el color en silencio
+        msgs.append(m(A1, f"No tenemos el {v['modelo']} en {color} disponible; te propongo uno {v['color']}."))
+    return Command(update={"reserva": {**st["reserva"], "vehiculo": v, "otra_sede": v["sede"] != c["sede"]},
+                           "mensajes": msgs}, goto="r_bloquear")
 
 
 def r_hitl_disp(st: Estado, config) -> Command[Literal["esperar", "r_bloquear", "r_alternativa"]]:
@@ -247,14 +262,37 @@ def r_bloquear(st: Estado, config) -> Command[Literal["r_descuento", "__end__"]]
 
 
 # ---------- 7. ¿Descuento sobre el umbral? (política determinista) ----------
+def _pct_de_monto(dm: dict, v: dict) -> float:
+    lista = crm.precio(v["modelo"], v["condicion"])["precio_usd"]
+    usd = dm["monto"] if dm.get("moneda") == "USD" else dm["monto"] / TIPO_CAMBIO
+    return round(usd / lista * 100, 1)
+
+
 def r_descuento(st: Estado, config) -> Command[Literal["r_propuesta", "esperar"]]:
-    d = float(st["consulta"].get("descuento_pct") or 0)
+    c = st["consulta"]
+    msgs: list[dict] = []
+    if c.get("descuento_monto") and not c.get("descuento_pct"):  # A8: «1000 dólares de descuento»
+        dm, pol = c["descuento_monto"], policy()["reserva"]
+        pct = _pct_de_monto(dm, st["reserva"]["vehiculo"])
+        simbolo = "US$" if dm.get("moneda") == "USD" else "S/"
+        if pct > pol["descuento_max_pct"]:
+            msgs.append(m(A4, f"Un descuento de {simbolo} {dm['monto']:,.0f} equivale al {pct:g} % y supera el máximo "
+                              f"posible ({pol['descuento_max_pct']} %); te muestro el precio sin ese descuento."))
+            pct = 0.0
+        else:
+            msgs.append(nota(f"Descuento de {simbolo} {dm['monto']:,.0f} = {pct:g} % del precio de lista."))
+        c = {**c, "descuento_pct": pct}
+    d = float(c.get("descuento_pct") or 0)
+    if not descuento_requiere_jefe(d):
+        return Command(update={"consulta": c, "mensajes": msgs,
+                               "reserva": {**st["reserva"], "descuento_aplicado": d}}, goto="r_propuesta")
     if not descuento_requiere_jefe(d):
         return Command(update={"reserva": {**st["reserva"], "descuento_aplicado": d}}, goto="r_propuesta")
     umbral = policy()["reserva"]["umbral_descuento_pct"]
     gov.trazar(thread(config), P, "r_descuento", "politica", "descuento_fuera_de_umbral", {"pct": d, "umbral": umbral})
     return Command(update={
-        "mensajes": [m(A4, f"Estamos validando el descuento de {d:g} % con el jefe de ventas; te escribo apenas tenga la respuesta."),
+        "consulta": c,
+        "mensajes": msgs + [m(A4, f"Estamos validando el descuento de {d:g} % con el jefe de ventas; te escribo apenas tenga la respuesta."),
                      nota(f"🔒 Descuento de {d:g} % supera el umbral de {umbral} %. Requiere autorización del jefe de ventas "
                           "(escribe /rol jefe y luego «apruebo» o «rechazo»). Recordatorio automático a las 4 h.")],
         "espera": {"tipo": "hitl_descuento", "retorno": "r_hitl_desc", "roles": roles_de("autorizar_descuento"),
@@ -316,7 +354,77 @@ def r_propuesta(st: Estado, config) -> Command[Literal["esperar"]]:
                                       "recordado": False}}, goto="esperar")
 
 
-def r_respuesta(st: Estado, config) -> Command[Literal["esperar", "r_confirmar", "r_liberar"]]:
+_PREGUNTA = re.compile(r"\?|^\W*(que|cual|cuales|cuanto|cuanta|como|donde|cuando|tiene|hay|incluye|puedo|se puede|"
+                       r"me (das|dan|explicas)|y (si|la|el|los|las|cuanto|que))\b")
+_CONFIRMA = re.compile(r"\b(confirm\w*|acepto|reservalo|reservala|lo quiero|la quiero|lo tomo|de acuerdo|dale|trato hecho)\b|"
+                       r"^\W*(si|ok|listo|va|ya|perfecto)\b")
+_RECHAZA = re.compile(r"^\W*no\b|\b(ya no|no gracias|no me interesa|no quiero|lo pienso|muy caro)\b")
+_NEGOCIA = re.compile(r"mas barato|rebaja|descuento|me lo dejas|me la dejas|te doy|te ofrezco|ofrezco|lo dejas en|"
+                      r"la dejas en|precio especial|mejor precio")
+
+
+def tipo_respuesta(texto: str, v: dict) -> str:
+    """Cómo responde el cliente a la propuesta: cambio · contraoferta · pregunta · respuesta (sí/no)."""
+    t = norm(texto)
+    otro_modelo = buscar_modelo(texto)
+    otra_condicion = condicion_de(texto)
+    if (otro_modelo and norm(otro_modelo) != norm(v["modelo"])) or (otra_condicion and otra_condicion != v["condicion"]):
+        return "cambio"
+    if _NEGOCIA.search(t):
+        return "contraoferta"
+    if _PREGUNTA.search(t) and not (_CONFIRMA.search(t) or _RECHAZA.search(t)):
+        return "pregunta"
+    return "respuesta"
+
+
+def _cambiar_vehiculo(st: Estado, config, texto: str) -> Command:
+    r, c = st["reserva"], st["consulta"]
+    v = r["vehiculo"]
+    crm.liberar(v["vin"])
+    crm.actualizar_consulta(r["cid"], estado="liberada")
+    gov.trazar(thread(config), P, "r_respuesta", "mcp-crm", "cambio_de_vehiculo", {"vin_liberado": v["vin"]})
+    nuevo_modelo = buscar_modelo(texto) or c["modelo"]
+    nueva = {**c, "modelo": nuevo_modelo, "condicion": condicion_de(texto) if nuevo_modelo == c["modelo"] else
+             condicion_de(texto), "color": color_de(texto), "descuento_pct": c.get("descuento_pct"),
+             "descuento_monto": None}
+    return Command(update={"espera": {}, "evento": {}, "consulta": nueva, "mensajes": [m(
+        A4, f"Listo, liberé el {v['marca']} {v['modelo']} {v['condicion']}. Busco ahora el {nuevo_modelo}"
+            f"{' ' + nueva['condicion'] if nueva.get('condicion') else ''} para ti.")]}, goto="r_validar")
+
+
+def _contraoferta(st: Estado, config, texto: str, esp: dict) -> Command:
+    r, pol = st["reserva"], policy()["reserva"]
+    t = norm(texto)
+    lista = r.get("precio_lista") or crm.precio(r["vehiculo"]["modelo"], r["vehiculo"]["condicion"])["precio_usd"]
+    pct = None
+    if (mp := re.search(r"(\d{1,2}(?:[.,]\d+)?)\s*%", t)):
+        pct = float(mp.group(1).replace(",", "."))
+    elif (dm := descuento_monto_de(texto)):
+        pct = _pct_de_monto(dm, r["vehiculo"])
+    elif (mo := re.search(r"(\d[\d,\.]*\s*(?:mil|k)?)\s*(dolares|usd|us\$|soles|s/)?", t)) and monto(mo.group(1)):
+        oferta = monto(mo.group(1))
+        oferta_usd = oferta / TIPO_CAMBIO if (mo.group(2) or "") in {"soles", "s/"} else oferta
+        pct = round((1 - oferta_usd / lista) * 100, 1)
+    if pct is None:
+        return Command(update={"espera": esp, "evento": {}, "mensajes": [m(
+            A4, f"Puedo pedir un descuento: dime cuánto buscas (en % o el precio que te gustaría). Hasta "
+                f"{pol['umbral_descuento_pct']} % lo aplico al momento; más, lo evalúa el jefe de ventas. "
+                "La unidad sigue separada para ti.")]}, goto="esperar")
+    if pct <= 0:
+        return Command(update={"espera": esp, "evento": {}, "mensajes": [m(
+            A4, "Ese monto ya cubre el precio de la propuesta. ¿La confirmas? Responde «confirmo» o «no».")]}, goto="esperar")
+    if pct > pol["descuento_max_pct"]:
+        return Command(update={"espera": esp, "evento": {}, "mensajes": [m(
+            A4, f"Lo siento, ese precio equivale a un {pct:g} % de descuento y supera el máximo posible "
+                f"({pol['descuento_max_pct']} %). La propuesta sigue en pie: responde «confirmo» o «no».")]}, goto="esperar")
+    gov.trazar(thread(config), P, "r_respuesta", A4, "contraoferta", {"pct": pct})
+    return Command(update={"espera": {}, "evento": {}, "consulta": {**st["consulta"], "descuento_pct": pct,
+                                                                     "descuento_monto": None},
+                           "mensajes": [nota(f"Contraoferta del cliente: {pct:g} % de descuento sobre US$ {int(lista):,}.")]},
+                   goto="r_descuento")
+
+
+def r_respuesta(st: Estado, config) -> Command[Literal["esperar", "r_confirmar", "r_liberar", "r_validar", "r_descuento"]]:
     ev, esp = st.get("evento") or {}, dict(st.get("espera") or {})
     pol = policy()["reserva"]
     if ev.get("horas"):
@@ -333,7 +441,18 @@ def r_respuesta(st: Estado, config) -> Command[Literal["esperar", "r_confirmar",
                        goto="esperar")
     if ev.get("rol", "cliente") != "cliente":
         return Command(update={"mensajes": [nota("La propuesta espera la respuesta del cliente (/rol cliente).")]}, goto="esperar")
-    dec = decide_texto("confirmacion", ev.get("texto", ""))
+    texto = ev.get("texto", "")
+    tipo = tipo_respuesta(texto, st["reserva"]["vehiculo"])
+    gov.trazar(thread(config), P, "r_respuesta", A4, "respuesta_propuesta", {"tipo": tipo})
+    if tipo == "cambio":            # A2: otro modelo o condición -> se libera esta unidad y se busca la nueva
+        return _cambiar_vehiculo(st, config, texto)
+    if tipo == "contraoferta":      # A3: es un pedido de descuento -> política y, si hace falta, el jefe
+        return _contraoferta(st, config, texto, esp)
+    if tipo == "pregunta":          # A1: una pregunta no confirma ni libera: la responde el asistente
+        msgs = desvio.responder_pregunta(texto, thread(config), A4, "propuesta de reserva",
+                                         "«confirmo» para reservarlo o «no» para liberarlo")
+        return Command(update={"mensajes": msgs, "espera": esp, "evento": {}}, goto="esperar")
+    dec = decide_texto("confirmacion", texto)
     gov.registrar_decision(thread(config), dec)
     if dec.ruta != "auto":
         return Command(update={"mensajes": [m(A4, "¿Confirmas la reserva? Respóndeme «sí, confirmo» o «no».")]}, goto="esperar")

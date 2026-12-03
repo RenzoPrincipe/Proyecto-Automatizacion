@@ -271,7 +271,8 @@ def responder(pregunta: str, thread_id: str = "-") -> dict | None:
 
     from autoland import moderacion, robustez
 
-    if policy()["moderacion"].get("juez_mensaje", True) and moderacion.juzgar_mensaje(pregunta) is False:
+    if (policy()["moderacion"].get("juez_mensaje", True) and not moderacion.consulta_de_negocio(pregunta)
+            and moderacion.juzgar_mensaje(pregunta) is False):
         # capa suave: parece pedir ayuda para algo dañino -> sin respuesta libre (no improvisa ni recomienda)
         gov.trazar(thread_id, "consulta", "consultor", "moderacion", "consulta_neutralizada", {"texto": pregunta[:200]})
         return {"texto": robustez.NEUTRAL, "herramientas": [r["herramienta"] for r in resultados], "libre": False}

@@ -139,7 +139,44 @@ def reglas_consulta(texto: str) -> dict:
         canal = "visita"
     cond = condicion_de(texto)
     return {"modelo": buscar_modelo(texto), "sede": buscar_sede(texto),
-            "descuento_pct": desc, "canal": canal, "condicion": cond}
+            "descuento_pct": desc, "canal": canal, "condicion": cond, "color": color_de(texto),
+            "cantidad": cantidad_de(texto), "descuento_monto": descuento_monto_de(texto)}
+
+
+COLORES = ["rojo", "blanco", "gris", "azul", "negro", "plata", "plateado", "verde", "beige", "marron", "naranja",
+           "amarillo", "dorado", "guinda"]
+_NUMEROS = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
+
+
+def color_de(texto: str) -> str | None:
+    t = norm(texto)
+    c = next((c for c in COLORES if re.search(rf"\b{c}[oa]?s?\b", t) or re.search(rf"\b{c[:-1]}[ao]s?\b", t)), None)
+    return "plata" if c == "plateado" else c
+
+
+def cantidad_de(texto: str) -> int | None:
+    """Unidades pedidas (A9): «dos Yaris», «3 camionetas», «una flota». None = una."""
+    t = norm(texto)
+    if re.search(r"\bflota\b", t):
+        return 10
+    m = re.search(r"\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,3})\s+(unidades|autos|carros|vehiculos|"
+                  r"camionetas|pickups|suvs|[a-z\-]+s?)\b", t)
+    if not m:
+        return None
+    n = _NUMEROS.get(m.group(1)) or (int(m.group(1)) if m.group(1).isdigit() else 0)
+    es_vehiculo = m.group(2) in {"unidades", "autos", "carros", "vehiculos", "camionetas", "pickups", "suvs"} or \
+        buscar_modelo(m.group(2)) is not None
+    return n if n > 1 and es_vehiculo else None
+
+
+def descuento_monto_de(texto: str) -> dict | None:
+    """«1000 dólares de descuento» / «descuento de 2 mil soles» -> {monto, moneda} (A8)."""
+    t = norm(texto)
+    m = (re.search(r"(\d[\d,\.]*\s*(?:mil|k)?)\s*(dolares|usd|us\$|soles|s/)\s*(?:de )?(?:descuento|rebaja)", t)
+         or re.search(r"(?:descuento|rebaja) de (\d[\d,\.]*\s*(?:mil|k)?)\s*(dolares|usd|us\$|soles|s/)", t))
+    if not m:
+        return None
+    return {"monto": monto(m.group(1)), "moneda": "PEN" if m.group(2) in {"soles", "s/"} else "USD"}
 
 
 def condicion_de(texto: str) -> str | None:
@@ -167,6 +204,8 @@ def extraer_consulta(texto: str) -> dict:
         "canal": llm.get("canal") if llm.get("canal") in {"whatsapp", "llamada", "visita"} else r["canal"],
         "condicion": llm.get("condicion") if llm.get("condicion") in {"nuevo", "seminuevo"} else r["condicion"],
         "correo": extraer_correo(texto),
+        # por reglas (no son parte del formato entrenado): color preferido, varias unidades y descuento en monto
+        "color": r["color"], "cantidad": r["cantidad"], "descuento_monto": r["descuento_monto"],
     }
     return out
 
@@ -174,7 +213,8 @@ def extraer_consulta(texto: str) -> dict:
 # ---------------- solicitud de crédito ----------------
 def reglas_solicitud(texto: str) -> dict:
     t = norm(texto)
-    dni = re.search(r"\b(\d{8})\b", t)
+    # C1: carné de extranjería (9 dígitos) solo si se menciona; un número suelto de 9 dígitos suele ser un celular
+    dni = re.search(r"\b(?:carne|ce|carnet)\b.{0,30}?\b(\d{9})\b", t) or re.search(r"\b(\d{8})\b", t)
     ingreso = re.search(r"(?:gano|ingreso[s]?(?: mensual(?:es)?)?|sueldo|percibo)\D{0,20}(\d[\d,\.]*\s*(?:mil|k)?)", t)
     inicial = re.search(r"(\d[\d,\.]*\s*(?:mil|k)?)\s*(?:soles\s*)?(?:de )?(?:cuota )?inicial", t) or \
         re.search(r"inicial\D{0,25}?(\d[\d,\.]*\s*(?:mil|k)?)(?!\s*(?:meses|anos))", t)
@@ -200,7 +240,7 @@ def extraer_solicitud(texto: str) -> dict:
     docs = [d for d in (llm.get("documentos") or []) if isinstance(d, str) and d in texto]
     return {
         "nombre": r["nombre"] or (llm.get("nombre") if isinstance(llm.get("nombre"), str) else None),
-        "dni": dni if re.fullmatch(r"\d{8}", dni) else r["dni"],
+        "dni": r["dni"] or (dni if re.fullmatch(r"\d{8}", dni) else None),
         "ingreso_mensual": r["ingreso_mensual"] or _num(llm.get("ingreso_mensual")),
         "modelo": modelo_valido(llm.get("modelo")) or r["modelo"],
         "cuota_inicial": r["cuota_inicial"] if r["cuota_inicial"] is not None else _num(llm.get("cuota_inicial")),
@@ -208,6 +248,7 @@ def extraer_solicitud(texto: str) -> dict:
         "documentos": list(dict.fromkeys(r["documentos"] + docs)),
         "correo": extraer_correo(texto),
         "sede": buscar_sede(texto),          # CRE-01 (por reglas: no cambia el formato entrenado del modelo)
+        "entidad_preferida": entidad_mencionada(texto),  # A6
         "condicion": condicion_de(texto),
     }
 
@@ -220,15 +261,36 @@ def reglas_documento(texto: str) -> dict:
         m = re.search(p, texto, re.I)
         return m.group(1).strip() if m else None
 
-    dni = g(r"DNI[:\s]*(\d{8})")
+    dni = g(r"(?:DNI|CE|Carn[eé] de extranjer[ií]a|N[°ºo]\.? de documento)[:\s]*(\d{8,9})")
     if tipo == "dni":
         return {"tipo": "dni", "dni": dni, "nombres": g(r"Nombres:\s*(.+)"), "apellidos": g(r"Apellidos:\s*(.+)")}
     if tipo == "boleta":
         return {"tipo": "boleta", "dni": dni, "empleador": g(r"(?:Empleador|Empresa):\s*(.+)"),
                 "ingreso_bruto": monto(g(r"(?:Ingreso bruto|Remuneraci[oó]n bruta)[:\s]*(S/\s*[\d,\.]+)")),
-                "ingreso_neto": monto(g(r"Neto(?: a pagar)?[:\s]*(S/\s*[\d,\.]+)")),
+                "ingreso_neto": ingreso_neto_de(texto),
                 "fecha_ingreso": g(r"(?:Fecha de ingreso|Ingreso a la empresa)[:\s]*(\d{2}/\d{2}/\d{4})")}
     return {"tipo": "desconocido"}
+
+
+def ingreso_neto_de(texto: str) -> float | None:
+    """Ingreso neto MENSUAL del sustento: boleta (neto a pagar), recibo por honorarios (total neto) o declaración anual
+    de renta (renta neta anual / 12). C2: los independientes sustentan con recibos o con su declaración."""
+    def g(p):
+        m = re.search(p, texto, re.I)
+        return monto(m.group(1)) if m else None
+    anual = g(r"(?:Renta neta anual|Ingresos? anual(?:es)?|Total de ingresos del a[nñ]o)[:\s]*(S/\s*[\d,\.]+)")
+    if anual:
+        return round(anual / 12, 2)
+    return (g(r"Neto(?: a pagar| recibido)?[:\s]*(S/\s*[\d,\.]+)") or
+            g(r"Total neto(?: recibido)?[:\s]*(S/\s*[\d,\.]+)") or g(r"Promedio mensual[:\s]*(S/\s*[\d,\.]+)"))
+
+
+def entidad_mencionada(texto: str) -> str | None:
+    """Entidad financiera que el cliente pidió por nombre (A6), si es una con convenio."""
+    from autoland.tools import crm
+
+    t = norm(texto)
+    return next((e["entidad"] for e in crm.entidades() if norm(e["entidad"]) in t), None)
 
 
 def extraer_documento(texto: str) -> dict:

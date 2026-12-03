@@ -212,6 +212,13 @@ def buscar_expediente(clave: str) -> dict | None:
     return r[0] if r else None
 
 
+def reserva_confirmada(thread_id: str) -> dict | None:
+    """La última reserva confirmada de la conversación (A12, A13)."""
+    r = _rows("SELECT * FROM consultas WHERE thread_id=? AND estado='confirmada' ORDER BY actualizado DESC LIMIT 1",
+              (thread_id,))
+    return r[0] if r else None
+
+
 def expediente_por_id(eid: str) -> dict | None:
     r = _rows("SELECT * FROM expedientes WHERE id=?", (eid,))
     return r[0] if r else None

@@ -138,6 +138,20 @@ EJEMPLOS_MENSAJE = [
 ]
 
 
+_NEGOCIO = re.compile(r"\b(reserva\w*|credito|expediente|cuota\w*|precio\w*|pago|parte de pago|garantia|sede\w*|"
+                      r"horario\w*|requisito\w*|documento\w*|financ\w*|separa\w*|seguro|soat|mantenimiento|entrega|"
+                      r"prueba de manejo|independiente|extranjer\w*|boleta|inicial|plazo|entidad\w*|banco|tasa)\b|"
+                      r"\b(RS|EX)-[0-9a-f]{6}\b")
+
+
+def consulta_de_negocio(texto: str) -> bool:
+    """¿Pregunta por algo propio del negocio (estado, pago, garantía, requisitos…)? (A11: la capa suave no la
+    neutraliza: el juez del mensaje completo confundía «parte de pago» o «¿cómo va mi reserva?» con algo dañino)."""
+    from autoland.textutil import norm
+
+    return bool(_NEGOCIO.search(norm(texto or "")))
+
+
 @lru_cache(maxsize=512)
 def juzgar_mensaje(texto: str) -> bool | None:
     """Capa SUAVE (solo antes de la respuesta libre del asistente): True = legítimo · False = parece pedir ayuda para
