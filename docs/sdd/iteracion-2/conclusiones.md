@@ -40,8 +40,9 @@
 5. El despliegue en AWS está diseñado y con plantillas, **no ejecutado**; las tarifas deben verificarse en la calculadora.
 
 ## 4. Siguientes pasos recomendados
-1. Usar un modelo administrado capaz (Bedrock) **solo para el Analista** y volver a correr la suite: es la única forma de
-   saber si el prompt de 12 bloques mejora.
+1. **Decisión del equipo (2026-12-03): el Analista se mantiene con el modelo local.** El sistema responde siempre con el
+   informe determinista (correcto y verificable). Si más adelante se quiere un análisis propio del agente, el código ya
+   admite un modelo administrado solo para el Analista (`ANALISTA_MODEL`) y la suite permite medirlo.
 2. Fijar el precio de suscripción con la sensibilidad del libro (entre S/ 2 000 y S/ 2 800 para que el cliente gane en
    el escenario base).
 3. Servir el modelo de chat en una instancia más barata o en un endpoint sin servidor, o evaluar un modelo administrado
