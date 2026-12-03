@@ -66,7 +66,8 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 @app.get("/")
 def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+    # sin caché: tras actualizar el sistema, el navegador siempre carga la interfaz nueva (p. ej. el clip 📎)
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache, must-revalidate"})
 
 
 @app.post("/api/chat")
