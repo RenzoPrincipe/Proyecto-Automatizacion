@@ -47,6 +47,7 @@
 | CRE-08 | `test_documento_adicional`, `test_documento_no_llega_escala` | ✅ |
 | CRE-09 | `test_entidad_sin_respuesta_en_10_dias_inicia_seguimiento_manual` (**agregada en la revisión**: a los 4 días sigue esperando, a los 10 inicia el seguimiento y alerta al analista) | ✅ |
 | CRE-10 | `test_credito_aprobado` | ✅ |
+| CRE-01 (sede y condición) · CRE-11 · CRE-12 | `test_pide_sede_y_muestra_el_precio_antes_de_la_inicial`, `test_modelo_en_dos_condiciones_pregunta_cual`, `test_sin_unidad_en_la_sede_avisa_cual_se_usa`, `test_la_unidad_sale_de_la_sede_preferida` | ✅ |
 | ROB-01 | escenarios `pedir_asesor`, `pedir_humano_en_tramite`, `ayuda`, `que_puedes_hacer`, `cancelar_sin_tramite`, `empezar_de_nuevo_sin_tramite` | ✅ |
 | ROB-02 | escenario `reserva_descuento_requiere_jefe` (turno «¿ya está mi reserva?» → en revisión) | ✅ |
 | ROB-03 | escenario `reserva_mismo_mensaje_repetido` + 8 regresiones del simulador | ✅ |

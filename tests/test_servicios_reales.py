@@ -9,7 +9,7 @@ from autoland.tools import crm, documentos, mensajeria
 from autoland.tools.pdf_texto import pdf_de_texto
 from servicio_entidades import app as servicio
 
-ANA = ("Soy Ana Torres, DNI 45781236, gano 5680 soles, quiero crédito para un Corolla con inicial de 20000 "
+ANA = ("Soy Ana Torres, DNI 45781236, gano 5680 soles, quiero crédito para un Corolla en Trujillo con inicial de 20000 "
        "a 48 meses, adjunto dni_ana.txt y boleta_ana.txt")
 
 

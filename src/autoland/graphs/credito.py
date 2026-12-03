@@ -18,6 +18,7 @@ from autoland.agents import conversacional as conv
 from autoland.agents.decision_agentes import FalloAgente, elegir_entidad
 from autoland.agents.extraccion import extraer_documento, extraer_solicitud, monto
 from autoland.config import env, policy, settings
+from autoland.domain import SEDES
 from autoland.decision import decide_booleano, decide_texto
 from autoland.decision.politica import puede, roles_de
 from autoland.graphs import desvio
@@ -45,7 +46,8 @@ def c_extraer(st: Estado, config) -> Command[Literal["c_validar", "esperar", "__
     nuevo = extraer_solicitud(texto or "")
     previa = (st.get("solicitud") or {}) if seguir else {}
     if seguir and (texto or "").strip():  # ¿responde a la espera, pregunta otra cosa o cancela?
-        claves = ("nombre", "dni", "ingreso_mensual", "modelo", "cuota_inicial", "plazo_meses", "documentos", "correo")
+        claves = ("nombre", "dni", "ingreso_mensual", "modelo", "cuota_inicial", "plazo_meses", "documentos", "correo",
+                  "sede", "condicion")
         tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, claves), completo=not faltantes(previa))
         if tipo:
             gov.trazar(thread(config), P, "c_extraer", AG02, "desvio", {"tipo": tipo})
@@ -59,8 +61,36 @@ def c_extraer(st: Estado, config) -> Command[Literal["c_validar", "esperar", "__
     s = {**previa, **{k: v for k, v in nuevo.items() if v not in (None, "", [])}}
     s["documentos"] = list(dict.fromkeys((previa.get("documentos") or []) + (nuevo.get("documentos") or [])))
     s = mensajeria.con_correo(thread(config), s)
+    s = _completar_vehiculo(s, st.get("contexto") or {})
     gov.trazar(thread(config), P, "c_extraer", AG02, "solicitud_extraida", s)
     return Command(update={"solicitud": s, "espera": {}, "evento": {}}, goto="c_validar")
+
+
+def _completar_vehiculo(s: dict, ctx: dict) -> dict:
+    """CRE-01: si financia el vehículo que acaba de reservar, sede y condición son las de esa unidad; si el modelo solo
+    existe en una condición, no se pregunta."""
+    if ctx.get("vin") and (v := crm.vehiculo(ctx["vin"])):
+        return {**s, "modelo": s.get("modelo") or v["modelo"], "sede": v["sede"], "condicion": v["condicion"]}
+    if s.get("modelo") and not s.get("condicion"):
+        conds = crm.condiciones_disponibles(s["modelo"])
+        if len(conds) == 1:
+            s = {**s, "condicion": conds[0]}
+    return s
+
+
+def precios_del_modelo(modelo: str, condicion: str | None = None) -> str:
+    """CRE-11: precio de lista del CRM (nunca del LLM) para que el cliente decida su cuota inicial."""
+    conds = [condicion] if condicion else crm.condiciones_disponibles(modelo)
+    partes = []
+    for c in conds:
+        pr = crm.precio(modelo, c)
+        if pr:
+            partes.append(f"{c} US$ {int(pr['precio_usd']):,} (S/ {int(pr['precio_pen']):,})")
+    if not partes:
+        return ""
+    disponibles = crm.condiciones_disponibles(modelo)
+    solo = f" Por ahora solo lo tenemos {disponibles[0]}." if len(disponibles) == 1 else ""
+    return f"Precio de lista del {modelo}: {' · '.join(partes)}.{solo} La cuota inicial se descuenta de ese precio."
 
 
 def faltantes(s: dict) -> list[str]:
@@ -75,6 +105,10 @@ def faltantes(s: dict) -> list[str]:
         faltan.append("tu ingreso mensual en soles")
     if not s.get("modelo"):
         faltan.append("el modelo del vehículo")
+    elif not s.get("condicion") and len(crm.condiciones_disponibles(s["modelo"])) > 1:
+        faltan.append("si lo quieres nuevo o seminuevo")
+    if s.get("sede") not in SEDES:
+        faltan.append(f"tu sede preferida ({', '.join(SEDES)})")
     if s.get("cuota_inicial") is None:
         faltan.append("la cuota inicial en soles")
     if s.get("plazo_meses") not in pol["plazos_meses_validos"]:
@@ -92,7 +126,12 @@ def c_validar(st: Estado, config) -> Command[Literal["esperar", "c_idempotencia"
     gov.registrar_decision(thread(config), dec)
     if faltan:
         msg = _a8(st, config, "datos_faltantes", {"tramite": "solicitud de crédito", "faltantes": ", ".join(faltan)})
-        return Command(update={"mensajes": [msg], "desenlace": "Solicitud en espera de los datos del cliente",
+        msgs = [msg]
+        s = st["solicitud"]
+        if s.get("modelo") and (s.get("cuota_inicial") is None or not s.get("condicion")):
+            if precio := precios_del_modelo(s["modelo"], s.get("condicion")):  # CRE-11: el precio antes de la inicial
+                msgs.append(m(A8, precio))
+        return Command(update={"mensajes": msgs, "desenlace": "Solicitud en espera de los datos del cliente",
                                "espera": {"tipo": "datos_credito", "retorno": "c_extraer", "roles": ["cliente"],
                                           "descripcion": "datos faltantes de la solicitud",
                                           "faltantes": ", ".join(faltan)}}, goto="esperar")
@@ -117,20 +156,25 @@ def c_vehiculo(st: Estado, config) -> Command[Literal["c_registrar", "__end__"]]
     ctx = st.get("contexto") or {}
     # Multi-intención: si AG-01 acaba de reservar un vehículo para este cliente, se financia ESE vehículo
     # (ya está reservado, por eso no se busca entre los disponibles) al precio final acordado.
+    aviso: list[dict] = []
     reservado = crm.vehiculo(ctx["vin"]) if ctx.get("vin") else None
     if reservado is not None and reservado["estado"] == "reservado":
         v, precio_pen = reservado, float(ctx.get("precio_final_pen") or crm.precio(reservado["modelo"], reservado["condicion"])["precio_pen"])
         s = {**s, "modelo": v["modelo"]}
         gov.trazar(thread(config), P, "c_vehiculo", AG02, "vehiculo_de_la_reserva", {"vin": v["vin"]})
     else:
-        v = crm.vehiculo_disponible(s["modelo"])
+        v = crm.vehiculo_disponible(s["modelo"], s.get("sede"), s.get("condicion"))
         if v is None:
             msg = _a8(st, config, "vehiculo_no_disponible", {"modelo": s["modelo"]})
             return Command(update={"mensajes": [msg], "desenlace": "Solicitud cerrada: vehículo no disponible"}, goto="__end__")
         precio_pen = float(crm.precio(v["modelo"], v["condicion"])["precio_pen"])
+        if s.get("sede") and v["sede"] != s["sede"]:  # CRE-12: nunca se asigna otra sede en silencio
+            aviso.append(m(A8, f"En {s['sede']} no tenemos el {v['modelo']} {v['condicion']} disponible; la unidad "
+                               f"está en {v['sede']} ({v['color']}, {v['anio']}). Seguimos con esa; si prefieres "
+                               "esperar una unidad en tu sede, escribe «cancelar»."))
     monto_fin = max(precio_pen - float(s["cuota_inicial"]), 0)
-    return Command(update={"solicitud": {**s, "vin": v["vin"], "precio_pen": precio_pen,
-                                         "monto_financiar": monto_fin}}, goto="c_registrar")
+    return Command(update={"solicitud": {**s, "vin": v["vin"], "precio_pen": precio_pen, "monto_financiar": monto_fin,
+                                         "sede_unidad": v["sede"]}, "mensajes": aviso}, goto="c_registrar")
 
 
 # ---------- 5. Registrar expediente ----------

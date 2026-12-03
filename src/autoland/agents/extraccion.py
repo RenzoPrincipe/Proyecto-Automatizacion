@@ -137,9 +137,15 @@ def reglas_consulta(texto: str) -> dict:
         canal = "llamada"
     elif re.search(r"visit|en (?:la )?tienda|estoy en la sede|vine|presen\w*al|local", t):
         canal = "visita"
-    cond = "seminuevo" if re.search(r"seminuev|usad", t) else ("nuevo" if re.search(r"\b(0 ?km|nuevo|nueva)\b", t) else None)
+    cond = condicion_de(texto)
     return {"modelo": buscar_modelo(texto), "sede": buscar_sede(texto),
             "descuento_pct": desc, "canal": canal, "condicion": cond}
+
+
+def condicion_de(texto: str) -> str | None:
+    """«nuevo» o «seminuevo» si el cliente lo dijo (reglas)."""
+    t = norm(texto)
+    return "seminuevo" if re.search(r"seminuev|usad", t) else ("nuevo" if re.search(r"\b(0 ?km|nuevo|nueva)\b", t) else None)
 
 
 CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -201,6 +207,8 @@ def extraer_solicitud(texto: str) -> dict:
         "plazo_meses": int(plazo) if isinstance(plazo, (int, float)) and plazo else r["plazo_meses"],
         "documentos": list(dict.fromkeys(r["documentos"] + docs)),
         "correo": extraer_correo(texto),
+        "sede": buscar_sede(texto),          # CRE-01 (por reglas: no cambia el formato entrenado del modelo)
+        "condicion": condicion_de(texto),
     }
 
 

@@ -135,9 +135,19 @@ def inventario_disponible(segmento: str | None = None) -> list[dict]:
     return _rows("SELECT * FROM inventario WHERE estado='disponible'")
 
 
-def vehiculo_disponible(modelo: str) -> dict | None:
-    r = _rows("SELECT * FROM inventario WHERE lower(modelo)=lower(?) AND estado='disponible' LIMIT 1", (modelo,))
-    return r[0] if r else None
+def vehiculo_disponible(modelo: str, sede: str | None = None, condicion: str | None = None) -> dict | None:
+    """Una unidad disponible del modelo: primero en la sede pedida; si no hay, la de otra sede (CRE-12)."""
+    sql, args = "SELECT * FROM inventario WHERE lower(modelo)=lower(?) AND estado='disponible'", (modelo,)
+    if condicion:
+        sql, args = sql + " AND condicion=?", args + (condicion,)
+    filas = _rows(sql + " ORDER BY anio DESC, vin", args)
+    return next((v for v in filas if sede and v["sede"] == sede), filas[0] if filas else None)
+
+
+def condiciones_disponibles(modelo: str) -> list[str]:
+    """Condiciones (nuevo / seminuevo) con al menos una unidad disponible del modelo."""
+    return [r["condicion"] for r in _rows("SELECT DISTINCT condicion FROM inventario WHERE lower(modelo)=lower(?) "
+                                          "AND estado='disponible' ORDER BY condicion", (modelo,))]
 
 
 def vehiculo(vin: str) -> dict | None:

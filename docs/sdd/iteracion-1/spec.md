@@ -52,7 +52,7 @@ manual · cancelado por el cliente.
 
 | CA | Criterio de aceptación |
 |---|---|
-| CRE-01 | Contrato: nombre, DNI de 8 dígitos, ingreso mensual > 0, modelo, cuota inicial, plazo en `[credito.plazos_meses_validos]` y documentos `[credito.documentos_requeridos]`. Si falta algo, se piden solo los faltantes. |
+| CRE-01 | Contrato: nombre, DNI de 8 dígitos, ingreso mensual > 0, modelo, **condición** (nuevo o seminuevo; solo se pregunta si hay unidades de ambas), **sede preferida**, cuota inicial, plazo en `[credito.plazos_meses_validos]`, correo y documentos `[credito.documentos_requeridos]`. Si falta algo, se piden solo los faltantes. *(sede y condición: aprobado el 2026-12-02)* |
 | CRE-02 | Durante la espera de datos aplican los mismos desvíos que RES-03 (pregunta → asistente; «cancelar» → cierre). |
 | CRE-03 | Idempotencia: la clave (DNI, modelo, monto, plazo) detecta un expediente existente y no se duplica. |
 | CRE-04 | Si el vehículo no existe o no está disponible, se informa y se cierra. |
@@ -62,6 +62,8 @@ manual · cancelado por el cliente.
 | CRE-08 | Si la entidad pide un documento adicional, se solicita al cliente; a los `[credito.espera_documento_dias]` días sin respuesta se escala al asesor. |
 | CRE-09 | A los `[credito.espera_entidad_dias]` días sin respuesta de la entidad se inicia seguimiento manual. |
 | CRE-10 | Aprobado/rechazado: se actualiza el expediente y se notifica al cliente; queda la evidencia. |
+| CRE-11 | Apenas se conoce el modelo, el sistema muestra el **precio de lista** por condición (dato del CRM, nunca del LLM) antes de pedir la cuota inicial. *(aprobado el 2026-12-02)* |
+| CRE-12 | La unidad se busca primero en la **sede preferida**; si no hay, se toma la de otra sede y se **avisa al cliente** (nunca se asigna en silencio). *(aprobado el 2026-12-02)* |
 
 ## 4. Robustez de la conversación (transversal)
 
