@@ -27,7 +27,7 @@ def get_llm() -> BaseChatModel:
 
         return ChatOllama(model=env("OLLAMA_MODEL", "autoland-llama32"),
                           base_url=env("OLLAMA_BASE_URL", "http://127.0.0.1:11434"), temperature=0,
-                          keep_alive=keep_alive())
+                          keep_alive=keep_alive(), num_ctx=num_ctx())
     if backend == "endpoint":
         from langchain_openai import ChatOpenAI
 
@@ -36,6 +36,12 @@ def get_llm() -> BaseChatModel:
     from autoland.llm.mock import MockChat
 
     return MockChat()
+
+
+def num_ctx() -> int:
+    """Ventana de contexto de Ollama (OLLAMA_NUM_CTX). Por defecto 16 384: con los 4 096 de Ollama el Deep Agent (prompt
+    base de deepagents + herramientas + sub-agentes) no cabe. Una sola cifra para todo, así Ollama no recarga el modelo."""
+    return int(env("OLLAMA_NUM_CTX", "16384"))
 
 
 def keep_alive() -> int | str:
@@ -57,7 +63,8 @@ def precargar() -> bool:
 
     try:
         httpx.post(f"{env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434')}/api/generate",
-                   json={"model": env("OLLAMA_MODEL", "autoland-llama32"), "keep_alive": keep_alive()},
+                   json={"model": env("OLLAMA_MODEL", "autoland-llama32"), "keep_alive": keep_alive(),
+                         "options": {"num_ctx": num_ctx()}},
                    timeout=300).raise_for_status()
         return True
     except Exception:

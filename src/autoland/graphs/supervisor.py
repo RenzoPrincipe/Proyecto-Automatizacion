@@ -249,7 +249,8 @@ def analista(st: Estado, config) -> dict:
     r = deep.investigar(st.get("entrada", ""), thread(config))
     detalle = (f"Plan: {len(r['plan'])} pasos · herramientas de datos: {', '.join(dict.fromkeys(r['herramientas'])) or '—'}"
                f" · archivos: {', '.join(r['archivos']) or '—'}"
-               + (" · informe determinista (el modelo no entregó un informe con cifras respaldadas)" if r["respaldo"] else ""))
+               + (" · informe determinista (el modelo no entregó un informe con cifras respaldadas)" if r["respaldo"] else "")
+               + (f" · freno: {r['parada']}" if r.get("parada") not in (None, "completo") else ""))
     return {"mensajes": [nota(detalle, deep.AGENTE), m(deep.AGENTE, r["texto"])], "desenlace": "Investigación entregada"}
 
 

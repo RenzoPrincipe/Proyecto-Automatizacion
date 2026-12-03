@@ -39,6 +39,9 @@ consultor:                         # agente de consultas con tool calling
 
 analista:                          # analista virtual (Deep Agent), uso interno
   max_pasos: 60                    # recursion_limit del agente: corte de seguridad del plan
+  max_tokens: 40000                # freno 2: presupuesto de tokens por ejecución (corte forzado)
+  max_profundidad: 1               # freno 3: el agente delega; un sub-agente no vuelve a delegar
+  prompt: v1                       # v1 (iteración 1) | v2 (12 bloques): lo decide la medición DA-09
 
 moderacion:                        # capas 1 y 3: moderador de entrada y de salida (src/autoland/moderacion.py)
   backend: reglas                  # llama_guard (Llama Guard 3 en Ollama) | reglas. El 1B quedó DESCARTADO (2026-12-02):

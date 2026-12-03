@@ -152,7 +152,13 @@ def _archivos(backend) -> list:
     return [FilesystemMiddleware(backend=backend, tools=ARCHIVOS_PERMITIDOS)]
 
 
-def construir(modelo=None):
+def prompt_activo(version: str | None = None) -> str:
+    """Prompt del agente: `[analista.prompt]` (v1 o v2 de 12 bloques). Se cambia solo con la medición (DA-09)."""
+    v = version or policy()["analista"].get("prompt", "v1")
+    return prompts.ANALISTA_V2 if v == "v2" else prompts.ANALISTA_V1
+
+
+def construir(modelo=None, version: str | None = None):
     """Deep Agent con planificación, sistema de archivos virtual y tres subagentes especialistas."""
     from deepagents import create_deep_agent
     from deepagents.backends import StateBackend
@@ -170,7 +176,7 @@ def construir(modelo=None):
          "system_prompt": prompts.SUB_POLITICAS, "middleware": _archivos(backend), "tools": [politicas_buscar]},
     ]
     return create_deep_agent(
-        model=modelo or modelo_analista(), tools=[crm_resumen], system_prompt=prompts.ANALISTA,
+        model=modelo or modelo_analista(), tools=[crm_resumen], system_prompt=prompt_activo(version),
         subagents=subagentes, backend=backend, name="analista_virtual",
         middleware=[TodoListMiddleware(), *_archivos(backend)])
 
@@ -192,6 +198,69 @@ class _Recolector(BaseCallbackHandler):
         if nombre and nombre not in HERRAMIENTAS_HARNESS:
             self.usadas.append(nombre)
             self.salidas.append(str(getattr(output, "content", output)))
+
+
+# ---------------- los 4 frenos (S11): pasos, tokens, profundidad y terminación ----------------
+class PresupuestoAgotado(RuntimeError):
+    """Freno 2: la ejecución superó `[analista.max_tokens]`."""
+
+
+class DelegacionProfunda(RuntimeError):
+    """Freno 3: un sub-agente intentó delegar (`task` dentro de `task`)."""
+
+
+class BucleDeHerramientas(RuntimeError):
+    """Parte del freno 2: la misma herramienta con los mismos argumentos 3 veces es un bucle (gasto sin avance)."""
+
+
+class _Frenos(BaseCallbackHandler):
+    """Cuenta los tokens de cada llamada al modelo y vigila la profundidad de delegación. `raise_error` hace que
+    el corte detenga de verdad la ejecución (si no, LangChain solo registraría el error del callback)."""
+
+    raise_error = True
+
+    def __init__(self, max_tokens: int, max_profundidad: int) -> None:
+        self.max_tokens, self.max_profundidad = max_tokens, max_profundidad
+        self.tokens = 0
+        self.padres: dict[Any, Any] = {}
+        self.tareas: set = set()
+        self.profundidad_max = 0
+        self.llamadas: dict[str, int] = {}
+
+    def _padre(self, run_id, parent_run_id) -> None:
+        self.padres[run_id] = parent_run_id
+
+    def on_chain_start(self, serialized, inputs, *, run_id, parent_run_id=None, **kw) -> None:
+        self._padre(run_id, parent_run_id)
+
+    def on_chat_model_start(self, serialized, messages, *, run_id, parent_run_id=None, **kw) -> None:
+        self._padre(run_id, parent_run_id)
+
+    def on_llm_end(self, response, *, run_id, **kw) -> None:
+        for gens in response.generations or []:
+            for g in gens:
+                uso = getattr(getattr(g, "message", None), "usage_metadata", None) or {}
+                self.tokens += int(uso.get("total_tokens") or 0) or len(getattr(g, "text", "") or "") // 4
+        if self.tokens > self.max_tokens:
+            raise PresupuestoAgotado(f"{self.tokens} tokens > {self.max_tokens}")
+
+    def on_tool_start(self, serialized, input_str, *, run_id, parent_run_id=None, **kw) -> None:
+        self._padre(run_id, parent_run_id)
+        nombre = (serialized or {}).get("name") or kw.get("name") or ""
+        clave = f"{nombre}:{input_str}"
+        self.llamadas[clave] = self.llamadas.get(clave, 0) + 1
+        if nombre not in HERRAMIENTAS_HARNESS and self.llamadas[clave] >= 3:
+            raise BucleDeHerramientas(f"{nombre} repetida {self.llamadas[clave]} veces con los mismos argumentos")
+        if nombre != "task":
+            return
+        nivel, actual = 1, parent_run_id
+        while actual is not None:  # ¿esta delegación ocurre dentro de otra?
+            nivel += actual in self.tareas
+            actual = self.padres.get(actual)
+        self.tareas.add(run_id)
+        self.profundidad_max = max(self.profundidad_max, nivel)
+        if nivel > self.max_profundidad:
+            raise DelegacionProfunda(f"delegación de nivel {nivel} > {self.max_profundidad}")
 
 
 def _cifras(texto: str) -> set[str]:
@@ -221,19 +290,38 @@ def informe_respaldo() -> str:
 
 
 # ---------------- punto de entrada ----------------
-def investigar(pregunta: str, thread_id: str = "-", modelo=None) -> dict:
+def investigar(pregunta: str, thread_id: str = "-", modelo=None, version: str | None = None) -> dict:
     """Ejecuta el Deep Agent. Devuelve {texto, plan, archivos, herramientas, respaldo}."""
+    from langgraph.errors import GraphRecursionError
+
     pregunta = enmascarar(pregunta)
+    pol = policy()["analista"]
     rec = _Recolector()
+    frenos = _Frenos(pol.get("max_tokens", 40000), pol.get("max_profundidad", 1))
     salida: dict = {}
+    parada = "completo"
     try:
-        agente = construir(modelo)
-        salida = agente.invoke({"messages": [{"role": "user", "content": pregunta}]},
-                               config={"callbacks": [rec], "recursion_limit": policy()["analista"]["max_pasos"],
-                                       "run_name": "analista_virtual", "metadata": {"thread_id": thread_id}})
+        agente = construir(modelo, version)
+        # stream: si un freno corta, se conserva el último estado (plan, archivos, borrador) para la terminación
+        for estado in agente.stream({"messages": [{"role": "user", "content": entrada_delimitada(pregunta)}]},
+                                    config={"callbacks": [rec, frenos], "recursion_limit": pol["max_pasos"],
+                                            "run_name": "analista_virtual", "metadata": {"thread_id": thread_id}},
+                                    stream_mode="values"):
+            salida = estado
+    except GraphRecursionError:
+        parada = "max_pasos"            # freno 1
+    except PresupuestoAgotado:
+        parada = "presupuesto_tokens"   # freno 2
+    except DelegacionProfunda:
+        parada = "profundidad"          # freno 3
+    except BucleDeHerramientas:
+        parada = "bucle"                # freno 2 (gasto sin avance)
     except Exception as e:  # el agente nunca tumba el chat
+        parada = "error"
         log.warning("Analista virtual no disponible: %s", e)
         gov.trazar(thread_id, "analista", "investigar", AGENTE, "error", {"error": repr(e)})
+    if parada != "completo":
+        gov.trazar(thread_id, "analista", "investigar", AGENTE, "freno", {"motivo": parada, "tokens": frenos.tokens})
     mensajes = salida.get("messages") or []
     final = (mensajes[-1].text or "").strip() if mensajes and getattr(mensajes[-1], "type", "") == "ai" else ""
     archivos = salida.get("files") or {}
@@ -245,11 +333,20 @@ def investigar(pregunta: str, thread_id: str = "-", modelo=None) -> dict:
     usar_respaldo = not final or not respaldado(final, rec.salidas, pregunta)
     if final and usar_respaldo:
         gov.trazar(thread_id, "analista", "investigar", AGENTE, "guardian_hechos", {"descartado": True})
+    # freno 4 · política de terminación: el mejor informe verificable (el del agente si sus cifras están respaldadas;
+    # si no, o si se cortó, el informe determinista)
     texto = informe_respaldo() if usar_respaldo else enmascarar(final)
     gov.trazar(thread_id, "analista", "investigar", AGENTE, "informe",
-               {"plan": len(plan), "archivos": sorted(archivos), "herramientas": rec.usadas, "respaldo": usar_respaldo})
+               {"plan": len(plan), "archivos": sorted(archivos), "herramientas": rec.usadas, "respaldo": usar_respaldo,
+                "parada": parada, "tokens": frenos.tokens, "profundidad": frenos.profundidad_max})
     return {"texto": texto, "plan": plan, "archivos": sorted(archivos), "herramientas": rec.usadas,
-            "respaldo": usar_respaldo}
+            "respaldo": usar_respaldo, "parada": parada, "tokens": frenos.tokens, "propio": final}
+
+
+def entrada_delimitada(pregunta: str) -> str:
+    """Contenido no confiable delimitado y declarado como dato (S11, bloque «contenido no confiable»)."""
+    limpia = pregunta.replace("<consulta>", "").replace("</consulta>", "")
+    return f"<consulta>\n{limpia}\n</consulta>"
 
 
 def a_json(r: dict) -> str:
