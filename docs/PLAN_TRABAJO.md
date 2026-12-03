@@ -30,6 +30,10 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-03 · Iteración 2 (T2-01…14): 3 concesionarias aisladas (una base por concesionaria), backoffice con sesiones y
+  bandeja HITL, portal del cliente, Deep Agents documentados con 4 frenos, prompt de 12 bloques medido (se mantiene v1),
+  despliegue documentado (componentes, AWS, aislamiento, plantillas AgentCore), costos (TCO, ROI, VAN) con tokens
+  medidos, constitución v2 aprobada y guion de demo. 296 pruebas; batería real 97/97. Pendiente: ajustar conclusiones.
 - [x] 2026-12-02 · Iteración 1 aprobada por el equipo (Arhuis, Rodríguez, Príncipe, Vásquez) con el art. 7.2 vigente
   desde la iteración 1: correo SMTP, servicio de entidades con portal del evaluador y webhook, documentos reales (PDF)
   y planificador de plazos con la hora real + buzón en el chat (INT-01…06, T1-19…24). 229 pruebas; verificado en el
@@ -111,4 +115,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 229 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-03 · 296 passed (`.\.venv\Scripts\python.exe -m pytest -q`).

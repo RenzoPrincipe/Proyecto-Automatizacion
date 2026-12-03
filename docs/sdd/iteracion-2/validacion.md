@@ -1,4 +1,4 @@
-# Validación · Iteración 2 · v1 (en curso)
+# Validación · Iteración 2 · v1
 
 > Evidencia de que el sistema cumple `spec.md` de la iteración 2. Se completa al cerrar cada tarea.
 
@@ -25,6 +25,8 @@
 | DEP-01…04 | `docs/despliegue/` (3 diagramas SVG + README con IAM y RLS), `infra/aws/agentcore_main.py`, `infra/aws/Dockerfile.agentcore` | ✅ |
 | COS-01 | `scripts/costos.py --medir`: **872 tokens por conversación** (promedio de 6 tipos, modelo real) | ✅ |
 | COS-02 · COS-03 | `docs/costos/autoland_costos.xlsx` (verificado recalculando en Excel): nube US$ 1 163/mes, US$ 0,24 por conversación; TCO 3 años US$ 86 229 (nube 50 %); concesionaria base: ROI año 1 −7 %, recuperación 12,9 meses, VAN +S/ 1 580 (conservador −44 %, optimista +21 %); plataforma: VAN US$ 68 439, ROI 3 años 112 % | ✅ |
+
+| GOB-03 | Batería completa con el modelo real tras la iteración 2: **97/97 escenarios**, 170 turnos, mediana 7,4 s, p90 18,4 s; 296 pruebas automáticas | ✅ |
 
 ## Hallazgos
 | Hallazgo | Acción |

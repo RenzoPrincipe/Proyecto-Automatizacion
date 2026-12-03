@@ -16,5 +16,5 @@
 | T2-10 | Prompt de 12 bloques + suite 60/25/15 + medición v1 vs v2 | DA-08, DA-09 | `scripts/eval_analista.py` | ✅ (se mantiene v1) |
 | T2-11 | Vista de componentes, arquitectura AWS y aislamiento por tenant; plantillas AgentCore | DEP-01…04 | `docs/despliegue/`, `infra/aws/` | ✅ |
 | T2-12 | Costo por conversación medido + Excel de TCO, ROI, recuperación, VAN y sensibilidad | COS-01…03 | `scripts/costos.py`, `docs/costos/` | ✅ |
-| T2-13 | Constitución v2 (revisión humana) y conclusiones | GOB-01, GOB-02 | `constitution.md`, `conclusiones.md` | ⬜ |
-| T2-14 | Guion de demo y validación de la iteración | DEM-04, GOB-03 | `guion_demo.md`, `validacion.md` | ⬜ |
+| T2-13 | Constitución v2 (revisión humana) y conclusiones | GOB-01, GOB-02 | `constitution.md`, `conclusiones.md` | 🔄 constitución v2 aprobada; conclusiones en ajuste |
+| T2-14 | Guion de demo y validación de la iteración | DEM-04, GOB-03 | `guion_demo.md`, `validacion.md` | ✅ |
