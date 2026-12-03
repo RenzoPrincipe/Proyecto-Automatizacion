@@ -1,0 +1,31 @@
+# Imagen ARM64 para Amazon Bedrock AgentCore Runtime (DEP-04 · plantilla lista, NO desplegada).
+# AgentCore exige linux/arm64 y el puerto 8080 (POST /invocations, GET /ping).
+#   docker buildx build --platform linux/arm64 -f infra/aws/Dockerfile.agentcore -t autoland-agentcore .
+# En la nube, `agentcore deploy` la compila con CodeBuild y la sube a ECR (no hace falta Docker local).
+FROM --platform=linux/arm64 python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    AUTOLAND_ENTORNO=produccion \
+    LLM_BACKEND=endpoint \
+    CHECKPOINTER=postgres \
+    PLANIFICADOR=0
+# PLANIFICADOR=0: en AWS los plazos los dispara EventBridge Scheduler (un horario por espera), no un hilo interno.
+# Secretos (ENTIDADES_TOKEN, SESION_SECRETO, POSTGRES_URI, LLM_ENDPOINT_*) llegan desde Secrets Manager, no de la imagen.
+
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt bedrock-agentcore langgraph-checkpoint-postgres "psycopg[binary]" \
+    && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+COPY src/ src/
+COPY configs/ configs/
+COPY data/seed/ data/seed/
+COPY data/knowledge/ data/knowledge/
+COPY models/heads/ models/heads/
+COPY infra/aws/agentcore_main.py infra/aws/agentcore_main.py
+
+RUN useradd --create-home --uid 10001 autoland
+USER autoland
+EXPOSE 8080
+CMD ["python", "infra/aws/agentcore_main.py"]
