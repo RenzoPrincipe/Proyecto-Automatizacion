@@ -17,11 +17,21 @@
 | DEM-02 | `test_portal_del_cliente_muestra_tramites_y_avisos`; **navegador**: panel «Mis trámites» con la reserva y 3 avisos | ✅ |
 | DEM-03 | `test_comandos_de_prueba_bloqueados_fuera_de_las_pruebas` | ✅ |
 
+| DA-05 · DA-06 | `docs/deep_agents.md`: inventario de agentes, 4 pilares con evidencia (plan en `estado["todos"]`, memoria en `estado["files"]` + checkpointer del hilo `::analista`) | ✅ |
+| DA-07 | `test_freno_1…4`, `test_freno_bucle_de_herramientas_repetidas`; con el modelo real: **60/60 ejecuciones cortadas por un freno** (41 bucle, 19 presupuesto) y terminadas con el informe determinista | ✅ |
+| DA-08 | `prompts.ANALISTA_V2` (12 bloques) + consulta delimitada `<consulta>…</consulta>` | ✅ |
+| DA-09 | `scripts/eval_analista.py`, 30 casos (18/8/4): v1 y v2 **64,2 global** (privado 100, formato 100, juez 43,3, adversos 93,8). Diferencia +0,0 p.p. → **se mantiene v1** (regla ≥ 2 p.p.). El modelo de 3B no completó ninguna investigación propia: la medición no distingue los prompts; sí prueba que los frenos y la terminación funcionan siempre | ✅ (resultado registrado) |
+| DEP-01…04 | `docs/despliegue/` (3 diagramas SVG + README con IAM y RLS), `infra/aws/agentcore_main.py`, `infra/aws/Dockerfile.agentcore` | ✅ |
+| COS-01 | `scripts/costos.py --medir`: **872 tokens por conversación** (promedio de 6 tipos, modelo real) | ✅ |
+| COS-02 · COS-03 | `docs/costos/autoland_costos.xlsx` (verificado recalculando en Excel): nube US$ 1 163/mes, US$ 0,24 por conversación; TCO 3 años US$ 86 229 (nube 50 %); concesionaria base: ROI año 1 −7 %, recuperación 12,9 meses, VAN +S/ 1 580 (conservador −44 %, optimista +21 %); plataforma: VAN US$ 68 439, ROI 3 años 112 % | ✅ |
+
 ## Hallazgos
 | Hallazgo | Acción |
 |---|---|
 | Carrera: el planificador aplicó el recordatorio de 4 h del jefe sobre la espera nueva (la propuesta) porque el jefe decidió justo al vencer | Antes de reanudar se verifica que la espera siga siendo la registrada; prueba `test_planificador_no_aplica_un_plazo_de_una_espera_que_ya_cambio` |
 | La verificación en el navegador envió 3 correos reales a una dirección de prueba inventada | El servidor de verificación arranca siempre sin SMTP (`.claude/launch.json`) |
 | D2-1: base por concesionaria en vez de columna `tenant_id` | Pendiente de confirmar por el equipo (anotado en `plan.md`) |
+| El Deep Agent nunca funcionó con el modelo real: la ventana de Ollama (4 096) no alcanzaba | `OLLAMA_NUM_CTX=16384`; ahora planifica y delega, pero el sub-agente de 3B entra en bucle y los frenos lo cortan |
+| Con este volumen, la GPU siempre encendida (US$ 1 028/mes) cuesta ~158 veces lo que costarían los mismos tokens en Claude Haiku (US$ 6,49/mes) | Conclusión y recomendación (conclusiones.md) |
 
-Pruebas: **290 en verde**.
+Pruebas: **296 en verde**.

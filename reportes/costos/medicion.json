@@ -1,0 +1,48 @@
+{
+ "fecha": "2026-12-02T23:47:21",
+ "modelo": "AutolandLLM 3B (Ollama)",
+ "conversaciones": {
+  "reserva_confirmada": {
+   "turnos": 2,
+   "segundos": 44.7,
+   "tokens_entrada": 600,
+   "tokens_salida": 187,
+   "llamadas_llm": 4
+  },
+  "reserva_con_descuento_jefe": {
+   "turnos": 3,
+   "segundos": 26.5,
+   "tokens_entrada": 633,
+   "tokens_salida": 190,
+   "llamadas_llm": 4
+  },
+  "credito_completo": {
+   "turnos": 1,
+   "segundos": 26.9,
+   "tokens_entrada": 1288,
+   "tokens_salida": 180,
+   "llamadas_llm": 6
+  },
+  "consulta_horario": {
+   "turnos": 1,
+   "segundos": 21.3,
+   "tokens_entrada": 754,
+   "tokens_salida": 91,
+   "llamadas_llm": 1
+  },
+  "consulta_recomendacion": {
+   "turnos": 1,
+   "segundos": 16.0,
+   "tokens_entrada": 1260,
+   "tokens_salida": 45,
+   "llamadas_llm": 2
+  },
+  "simulacion": {
+   "turnos": 1,
+   "segundos": 0.0,
+   "tokens_entrada": 0,
+   "tokens_salida": 0,
+   "llamadas_llm": 0
+  }
+ }
+}
