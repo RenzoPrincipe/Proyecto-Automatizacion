@@ -19,6 +19,7 @@ python -m ruff check src tests                        # lint (sin config propia;
 uvicorn autoland.api.main:app --port 8000             # chat en http://localhost:8000 (PowerShell: $env:PYTHONPATH="src", o pip install -e .)
 uvicorn servicio_entidades.app:app --app-dir src --port 8100   # servicio de entidades + portal del evaluador (/portal)
 python scripts/documentos_demo.py                     # PDF de DNI y boleta de personas ficticias -> data/demo_docs/
+python scripts/usuarios_demo.py                       # usuarios del backoffice por concesionaria y rol -> data/runtime/usuarios_demo.txt
 python scripts/verificar_produccion.py [--rapido]     # ¿cada componente usa su implementación real? (sale 1 si no)
 python scripts/seed_data.py                           # semilla del CRM (CSV)
 python scripts/download_model.py                      # Llama 3.2 3B Instruct desde Hugging Face
@@ -66,6 +67,14 @@ Tesseract) y plazos con la hora real (`planificador.py`: reanuda las esperas al 
 de demo en `PLAZOS_ESCALA`). Lo que llega sin que el cliente escriba (webhook, plazos) pasa por `chat.reanudar()` y el
 **buzón** (`buzon.py`, `GET /api/buzon/{hilo}`), que la interfaz consulta cada 5 s. `/avanzar`, `*_FALLA`,
 `ENTIDADES_URL=inproc` y `DOCUMENTOS_EJEMPLO=1` son solo para pruebas.
+
+**Concesionarias (iteración 2):** `tenant.py` + `configs/tenants/<id>.yaml` (autoland-norte, motor-andino,
+rueda-segura). La concesionaria sale del portal (`/c/{id}`), de la sesión del backoffice o del prefijo de la conversación
+(`{tenant}:{conversación}`), nunca del mensaje. Cada una tiene su base de CRM, trazas, buzón, plazos, bandeja y salida de
+correos (`tenant.archivo()`), su política (base ⊕ yaml), sedes (`domain.sedes()`), colección RAG y semilla
+(`data/seed/tenants/<id>/`). Personal: `/backoffice` (sesión firmada, contraseñas PBKDF2, `identidad.py`), bandeja HITL
+(`bandeja.py`) que reanuda con el rol de la sesión. Los comandos `/rol`, `/avanzar`, `/corregir`… solo funcionan con
+`PERMITIR_COMANDOS_PRUEBA=1` (pruebas y baterías).
 
 Estado en `data/runtime/` (CRM SQLite, checkpoints, trazas): persiste entre ejecuciones del chat; `/reiniciar`
 restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` temporal y `crm.reset()` por prueba

@@ -284,8 +284,8 @@ def c_consolidar(st: Estado, config) -> Command[Literal["esperar", "c_decidir"]]
     crm.actualizar_expediente(exp["id"], datos=exp)
     if errores:
         return Command(update={"expediente": exp, "mensajes": [nota(
-            "⚠️ " + A5 + " no pudo validar: " + "; ".join(errores) + ". Analista: revisa y corrige a mano escribiendo "
-            "/rol analista y luego los datos (ej. «dni 45781236 ingreso neto 5680»).")],
+            "⚠️ " + A5 + " no pudo validar: " + "; ".join(errores) + ". Analista: revisa y corrige los datos desde la "
+            "bandeja del backoffice (ej. «dni 45781236 ingreso neto 5680»).")],
             "espera": {"tipo": "hitl_datos", "retorno": "c_hitl_datos", "roles": roles_de("corregir_datos"),
                        "descripcion": "el analista corrige los datos"}}, goto="esperar")
     return Command(update={"expediente": exp}, goto="c_decidir")
@@ -318,7 +318,7 @@ def c_decidir(st: Estado, config) -> Command[Literal["esperar", "c_enviar"]]:
     try:
         dec, info = elegir_entidad(exp)
     except FalloAgente as e:
-        return Command(update={"mensajes": [nota(f"⚠️ {A6} falló ({e}). Analista: indica la entidad a usar (/rol analista).")],
+        return Command(update={"mensajes": [nota(f"⚠️ {A6} falló ({e}). Analista: indica la entidad a usar (bandeja del backoffice).")],
                                "espera": {"tipo": "hitl_decision", "retorno": "c_hitl_dec",
                                           "roles": roles_de("validar_decision_credito"), "descripcion": "el analista elige la entidad"}},
                        goto="esperar")
@@ -343,7 +343,7 @@ def c_decidir(st: Estado, config) -> Command[Literal["esperar", "c_enviar"]]:
         elegibles = [n for n, e in info["evaluacion"].items() if e["elegible"]]
         return Command(update={"expediente": exp, "mensajes": [nota(
             f"🔒 Decisión de {motivo}: {resumen} Elegibles: {', '.join(elegibles) or 'ninguna'}. "
-            "Analista: escribe /rol analista y responde «apruebo», «rechazo» o el nombre de otra entidad.")],
+            "Analista: en la bandeja del backoffice responde «apruebo», «rechazo» o el nombre de otra entidad.")],
             "espera": {"tipo": "hitl_decision", "retorno": "c_hitl_dec", "roles": roles_de("validar_decision_credito"),
                        "descripcion": "el analista valida la entidad"}}, goto="esperar")
     return Command(update={"expediente": {**exp, "entidad": info["entidad"]},

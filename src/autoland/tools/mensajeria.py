@@ -78,10 +78,30 @@ def _smtp(para: str, asunto: str, texto: str) -> None:
         raise CanalNoDisponible(f"{type(e).__name__}: {e}") from e
 
 
-def _registrar(canal: str, para: str, asunto: str, texto: str, estado: str) -> None:
-    with open(settings.runtime_dir / "outbox.jsonl", "a", encoding="utf-8") as f:
+def _registrar(canal: str, para: str, asunto: str, texto: str, estado: str, hilo: str = "") -> None:
+    from autoland import tenant
+
+    with open(settings.runtime_dir / tenant.archivo("outbox.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps({"ts": datetime.now().isoformat(timespec="seconds"), "canal": canal, "para": para,
-                            "asunto": asunto, "texto": texto, "estado": estado}, ensure_ascii=False) + "\n")
+                            "hilo": hilo, "asunto": asunto, "texto": texto, "estado": estado}, ensure_ascii=False) + "\n")
+
+
+def notificaciones(hilo: str, limite: int = 30) -> list[dict]:
+    """Historial de avisos enviados en una conversación (DEM-02): fecha, asunto, canal y estado (sin el correo)."""
+    from autoland import tenant
+
+    ruta = settings.runtime_dir / tenant.archivo("outbox.jsonl")
+    if not ruta.exists():
+        return []
+    filas = []
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        try:
+            d = json.loads(linea)
+        except ValueError:
+            continue
+        if d.get("hilo") == hilo:
+            filas.append({k: d.get(k) for k in ("ts", "canal", "asunto", "texto", "estado")})
+    return filas[-limite:][::-1]
 
 
 def enviar(canal: str, destinatario: str, texto: str, alertar_a: str = "asesor", tipo: str = "") -> bool:
@@ -90,23 +110,23 @@ def enviar(canal: str, destinatario: str, texto: str, alertar_a: str = "asesor",
     correo = crm.correo_de(destinatario)
     asunto = ASUNTOS.get(tipo, "Novedades de tu trámite")
     if not correo:
-        _registrar("chat", destinatario, asunto, texto, "solo_chat")
+        _registrar("chat", destinatario, asunto, texto, "solo_chat", destinatario)
         return True
     if not smtp_configurado():
         log.warning("SMTP sin configurar: el correo a %s solo queda en la bandeja de salida", destinatario)
-        _registrar("correo", correo, asunto, texto, "sin_smtp")
+        _registrar("correo", correo, asunto, texto, "sin_smtp", destinatario)
         return True
     intentos = policy()["reintentos_mensajes"]["intentos"]
     for i in range(1, intentos + 1):
         try:
             _smtp(correo, asunto, texto)
-            _registrar("correo", correo, asunto, texto, "enviado")
+            _registrar("correo", correo, asunto, texto, "enviado", destinatario)
             return True
         except CanalNoDisponible as e:
             log.warning("Correo a %s falló (intento %d/%d): %s", destinatario, i, intentos, e)
             if i < intentos:
                 time.sleep(settings.retry_wait_seconds)
-    _registrar("correo", correo, asunto, texto, "fallido")
+    _registrar("correo", correo, asunto, texto, "fallido", destinatario)
     crm.alerta(alertar_a, f"No se pudo enviar el correo de la conversación {destinatario} tras {intentos} intentos")
     return False
 

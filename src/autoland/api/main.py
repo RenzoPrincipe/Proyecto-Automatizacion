@@ -84,6 +84,10 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Autoland · Automatización agéntica", version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
+from autoland.api import backoffice  # noqa: E402
+
+app.include_router(backoffice.router)
+
 
 @app.get("/")
 def portada() -> HTMLResponse:
@@ -155,6 +159,21 @@ def buzon_de(thread_id: str, desde: int = 0, t: str = tenant.PREDETERMINADO) -> 
     with tenant.usar(t):
         msgs = buzon.desde(tid, desde)
         return {"mensajes": msgs, "ultimo": msgs[-1]["id"] if msgs else desde, **(_info(tid) if msgs else {})}
+
+
+@app.get("/api/tramites/{thread_id}")
+def mis_tramites(thread_id: str, t: str = tenant.PREDETERMINADO) -> dict:
+    """Portal del cliente (DEM-02): estado de los trámites de SU conversación y el historial de avisos."""
+    from autoland import postventa
+    from autoland.tools import crm, mensajeria
+
+    tid = _hilo(t, thread_id)
+    with tenant.usar(t):
+        consultas = crm._rows("SELECT * FROM consultas WHERE thread_id=? ORDER BY actualizado DESC", (tid,))
+        exps = crm._rows("SELECT * FROM expedientes WHERE thread_id=? ORDER BY actualizado DESC", (tid,))
+        return {"tramites": [postventa._describir("consultas", f) for f in consultas]
+                + [postventa._describir("expedientes", f) for f in exps],
+                "notificaciones": [{k: n[k] for k in ("ts", "canal", "asunto", "estado")} for n in mensajeria.notificaciones(tid)]}
 
 
 @app.post("/api/entidades/respuesta")

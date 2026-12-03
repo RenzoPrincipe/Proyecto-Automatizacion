@@ -53,10 +53,21 @@
   .nuevo-aviso .bubble { border-color: var(--accent); }
   .estado { max-width: 760px; margin: 6px auto 0; font-size: 12px; color: var(--muted); padding: 0 6px; min-height: 16px; }
   .estado b { color: var(--accent); font-weight: 500; }
+  header .mis { margin-left: auto; width: auto; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px;
+                background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+  aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 92vw); background: var(--panel);
+          border-left: 1px solid var(--line); box-shadow: -6px 0 20px rgba(0,0,0,.08); padding: 14px 16px; overflow-y: auto; z-index: 5; }
+  aside .ph { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  aside .ph button { background: transparent; color: var(--muted); width: 30px; }
+  aside h4 { margin: 14px 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  aside .it { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 13px; }
+  aside .it small { color: var(--muted); display: block; }
 </style>
 </head>
 <body>
-<header><div class="logo" id="logo">A</div><b id="marca">Autoland</b><span id="perfil">reservas y créditos vehiculares</span></header>
+<header><div class="logo" id="logo">A</div><b id="marca">Autoland</b><span id="perfil">reservas y créditos vehiculares</span>
+  <button id="mis" class="mis">Mis trámites</button></header>
+<aside id="panel" hidden><div class="ph"><b>Mis trámites</b><button id="cerrar" aria-label="Cerrar">×</button></div><div id="pc"></div></aside>
 <main id="scroll"><div class="col" id="chat"></div></main>
 <footer>
   <div class="box">
@@ -197,6 +208,21 @@ async function revisarBuzon() {
   } catch {}
 }
 setInterval(revisarBuzon, 5000);
+
+// Portal del cliente (DEM-02): estado de sus trámites y avisos enviados (los mismos del correo)
+const panel = document.getElementById('panel'), pc = document.getElementById('pc');
+document.getElementById('cerrar').onclick = () => { panel.hidden = true; };
+document.getElementById('mis').onclick = async () => {
+  panel.hidden = false; pc.innerHTML = 'Cargando…';
+  try {
+    const r = await fetch(`/api/tramites/${thread}?t=${TENANT}`); const j = await r.json();
+    pc.innerHTML = '<h4>Trámites</h4>' + (j.tramites.length ? j.tramites.map(t => `<div class="it">${esc(t)}</div>`).join('')
+      : '<p class="it">Aún no tienes trámites en esta conversación.</p>')
+      + '<h4>Avisos enviados</h4>' + (j.notificaciones.length ? j.notificaciones.map(n =>
+        `<div class="it">${esc(n.asunto)}<small>${esc(n.ts.replace('T', ' '))} · ${n.canal === 'correo' ? 'por correo' : 'en el chat'}${n.estado === 'fallido' ? ' · no se pudo enviar' : ''}</small></div>`).join('')
+      : '<p class="it">Sin avisos todavía.</p>');
+  } catch { pc.innerHTML = 'No se pudo cargar.'; }
+};
 render(); revisarBuzon();
 </script>
 </body>

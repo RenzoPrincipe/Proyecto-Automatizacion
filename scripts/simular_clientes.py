@@ -35,7 +35,8 @@ def preparar_entorno(mock: bool) -> None:
     # Las corridas masivas no se envían a LangSmith: agotaban la cuota mensual de trazas (quedan en trazas.sqlite local)
     os.environ.update(LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false")
     # Corridas masivas: servicio de entidades dentro del proceso, sin correos reales y con los documentos de ejemplo
-    os.environ.update(ENTIDADES_URL="inproc", SMTP_HOST="", CORREO_OBLIGATORIO="0", DOCUMENTOS_EJEMPLO="1", PLANIFICADOR="0")
+    os.environ.update(ENTIDADES_URL="inproc", SMTP_HOST="", CORREO_OBLIGATORIO="0", DOCUMENTOS_EJEMPLO="1", PLANIFICADOR="0",
+                      PERMITIR_COMANDOS_PRUEBA="1")
     os.environ.setdefault("AUTOLAND_ENTORNO", "desarrollo")
     if mock:
         os.environ.update(LLM_BACKEND="mock", RAG_BACKEND="keyword", DECISION_BACKEND="reglas")

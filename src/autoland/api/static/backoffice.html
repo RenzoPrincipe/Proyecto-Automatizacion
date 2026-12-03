@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backoffice · Autoland</title>
+<style>
+  :root { --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1b; --muted:#77746d; --line:#e5e2dc; --accent:#d9622b; --soft:#fbe9df;
+          --ok:#137333; --no:#b3261e; --warn:#a15c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header .logo { width:26px; height:26px; border-radius:7px; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:600; }
+  header b { font-size:15px; } header .quien { margin-left:auto; color:var(--muted); font-size:13px; }
+  header a { color:var(--accent); text-decoration:none; margin-left:10px; }
+  nav { display:flex; gap:4px; padding:10px 20px 0; flex-wrap:wrap; }
+  nav button { border:1px solid var(--line); background:var(--panel); padding:7px 14px; border-radius:8px 8px 0 0; cursor:pointer; font:inherit; }
+  nav button.on { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
+  nav .n { background:var(--accent); color:#fff; border-radius:10px; padding:0 7px; font-size:12px; margin-left:4px; }
+  main { padding:16px 20px 40px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .card h3 { margin:0 0 4px; font-size:15px; } .meta { color:var(--muted); font-size:12px; }
+  .card textarea { width:100%; margin-top:8px; border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; resize:vertical; }
+  .acciones { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .acciones button { border:0; border-radius:8px; padding:7px 14px; cursor:pointer; font:inherit; background:var(--accent); color:#fff; }
+  .acciones button.sec { background:var(--soft); color:var(--accent); }
+  .resp { margin-top:8px; font-size:13px; white-space:pre-wrap; border-left:3px solid var(--line); padding-left:10px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); font-size:13px; vertical-align:top; }
+  th { background:#f1efea; font-weight:600; }
+  .e-confirmada, .e-aprobado, .e-disponible { color:var(--ok); } .e-rechazado, .e-anulada, .e-liberada, .e-cancelada { color:var(--no); }
+  .e-bloqueado, .e-reservado, .e-procesando, .e-propuesta_enviada, .e-bloqueo_provisional { color:var(--warn); }
+  pre { white-space:pre-wrap; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; font:13px/1.5 system-ui, sans-serif; }
+  .vacio { color:var(--muted); padding:20px 0; }
+</style>
+</head>
+<body>
+<header><div class="logo" id="logo">A</div><b id="conc">Backoffice</b><span class="quien" id="quien"></span><a href="/backoffice/salir">Salir</a></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+const main = document.getElementById('main'), nav = document.getElementById('nav');
+let yo = null, pestana = 'bandeja';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  if (r.status === 401) { location.href = '/backoffice/login'; throw new Error('sin sesión'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.status);
+  return j;
+}
+const PESTANAS = [['bandeja', 'Bandeja HITL'], ['reservas', 'Reservas'], ['expedientes', 'Créditos'],
+                  ['inventario', 'Inventario'], ['alertas', 'Alertas'], ['tablero', 'Tablero'], ['analista', 'Analista virtual']];
+function menu(n) {
+  nav.innerHTML = PESTANAS.map(([k, t]) => `<button class="${k === pestana ? 'on' : ''}" data-k="${k}">${t}${k === 'bandeja' && n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => { pestana = b.dataset.k; cargar(); });
+}
+function tabla(filas, cols) {
+  if (!filas.length) return '<p class="vacio">Sin registros.</p>';
+  return `<table><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr>` + filas.map(f => `<tr>${cols.map(([k]) =>
+    `<td class="${k === 'estado' ? 'e-' + esc(f[k]) : ''}">${esc(f[k])}</td>`).join('')}</tr>`).join('') + '</table>';
+}
+async function cargar() {
+  const b = await api('/api/bo/bandeja').catch(() => []);
+  menu(b.filter(x => x.puedo).length);
+  if (pestana === 'bandeja') {
+    main.innerHTML = b.length ? b.map((f, i) => `<div class="card"><h3>${esc(f.descripcion)}</h3>
+      <div class="meta">Conversación ${esc(f.thread_id)} · esperando desde ${esc(f.desde.replace('T', ' '))} · atiende: ${esc(f.roles.join(', '))}</div>
+      <p>${esc(f.resumen) || '—'}</p>
+      ${f.puedo ? `<div class="meta">${esc(f.ayuda)}</div><textarea id="t${i}" rows="2" placeholder="Tu decisión"></textarea>
+      <div class="acciones">${f.tipo === 'hitl_descuento' || f.tipo === 'hitl_decision'
+        ? `<button data-i="${i}" data-v="apruebo">Aprobar</button><button class="sec" data-i="${i}" data-v="rechazo">Rechazar</button>` : ''}
+        <button class="sec" data-i="${i}" data-v="">Enviar texto</button></div><div class="resp" id="r${i}"></div>`
+        : `<div class="meta">Tu rol (${esc(yo.rol)}) puede verla pero no decidirla.</div>`}</div>`).join('')
+      : '<p class="vacio">No hay trámites esperando una decisión del personal. 🎉</p>';
+    main.querySelectorAll('.acciones button').forEach(btn => btn.onclick = async () => {
+      const i = btn.dataset.i, f = b[i], texto = btn.dataset.v || document.getElementById('t' + i).value.trim();
+      if (!texto) return;
+      const r = document.getElementById('r' + i); r.textContent = 'Procesando…';
+      try {
+        const j = await api('/api/bo/bandeja/' + encodeURIComponent(f.thread_id), {method: 'POST',
+          headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto})});
+        r.textContent = j.mensajes.map(m => `${m.agente}: ${m.texto}`).join('\n\n') || 'Listo.';
+        setTimeout(cargar, j.sigue_esperando ? 4000 : 2500);
+      } catch (e) { r.textContent = '⚠️ ' + e.message; }
+    });
+  } else if (pestana === 'reservas') {
+    main.innerHTML = tabla(await api('/api/bo/reservas'), [['id', 'Código'], ['modelo', 'Modelo'], ['sede', 'Sede'],
+      ['vin', 'VIN'], ['descuento_pct', 'Desc. %'], ['precio_final', 'Precio US$'], ['estado', 'Estado'], ['actualizado', 'Actualizado']]);
+  } else if (pestana === 'expedientes') {
+    main.innerHTML = tabla(await api('/api/bo/expedientes'), [['id', 'Expediente'], ['dni', 'DNI'], ['modelo', 'Modelo'],
+      ['monto_financiar', 'Financia S/'], ['plazo_meses', 'Meses'], ['entidad', 'Entidad'], ['estado', 'Estado'], ['actualizado', 'Actualizado']]);
+  } else if (pestana === 'inventario') {
+    main.innerHTML = tabla(await api('/api/bo/inventario'), [['vin', 'VIN'], ['marca', 'Marca'], ['modelo', 'Modelo'],
+      ['condicion', 'Condición'], ['anio', 'Año'], ['color', 'Color'], ['sede', 'Sede'], ['estado', 'Estado']]);
+  } else if (pestana === 'alertas') {
+    main.innerHTML = tabla(await api('/api/bo/alertas'), [['creado', 'Fecha'], ['destino', 'Para'], ['texto', 'Alerta']]);
+  } else if (pestana === 'tablero') {
+    try {
+      const t = await api('/api/bo/tablero');
+      main.innerHTML = `<pre>${esc(t.tablero).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</pre><pre>${esc(t.moderacion).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</pre>`;
+    } catch (e) { main.innerHTML = `<p class="vacio">${esc(e.message)}</p>`; }
+  } else if (pestana === 'analista') {
+    main.innerHTML = yo.permisos.investigar ? `<div class="card"><h3>Analista virtual (Deep Agent)</h3>
+      <div class="meta">Planifica, delega en sus sub-agentes y responde con cifras agregadas de ${esc(yo.concesionaria)} (solo lectura).</div>
+      <textarea id="q" rows="2" placeholder="Ej.: ¿cómo van las reservas por sede y qué descuentos se están pidiendo?"></textarea>
+      <div class="acciones"><button id="pq">Preguntar</button></div><div class="resp" id="ra"></div></div>`
+      : '<p class="vacio">Tu rol no puede usar el analista virtual.</p>';
+    const pq = document.getElementById('pq');
+    if (pq) pq.onclick = async () => {
+      const ra = document.getElementById('ra'); ra.textContent = 'El analista está planificando y delegando… (puede tardar)';
+      try {
+        const j = await api('/api/bo/analista', {method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({pregunta: document.getElementById('q').value})});
+        ra.textContent = j.mensajes.map(m => m.texto).join('\n\n');
+      } catch (e) { ra.textContent = '⚠️ ' + e.message; }
+    };
+  }
+}
+(async () => {
+  yo = await api('/api/bo/yo');
+  document.getElementById('conc').textContent = 'Backoffice · ' + yo.concesionaria;
+  document.getElementById('logo').textContent = yo.concesionaria[0];
+  document.getElementById('quien').textContent = `${yo.nombre} (${yo.rol})`;
+  cargar();
+  setInterval(() => { if (pestana === 'bandeja') cargar(); }, 10000);
+})();
+</script>
+</body>
+</html>

@@ -179,7 +179,7 @@ def r_consolidar(st: Estado, config) -> Command[Literal["esperar", "r_alternativ
     if errores:
         return Command(update={
             "mensajes": [nota(f"⚠️ {A1} falló en {', '.join(d['sede'] for d in errores)} ({errores[0]['error']}). "
-                              "Un asesor debe resolver la disponibilidad a mano: escribe /rol asesor y luego el VIN "
+                              "Un asesor debe resolver la disponibilidad desde la bandeja del backoffice: escribe el VIN "
                               "disponible (ej. «disponible AL00012») o «sin stock».")],
             "espera": {"tipo": "hitl_disponibilidad", "retorno": "r_hitl_disp", "roles": roles_de("resolver_disponibilidad"),
                        "descripcion": "el asesor resuelve la disponibilidad"}}, goto="esperar")
@@ -200,7 +200,7 @@ def r_consolidar(st: Estado, config) -> Command[Literal["esperar", "r_alternativ
 def r_hitl_disp(st: Estado, config) -> Command[Literal["esperar", "r_bloquear", "r_alternativa"]]:
     ev = st.get("evento") or {}
     if not puede(ev.get("rol", "cliente"), "resolver_disponibilidad"):
-        return Command(update={"mensajes": [nota("Esperando que el asesor resuelva la disponibilidad (/rol asesor).")]},
+        return Command(update={"mensajes": [nota("Esperando que el asesor resuelva la disponibilidad (bandeja del backoffice).")]},
                        goto="esperar")
     vin = VIN.search(ev.get("texto", ""))
     gov.trazar(thread(config), P, "r_hitl_disp", "asesor", "disponibilidad_manual", {"texto": ev.get("texto")})
@@ -219,7 +219,7 @@ def r_alternativa(st: Estado, config) -> Command[Literal["esperar", "r_bloquear"
         dec, v, motivo = sugerir_alternativa(c["modelo"], c.get("condicion"))
     except FalloAgente as e:
         return Command(update={
-            "mensajes": [nota(f"⚠️ {A3} falló ({e}). Asesor: propone la alternativa a mano escribiendo el VIN o «ninguna» (/rol asesor).")],
+            "mensajes": [nota(f"⚠️ {A3} falló ({e}). Asesor: propone la alternativa a mano escribiendo el VIN o «ninguna» (bandeja del backoffice).")],
             "espera": {"tipo": "hitl_alternativa", "retorno": "r_hitl_alt", "roles": roles_de("proponer_alternativa"),
                        "descripcion": "el asesor propone la alternativa"}}, goto="esperar")
     gov.registrar_decision(thread(config), dec)
@@ -236,7 +236,7 @@ def r_alternativa(st: Estado, config) -> Command[Literal["esperar", "r_bloquear"
 def r_hitl_alt(st: Estado, config) -> Command[Literal["esperar", "r_bloquear", "__end__"]]:
     ev = st.get("evento") or {}
     if not puede(ev.get("rol", "cliente"), "proponer_alternativa"):
-        return Command(update={"mensajes": [nota("Esperando que el asesor proponga la alternativa (/rol asesor).")]},
+        return Command(update={"mensajes": [nota("Esperando que el asesor proponga la alternativa (bandeja del backoffice).")]},
                        goto="esperar")
     vin = VIN.search(ev.get("texto", ""))
     if vin and (v := crm.vehiculo(vin.group(0).upper())) and v["estado"] == "disponible":
@@ -295,7 +295,7 @@ def r_descuento(st: Estado, config) -> Command[Literal["r_propuesta", "esperar"]
         "consulta": c,
         "mensajes": msgs + [m(A4, f"Estamos validando el descuento de {d:g} % con el jefe de ventas; te escribo apenas tenga la respuesta."),
                      nota(f"🔒 Descuento de {d:g} % supera el umbral de {umbral} %. Requiere autorización del jefe de ventas "
-                          "(escribe /rol jefe y luego «apruebo» o «rechazo»). Recordatorio automático a las 4 h.")],
+                          "(lo decide en la bandeja del backoffice: «apruebo» o «rechazo»). Recordatorio automático a las 4 h.")],
         "espera": {"tipo": "hitl_descuento", "retorno": "r_hitl_desc", "roles": roles_de("autorizar_descuento"),
                    "descripcion": f"autorización del descuento de {d:g} %", "horas": 0, "recordado": False}},
         goto="esperar")
@@ -441,7 +441,7 @@ def r_respuesta(st: Estado, config) -> Command[Literal["esperar", "r_confirmar",
         return Command(update={"espera": esp, "mensajes": [nota(f"⏱ Reloj: {esp['horas']:g} h desde la propuesta.")]},
                        goto="esperar")
     if ev.get("rol", "cliente") != "cliente":
-        return Command(update={"mensajes": [nota("La propuesta espera la respuesta del cliente (/rol cliente).")]}, goto="esperar")
+        return Command(update={"mensajes": [nota("La propuesta espera la respuesta del cliente (la responde el cliente).")]}, goto="esperar")
     texto = ev.get("texto", "")
     tipo = tipo_respuesta(texto, st["reserva"]["vehiculo"])
     gov.trazar(thread(config), P, "r_respuesta", A4, "respuesta_propuesta", {"tipo": tipo})

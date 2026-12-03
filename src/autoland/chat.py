@@ -22,9 +22,10 @@ from collections.abc import Iterator
 from langgraph.types import Command, StateSnapshot
 
 from autoland import governance as gov
-from autoland import buzon, moderacion, planificador, postventa, robustez, tenant
+from autoland import bandeja, buzon, moderacion, planificador, postventa, robustez, tenant
 from autoland.knowledge.pii import enmascarar
 from autoland.agents.extraccion import extraer_correo, modelo_valido, sede_valida
+from autoland.config import env
 from autoland.decision.politica import ROLES, puede
 from autoland.graphs.supervisor import ESPECIALISTAS, grafo
 from autoland.llm.esquemas import ConsultaReserva, SolicitudCredito
@@ -160,11 +161,18 @@ def _historial(tid: str, rol: str) -> list[dict]:
     return _sis("**Checkpoints (más reciente primero)**\n" + "\n".join(filas) if filas else "Sin checkpoints aún.")
 
 
+# Comandos que simulan lo que en la demo hace el sistema real (rol de la sesión, planificador, backoffice)
+COMANDOS_DE_PRUEBA = {"/rol", "/canal", "/avanzar", "/corregir", "/historial", "/trazas", "/reiniciar"}
+
+
 def _comando(tid: str, texto: str) -> Iterator[dict]:
     s = _sesion(tid)
     partes = texto.strip().split()
     cmd, arg = partes[0].lower(), (partes[1].lower() if len(partes) > 1 else "")
-    if cmd == "/ayuda":
+    if cmd in COMANDOS_DE_PRUEBA and env("PERMITIR_COMANDOS_PRUEBA", "0") != "1":
+        # DEM-03: fuera de las pruebas el rol sale de la sesión del backoffice y el reloj es el planificador real
+        yield from _sis("Ese comando es solo para las pruebas. El personal decide desde el backoffice (/backoffice).")
+    elif cmd == "/ayuda":
         yield from _sis(AYUDA)
     elif cmd == "/rol":
         if arg not in ROLES:
@@ -379,20 +387,20 @@ def _responder_stream(tid: str, texto: str) -> Iterator[dict]:
         yield {**_info(tid), "evento": "fin"}
 
 
-def reanudar(tid: str, origen: str, horas: float = 0) -> list[dict]:
+def reanudar(tid: str, origen: str, horas: float = 0, texto: str = "", rol: str = "sistema") -> list[dict]:
     """Reanuda la espera de un hilo SIN mensaje del cliente: llegó la respuesta de la entidad (webhook) o venció un
     plazo (planificador). Los mensajes van al buzón, que la interfaz recoge por sondeo. [] si no había espera."""
     with tenant.usar(tenant.de_hilo(tid)):
-        return _reanudar(tid, origen, horas)
+        return _reanudar(tid, origen, horas, texto, rol)
 
 
-def _reanudar(tid: str, origen: str, horas: float = 0) -> list[dict]:
+def _reanudar(tid: str, origen: str, horas: float = 0, texto: str = "", rol: str = "sistema") -> list[dict]:
     lock = _locks.setdefault(tid, threading.Lock())
     with lock:
         if _pendiente(tid) is None:
             return []
         try:
-            msgs = list(_eventos(tid, Command(resume={"texto": "", "rol": "sistema", "horas": horas})))
+            msgs = list(_eventos(tid, Command(resume={"texto": texto, "rol": rol, "horas": horas})))
         except Exception as e:  # nunca se pierde: queda trazado y el personal lo ve en las alertas
             log.exception("Error al reanudar %s (%s)", tid, origen)
             gov.trazar(tid, "chat", "reanudar", "Sistema", "error", {"error": repr(e), "origen": origen})
@@ -406,11 +414,12 @@ def _reanudar(tid: str, origen: str, horas: float = 0) -> list[dict]:
 
 
 def _registrar_plazo(tid: str) -> None:
-    """El planificador toma (o suelta) el plazo de la espera en que quedó el hilo."""
+    """El planificador toma (o suelta) el plazo de la espera en que quedó el hilo, y la bandeja del personal la suya."""
     try:
         planificador.registrar(tid)
+        bandeja.registrar(tid, _pendiente(tid), _valores(tid))
     except Exception:
-        log.exception("No se pudo registrar el plazo de %s", tid)
+        log.exception("No se pudo registrar la espera de %s", tid)
 
 
 def responder(tid: str, texto: str) -> dict:

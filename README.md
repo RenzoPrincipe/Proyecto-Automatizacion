@@ -126,7 +126,9 @@ uvicorn servicio_entidades.app:app --app-dir src --port 8100   # entidades finan
 ```powershell
 uvicorn autoland.api.main:app --app-dir src --port 8000         # o F5 → "Autoland · Chat (API + interfaz)"
 ```
-Abre http://localhost:8000 (chat del cliente; el clip 📎 sube el DNI y la boleta en PDF) y
+Abre http://localhost:8000 (elige la concesionaria; chat del cliente con el clip 📎 y «Mis trámites»),
+http://localhost:8000/backoffice (personal: crea los usuarios con `python scripts/usuarios_demo.py`; las contraseñas
+quedan en `data/runtime/usuarios_demo.txt`) y
 http://localhost:8100/portal (evaluador de la entidad: aprueba, rechaza o pide un documento; el aviso llega solo al
 chat). Configura en `.env` el correo SMTP (contraseña de aplicación) y, para la demo, `PLAZOS_ESCALA=60` (una hora del
 negocio pasa en un minuto). Documentos de prueba de personas ficticias: `python scripts/documentos_demo.py`.

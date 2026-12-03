@@ -88,11 +88,14 @@ def revisar(ahora: float | None = None) -> int:
 
 def _revisar_tenant(ahora: float | None = None) -> int:
     """Reanuda los hilos de la concesionaria actual cuyo plazo cruzó el siguiente umbral."""
-    from autoland.chat import reanudar
+    from autoland.chat import _pendiente, reanudar
 
     ahora = ahora if ahora is not None else time.time()
     n = 0
     for p in pendientes():
+        if ((_pendiente(p["thread_id"]) or {}).get("tipo")) != p["tipo"]:  # la espera cambió (p. ej. el jefe ya decidió)
+            registrar(p["thread_id"], ahora)
+            continue
         transcurridas = p["horas_base"] + (ahora - p["inicio"]) / 3600 * escala()
         siguientes = [u for u in umbrales(p["tipo"]) if u > p["vistas"]]
         if not siguientes or transcurridas < siguientes[0]:

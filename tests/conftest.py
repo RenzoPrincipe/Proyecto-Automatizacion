@@ -11,7 +11,7 @@ import uuid
 import pytest
 
 os.environ.update(LLM_BACKEND="mock", RAG_BACKEND="keyword", DECISION_BACKEND="reglas", MODERACION_BACKEND="reglas",
-                  ENTIDADES_URL="inproc", CORREO_OBLIGATORIO="0", DOCUMENTOS_EJEMPLO="1", PLANIFICADOR="0", SMTP_HOST="",
+                  ENTIDADES_URL="inproc", CORREO_OBLIGATORIO="0", DOCUMENTOS_EJEMPLO="1", PLANIFICADOR="0", SMTP_HOST="", PERMITIR_COMANDOS_PRUEBA="1",
                   AUTOLAND_ENTORNO="desarrollo",
                   RETRY_WAIT_SECONDS="0", LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false",
                   RUNTIME_DIR=tempfile.mkdtemp(prefix="autoland-test-"))

@@ -45,7 +45,8 @@
       "env": {
         "AUTOLAND_URL": "http://127.0.0.1:8010",
         "PLAZOS_ESCALA": "3600",
-        "LANGSMITH_TRACING": "false"
+        "LANGSMITH_TRACING": "false",
+        "SMTP_HOST": ""
       }
     }
   ]

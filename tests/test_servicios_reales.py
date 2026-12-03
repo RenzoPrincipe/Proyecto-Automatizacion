@@ -236,3 +236,15 @@ def test_buzon_solo_devuelve_lo_nuevo():
     todos = buzon.desde("t-buzon")
     assert [m["texto"] for m in todos] == ["uno", "dos"]
     assert [m["texto"] for m in buzon.desde("t-buzon", todos[0]["id"])] == ["dos"]
+
+
+def test_planificador_no_aplica_un_plazo_de_una_espera_que_ya_cambio(chat):
+    """Carrera hallada en el navegador: el jefe decide justo cuando vence su recordatorio de 4 h."""
+    chat("quiero reservar un Tucson en Lima con 8% de descuento")
+    chat("/rol jefe")
+    chat("apruebo")                                                      # ahora espera al cliente (la propuesta)
+    p = next(p for p in planificador.pendientes() if p["tipo"] == "respuesta_propuesta")
+    planificador._db().execute("UPDATE plazos SET tipo='hitl_descuento', vistas=0 WHERE thread_id=?", (p["thread_id"],))
+    assert planificador.revisar(ahora=p["inicio"] + 5 * 3600) == 0       # registro viejo: no reanuda, se corrige
+    assert next(x for x in planificador.pendientes() if x["thread_id"] == p["thread_id"])["tipo"] == "respuesta_propuesta"
+    assert not buzon.desde(p["thread_id"])
