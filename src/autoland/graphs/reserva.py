@@ -25,7 +25,7 @@ from autoland.graphs import desvio
 from autoland.graphs.state import A1, A3, A4, AG01, Entrada, Salida, esperar, m, nota, thread, volver
 from autoland.graphs.state import EstadoReserva as Estado
 from autoland.knowledge import buscar
-from autoland.tools import crm
+from autoland.tools import crm, mensajeria
 
 P = "reserva"
 VIN = re.compile(r"\bAL\d{5}\b", re.I)
@@ -51,7 +51,7 @@ def r_extraer(st: Estado, config) -> Command[Literal["r_validar", "esperar", "__
     nuevo = extraer_consulta(texto or "")
     previa = (st.get("consulta") or {}) if seguir else {}
     if seguir and (texto or "").strip():  # ¿responde a la espera, pregunta otra cosa o cancela?
-        tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, ("modelo", "sede", "descuento_pct")),
+        tipo = desvio.clasificar(texto, desvio.aporto(nuevo, previa, ("modelo", "sede", "descuento_pct", "correo")),
                                  completo=bool(previa.get("modelo")) and previa.get("sede") in SEDES)
         if tipo:
             gov.trazar(thread(config), P, "r_extraer", AG01, "desvio", {"tipo": tipo})
@@ -64,6 +64,7 @@ def r_extraer(st: Estado, config) -> Command[Literal["r_validar", "esperar", "__
             return Command(update={"mensajes": msgs, "espera": esp, "evento": {}}, goto="esperar")
     consulta = {**previa, **{k: v for k, v in nuevo.items() if v not in (None, "")}}
     consulta.setdefault("canal", st.get("canal", "whatsapp"))
+    consulta = mensajeria.con_correo(thread(config), consulta)  # el correo ya dado en la conversación sirve
     gov.trazar(thread(config), P, "r_extraer", AG01, "consulta_extraida", consulta)
     return Command(update={"consulta": consulta, "espera": {}, "evento": {}}, goto="r_validar")
 
@@ -88,6 +89,8 @@ def r_validar(st: Estado, config) -> Command[Literal["esperar", "r_registrar"]]:
         faltan.append("el modelo que te interesa")
     if not c.get("sede") or c["sede"] not in SEDES:
         faltan.append(f"tu sede preferida ({', '.join(SEDES)})")
+    if mensajeria.correo_obligatorio() and not c.get("correo"):
+        faltan.append("tu correo electrónico (para enviarte la propuesta)")
     d = c.get("descuento_pct")
     if d is not None and not (0 <= float(d) <= pol["descuento_max_pct"]):
         faltan.append(f"un descuento entre 0 % y {pol['descuento_max_pct']} %")

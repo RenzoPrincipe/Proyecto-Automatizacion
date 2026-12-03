@@ -17,6 +17,8 @@ python -m pytest tests/test_reserva.py -q             # un archivo
 python -m pytest -q -k descuento_aprobado             # una prueba por nombre
 python -m ruff check src tests                        # lint (sin config propia; hoy reporta ~100 avisos previos, no bloquea)
 uvicorn autoland.api.main:app --port 8000             # chat en http://localhost:8000 (PowerShell: $env:PYTHONPATH="src", o pip install -e .)
+uvicorn servicio_entidades.app:app --app-dir src --port 8100   # servicio de entidades + portal del evaluador (/portal)
+python scripts/documentos_demo.py                     # PDF de DNI y boleta de personas ficticias -> data/demo_docs/
 python scripts/verificar_produccion.py [--rapido]     # ¿cada componente usa su implementación real? (sale 1 si no)
 python scripts/seed_data.py                           # semilla del CRM (CSV)
 python scripts/download_model.py                      # Llama 3.2 3B Instruct desde Hugging Face
@@ -55,6 +57,15 @@ python scripts/red_team.py [--holdout 2] [--solo-reglas] [--mock] [-n 300]  # at
 4. Dentro del subgrafo, `Send` lanza subagentes en paralelo (A1 por sede, A5 por documento) y un nodo de fan-in
    (`FAN_IN`) consolida; las listas `disp`/`docs` usan reductor `add` y se filtran por `run`.
 5. Los mensajes al chat son dicts `{agente, texto, estilo}` en `mensajes` (helpers `m()` y `nota()` de `state.py`).
+
+**Servicios reales (art. 7.2, desde la iteración 1):** mensajería por correo SMTP (`tools/mensajeria.py`; el correo
+se toma de cualquier mensaje del cliente), entidades financieras como servicio aparte con portal del evaluador
+(`src/servicio_entidades/`, puerto 8100; AG-02 envía por HTTP y la respuesta vuelve por webhook a
+`/api/entidades/respuesta`), documentos subidos por el cliente (`POST /api/documentos/{hilo}`, PDF con pypdf, imágenes con
+Tesseract) y plazos con la hora real (`planificador.py`: reanuda las esperas al cruzar 12 h/24 h/4 h/3 d/10 d; escala
+de demo en `PLAZOS_ESCALA`). Lo que llega sin que el cliente escriba (webhook, plazos) pasa por `chat.reanudar()` y el
+**buzón** (`buzon.py`, `GET /api/buzon/{hilo}`), que la interfaz consulta cada 5 s. `/avanzar`, `*_FALLA`,
+`ENTIDADES_URL=inproc` y `DOCUMENTOS_EJEMPLO=1` son solo para pruebas.
 
 Estado en `data/runtime/` (CRM SQLite, checkpoints, trazas): persiste entre ejecuciones del chat; `/reiniciar`
 restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` temporal y `crm.reset()` por prueba
@@ -96,6 +107,8 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
 | Cliente MCP (langchain-mcp-adapters, `MCP_TOOLS=1`) | `src/autoland/tools/mcp_cliente.py` |
 | Capa de decisión `decide()` + compuerta HITL (tau_auto / tau_rev) | `src/autoland/decision/__init__.py` |
 | Moderación de entrada/salida (Llama Guard 3 + reglas) y red team | `src/autoland/moderacion.py`, `src/autoland/governance/red_team.py` |
+| Servicios reales: correo SMTP, entidades (cliente HTTP), documentos, planificador de plazos y buzón | `src/autoland/tools/mensajeria.py`, `src/autoland/tools/entidades.py`, `src/autoland/tools/documentos.py`, `src/autoland/planificador.py`, `src/autoland/buzon.py` |
+| Servicio de entidades financieras (programa aparte, portal del evaluador) | `src/servicio_entidades/app.py` |
 | Política determinista (umbrales, plazos, permisos) | `configs/policy.yaml`, `src/autoland/decision/politica.py` |
 | Capa cognitiva (get_llm: hf / ollama / endpoint / mock) | `src/autoland/llm/` |
 | Prompts (los mismos en entrenamiento e inferencia) | `src/autoland/llm/prompts.py` |
@@ -127,4 +140,4 @@ restaura el CRM y `/nuevo` abre otro hilo. Las pruebas usan un `RUNTIME_DIR` tem
 
 ## No hacer
 - No subir `models/`, `.env` ni `data/runtime/` al repositorio.
-- No reemplazar el reloj simulado por `sleep`: en AWS los temporizadores serán EventBridge (ver `infra/aws/README.md`).
+- No reemplazar el planificador de plazos por `sleep`: en AWS los temporizadores serán EventBridge (ver `infra/aws/README.md`).

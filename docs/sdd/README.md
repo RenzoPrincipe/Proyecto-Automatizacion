@@ -34,7 +34,7 @@ Los agentes de código (Claude Code, Codex) trabajan con estas reglas: ver [`AGE
 |---|---|---|---|---|
 | constitution.md | v1.2 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | **Aprobada con un cambio**: el art. 7.2 (sin simulaciones) rige desde la iteración 1, no desde la 2 |
 | organizacion.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobada (incluye las concesionarias Motor Andino y Rueda Segura Seminuevos) |
-| iteracion-1/spec.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobada. Por el cambio al art. 7.2 se agregan INT-01…06 (v1.1): **esa ampliación queda pendiente de revisión** |
-| iteracion-1/plan.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobado (D1–D12). D13–D16 de la ampliación: pendientes de revisión |
-| iteracion-1/tasks.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobado (T1-01…18). T1-19…24 de la ampliación: pendientes |
+| iteracion-1/spec.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobada. Ampliación v1.1 (INT-01…06, art. 7.2) **aprobada el mismo día** |
+| iteracion-1/plan.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobado (D1–D16, incluida la ampliación) |
+| iteracion-1/tasks.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobado (T1-01…24, incluida la ampliación) |
 | iteracion-1/validacion.md | v1 | Arhuis Chigne, Walter · Rodríguez Bocanegra, Cristian · Príncipe Guadiamos, Renzo · Vásquez Aliaga, Julio | 2026-12-02 | Aprobada: 48/48 criterios con prueba, 212 pruebas, batería 75/75 |

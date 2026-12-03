@@ -33,6 +33,12 @@ uvicorn[standard]>=0.29
 pydantic>=2.6
 pyyaml
 python-dotenv
+python-multipart                  # subida de documentos del cliente (INT-04)
+
+# --- Documentos reales (INT-04) ---
+pypdf>=4.0                        # texto de PDF
+pytesseract                       # OCR de imágenes (requiere instalar Tesseract aparte; sin él, HITL del analista)
+pillow
 
 # --- Herramientas MCP (opcional, servidores reales) ---
 mcp>=1.2

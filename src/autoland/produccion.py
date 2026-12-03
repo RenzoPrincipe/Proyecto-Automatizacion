@@ -148,17 +148,53 @@ def _crm() -> Componente:
 
 
 def _moderacion() -> Componente:
+    """Diseño vigente (D11): reglas + juez de propósitos + capa suave con el modelo principal. Llama Guard es opcional."""
     from autoland import moderacion
 
+    if moderacion.backend() == "reglas":
+        return Componente("moderacion", "ok", "reglas + juez de propósitos y capa suave (modelo principal)")
     listo, detalle = moderacion.disponible()
-    if listo:
-        return Componente("moderacion", "ok", detalle)
-    return Componente("moderacion", "degradado" if moderacion.backend() == "reglas" else "error", detalle)
+    return Componente("moderacion", "ok" if listo else "error", detalle)
+
+
+def _correo() -> Componente:
+    from autoland.tools import mensajeria
+
+    listo, detalle = mensajeria.disponible()
+    return Componente("correo", "ok" if listo else ("degradado" if not mensajeria.smtp_configurado() else "error"), detalle)
+
+
+def _entidades() -> Componente:
+    from autoland.tools import entidades
+
+    listo, detalle = entidades.disponible()
+    if listo and es_produccion() and entidades.token() == "desarrollo-local":
+        return Componente("entidades", "error", "ENTIDADES_TOKEN sin configurar (secreto compartido con el servicio)")
+    return Componente("entidades", "ok" if listo else "error", detalle)
+
+
+def _documentos() -> Componente:
+    from autoland.tools import documentos
+
+    listo, detalle = documentos.extraccion_disponible()
+    if documentos.ejemplos_habilitados():
+        return Componente("documentos", "degradado", "DOCUMENTOS_EJEMPLO=1: se aceptan los documentos de ejemplo (solo pruebas)")
+    return Componente("documentos", "ok" if listo else "error", detalle)
+
+
+def _plazos() -> Componente:
+    from autoland import planificador
+
+    if env("PLANIFICADOR", "1") != "1":
+        return Componente("plazos", "degradado", "PLANIFICADOR=0: los plazos solo avanzan con /avanzar (pruebas)")
+    esc = planificador.escala()
+    return Componente("plazos", "ok", "planificador de plazos reales" + ("" if esc == 1 else f" · escala ×{esc:g} (demo)"))
 
 
 def verificar(cargar: bool = True) -> dict:
     """Estado de cada componente. `cargar=False` evita cargar el modelo (verificación rápida)."""
-    comps = [_llm(cargar), _decision(), _rag(), _checkpointer(), _crm(), _moderacion()]
+    comps = [_llm(cargar), _decision(), _rag(), _checkpointer(), _crm(), _moderacion(), _correo(), _entidades(),
+             _documentos(), _plazos()]
     return {"entorno": entorno(), "listo": all(c.listo for c in comps),
             "componentes": {c.nombre: {k: v for k, v in asdict(c).items() if k != "nombre"} for c in comps}}
 

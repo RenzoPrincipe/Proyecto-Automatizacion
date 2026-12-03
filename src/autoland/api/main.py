@@ -11,7 +11,7 @@ from pathlib import Path
 
 import json
 
-from fastapi import FastAPI
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.concurrency import iterate_in_threadpool, run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -51,7 +51,13 @@ async def lifespan(_: FastAPI):
 
     if await run_in_threadpool(moderacion.precargar):  # Llama Guard también queda en memoria
         logging.getLogger("autoland").info("Moderador Llama Guard cargado en memoria")
+    from autoland import planificador
+    from autoland.config import env
+
+    if env("PLANIFICADOR", "1") == "1":  # plazos reales (INT-05); las pruebas lo apagan y mueven el reloj a mano
+        planificador.iniciar()
     yield
+    planificador.detener()
 
 
 app = FastAPI(title="Autoland · Automatización agéntica", version="0.1.0", lifespan=lifespan)
@@ -76,6 +82,44 @@ async def chat_stream(body: ChatIn) -> StreamingResponse:
             yield f"event: {ev['evento']}\ndata: {json.dumps(ev, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(eventos(), media_type="text/event-stream")
+
+
+@app.post("/api/documentos/{thread_id}")
+async def subir_documento(thread_id: str, archivo: UploadFile = File(...)) -> dict:
+    """INT-04: el cliente sube su DNI o boleta (PDF o imagen). Devuelve el nombre con que se adjunta en el chat."""
+    from autoland.tools import documentos
+
+    contenido = await archivo.read(documentos.MAX_BYTES + 1)
+    try:
+        nombre = documentos.guardar(thread_id, archivo.filename or "documento", contenido)
+    except documentos.DocumentoInvalido as e:
+        raise HTTPException(422, str(e)) from e
+    return {"nombre": nombre}
+
+
+@app.get("/api/buzon/{thread_id}")
+def buzon_de(thread_id: str, desde: int = 0) -> dict:
+    """Mensajes que llegaron sin que el cliente escribiera (respuesta de la entidad, recordatorios, vencimientos)."""
+    from autoland import buzon
+    from autoland.chat import _info
+
+    msgs = buzon.desde(thread_id, desde)
+    return {"mensajes": msgs, "ultimo": msgs[-1]["id"] if msgs else desde, **(_info(thread_id) if msgs else {})}
+
+
+@app.post("/api/entidades/respuesta")
+async def respuesta_entidad(body: dict, x_token: str | None = Header(None)) -> dict:
+    """Webhook del servicio de entidades (INT-03): un evaluador decidió; se reanuda el trámite de esa conversación."""
+    from autoland.chat import reanudar
+    from autoland.tools import crm, entidades
+
+    if x_token != entidades.token():
+        raise HTTPException(401, "token inválido")
+    exp = crm.expediente_por_id(str(body.get("expediente_id", "")))
+    if exp is None:
+        raise HTTPException(404, "expediente desconocido")
+    msgs = await run_in_threadpool(reanudar, exp["thread_id"], f"respuesta de {body.get('entidad', 'la entidad')}")
+    return {"ok": True, "mensajes": len(msgs)}
 
 
 @app.get("/salud")

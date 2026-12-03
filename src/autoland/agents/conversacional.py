@@ -105,7 +105,8 @@ def redactar(tipo: str, ctx: dict) -> str:
 def enviar(tipo: str, ctx: dict, canal: str, destinatario: str, agente: str, alertar_a: str = "asesor") -> dict:
     """Redacta y envía; devuelve el mensaje para el chat."""
     texto = redactar(tipo, ctx)
-    ok = mensajeria.enviar(canal, destinatario, texto, alertar_a=alertar_a)
+    ok = mensajeria.enviar(canal, destinatario, texto, alertar_a=alertar_a, tipo=tipo)
     if not ok:
-        texto += f"\n\n(⚠️ El envío por {canal} falló 3 veces; se alertó al {alertar_a}.)"
+        texto += (f"\n\n(⚠️ No pudimos enviarte este mensaje por correo; se alertó al {alertar_a}. "
+                  "Lo tienes aquí en el chat.)")
     return {"agente": agente, "texto": texto, "tipo": tipo}

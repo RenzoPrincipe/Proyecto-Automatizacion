@@ -30,6 +30,10 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - [ ] Despliegue en AWS (plan en `infra/aws/README.md`).
 
 ## Hecho
+- [x] 2026-12-02 · Iteración 1 aprobada por el equipo (Arhuis, Rodríguez, Príncipe, Vásquez) con el art. 7.2 vigente
+  desde la iteración 1: correo SMTP, servicio de entidades con portal del evaluador y webhook, documentos reales (PDF)
+  y planificador de plazos con la hora real + buzón en el chat (INT-01…06, T1-19…24). 229 pruebas; verificado en el
+  navegador de punta a punta. Pendiente del equipo: contraseña de aplicación SMTP en `.env` y (opcional) Tesseract.
 - [x] 2026-12-02 · Defensa en profundidad del chat (T1-18, ROB-07…10): reglas + juez de propósitos + capa suave +
   moderación de salida + red team con holdouts + `/rechazos`. Escape: 41.7 % (solo reglas) → 0 % en el catálogo y 13.3 %
   en frases nuevas, sin daño (validación §5). Llama Guard 1B/8B descartados. `OLLAMA_BASE_URL` a 127.0.0.1 (−2 s).
@@ -107,4 +111,4 @@ Repositorio: https://github.com/RenzoPrincipe/Proyecto-Automatizacion (público 
 - 2026-12-01 · Seguimiento del trabajo en este archivo + memoria de Claude + un commit por tarea.
 
 ## Estado de las pruebas
-- Última corrida: 2026-12-02 · 211 passed (`.\.venv\Scripts\python.exe -m pytest -q`).
+- Última corrida: 2026-12-02 · 229 passed (`.\.venv\Scripts\python.exe -m pytest -q`).

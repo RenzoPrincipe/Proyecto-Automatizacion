@@ -6,6 +6,8 @@ La elección es un puntaje determinista sobre datos del CRM convertido en probab
 from __future__ import annotations
 
 import json
+import re
+
 
 from autoland.config import env, policy
 from autoland.decision import Decision, decide_puntajes
@@ -82,6 +84,8 @@ def elegir_entidad(expediente: dict) -> tuple[Decision, dict]:
               f"a {ev['tasa_anual']}% anual" if ev["elegible"] else "ninguna entidad cumple todos sus criterios: " +
               "; ".join(ev["motivos"]))
     llm = estructurado(prompts.ENTIDAD, prompt_entidad(resumen_expediente(expediente), evaluacion), EntidadPropuesta)
-    if llm and llm.entidad == d.opcion and llm.motivo and len(llm.motivo) > 10:  # el LLM solo redacta el motivo
-        motivo = llm.motivo
+    redactado = (llm.motivo or "").strip().strip("«»\"'.,; ") if llm and llm.entidad == d.opcion else ""
+    fuente = re.sub(r"\D", "", json.dumps(evaluacion, default=str))
+    if len(redactado) > 10 and all(c in fuente for c in re.findall(r"\d+", redactado.replace(",", ""))):
+        motivo = redactado  # el LLM solo redacta el motivo; sin cifras que no estén en la evaluación
     return d, {"entidad": d.opcion, "motivo": motivo, "evaluacion": evaluacion}

@@ -20,6 +20,13 @@ credito:
   plazos_meses_validos: [12, 24, 36, 48, 60, 72]
   documentos_requeridos: [dni, boleta]
 
+plazos:                            # planificador de plazos reales (src/autoland/planificador.py, INT-05)
+  escala: 1                        # 1 = hora real (producción). Demo: 60 = una hora del negocio pasa en un minuto real
+  intervalo_s: 30                  # cada cuánto revisa los vencimientos
+
+mensajeria:                        # correo real (src/autoland/tools/mensajeria.py, INT-01)
+  correo_obligatorio: true         # el contrato de reserva y de crédito pide el correo del cliente
+
 supervisor:                        # supervisor híbrido
   multi_intencion: true            # false = cada mensaje va a un solo especialista (comportamiento anterior)
 

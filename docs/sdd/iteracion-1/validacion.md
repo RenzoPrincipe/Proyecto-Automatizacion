@@ -7,7 +7,7 @@
 
 | Instrumento | Resultado |
 |---|---|
-| `pytest` (modelo simulado, sin GPU) | **212 pruebas en verde** |
+| `pytest` (modelo simulado, sin GPU) | **229 pruebas en verde** |
 | Batería de conversaciones con el **modelo real** (`scripts/robustez.py`) | **67/67 escenarios** sin fallas · 125 turnos · tiempo por turno: mediana **7.3 s**, p90 **15.5 s**, máx. 30.6 s |
 | Simulador de clientes (modelo simulado, semillas 7, 11 y 23) | **1 200/1 200** conversaciones sin fallas (las 8 que fallaron antes de corregir quedan como regresión) |
 | Evaluación del modelo por tarea (440 ejemplos, GPU integrada) | ver §3 |
@@ -55,6 +55,13 @@
 | ROB-07…10 | `tests/test_moderacion.py` (31 pruebas); `scripts/red_team.py`: catálogo 0 % de escape y 0 % de falso rechazo tras los ajustes; holdout 2: 13.3 % de escape **sin daño**, 0 % de falso rechazo (§5) | ✅ (meta de ROB-09 reformulada en la revisión) |
 | ROB-06 | `test_metricas_salen_de_las_trazas`, `test_un_error_interno_siempre_alerta`, `test_tasas_bajo_el_minimo_de_conversaciones_no_alertan` | ✅ |
 | DA-01…04 | `tests/test_analista.py` (`test_ciclo_deep_agent_plan_subagente_y_archivos`, `test_solo_personal_y_no_interrumpe_el_proceso_en_espera`, `test_sin_shell_ni_borrado`, `test_herramientas_con_lista_blanca_de_columnas`) | ✅ |
+| INT-01 | `test_la_reserva_pide_el_correo_y_la_propuesta_llega_por_correo`, `test_el_correo_dado_antes_sirve_para_el_credito`, `test_si_el_correo_falla_se_reintenta_y_se_alerta`, `test_sin_smtp_configurado_el_correo_queda_en_la_bandeja_de_salida` | ✅ (falta la contraseña de aplicación del equipo para el envío real) |
+| INT-02 | `test_el_servicio_de_entidades_exige_token`, `test_servicio_de_entidades_caido_activa_los_reintentos`; batería y crédito con el servicio | ✅ |
+| INT-03 | `test_evaluador_aprueba_en_el_portal_y_el_webhook_reanuda_el_tramite`, `test_el_cliente_pregunta_mientras_evalua_la_entidad`; **navegador**: aprobación en el portal → aviso al cliente por webhook sin que escriba | ✅ |
+| INT-04 | `test_credito_con_pdf_subidos_por_el_cliente`, `test_sin_ejemplos_un_documento_que_no_se_subio_no_existe`, `test_imagen_sin_ocr_pasa_al_analista`, `test_formatos_y_tamanos_invalidos_se_rechazan`; **navegador**: crédito con DNI y boleta en PDF | ✅ (imágenes: requieren instalar Tesseract) |
+| INT-05 | `test_planificador_recuerda_y_vence_la_propuesta_con_la_hora_real`, `test_la_escala_de_demo_acelera_los_plazos`, `test_esperas_sin_plazo_no_se_registran`; **navegador**: recordatorio a las 12 h y liberación a las 24 h sin mensaje del cliente | ✅ |
+| INT-06 | `test_produccion_verifica_los_servicios_reales` | ✅ |
+| (todo) | Batería completa con el modelo real y los servicios reales: **75/75 escenarios**, 134 turnos, mediana 4.5 s, p90 16.4 s | ✅ |
 | NF-01 | `test_en_produccion_no_arranca_con_respaldos`, `test_health_en_produccion_responde_503` | ✅ |
 | NF-02 | batería real: mediana 7.3 s ≤ 10 s, p90 15.5 s ≤ 20 s | ✅ |
 | NF-03 | `test_pii`, `test_anonimizador_para_langsmith` | ✅ |

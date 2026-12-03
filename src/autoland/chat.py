@@ -22,9 +22,9 @@ from collections.abc import Iterator
 from langgraph.types import Command, StateSnapshot
 
 from autoland import governance as gov
-from autoland import moderacion, robustez
+from autoland import buzon, moderacion, planificador, robustez
 from autoland.knowledge.pii import enmascarar
-from autoland.agents.extraccion import modelo_valido, sede_valida
+from autoland.agents.extraccion import extraer_correo, modelo_valido, sede_valida
 from autoland.decision.politica import ROLES, puede
 from autoland.graphs.supervisor import ESPECIALISTAS, grafo
 from autoland.llm.esquemas import ConsultaReserva, SolicitudCredito
@@ -224,7 +224,9 @@ def _comando(tid: str, texto: str) -> Iterator[dict]:
         else:
             yield from _sis(revision_moderacion())
     elif cmd == "/docs":
-        yield from _sis("Documentos de ejemplo (menciónalos en tu mensaje para adjuntarlos): " + ", ".join(documentos.disponibles()))
+        docs = documentos.disponibles(tid)
+        yield from _sis("Documentos de esta conversación: " + ", ".join(docs) if docs else
+                        "Aún no subiste documentos: usa el clip 📎 junto a la caja de texto (PDF o imagen).")
     elif cmd == "/reiniciar":
         crm.reset()
         yield from _sis("CRM restaurado a la semilla (inventario, reservas y expedientes).")
@@ -311,6 +313,8 @@ def _con_red(tid: str, texto: str) -> Iterator[dict]:
     """Envuelve el turno: entrada saneada, sin respuestas vacías y con detector de bucles."""
     s = _sesion(tid)
     texto, recortado = robustez.sanear(texto)
+    if s["rol"] == "cliente" and (correo := extraer_correo(texto)):  # INT-01: el correo vale para toda la conversación
+        crm.guardar_correo(tid, correo)
     if recortado:
         yield from _sis(f"Tu mensaje era muy largo; tomé los primeros {robustez.MAX_CARACTERES} caracteres.")
     emitidos: list[dict] = []
@@ -354,7 +358,38 @@ def responder_stream(tid: str, texto: str) -> Iterator[dict]:
                 for msg in _sis(f"⚠️ Ocurrió un error interno ({type(e).__name__}). Se registró en las trazas; "
                                 "un asesor revisará tu caso. Puedes escribir «empezar de nuevo» o «hablar con un asesor»."):
                     yield {**msg, "evento": "mensaje"}
+        if not texto.startswith("/avanzar"):  # /avanzar (pruebas) mueve el reloj a mano: no se mezcla con el real
+            _registrar_plazo(tid)
         yield {**_info(tid), "evento": "fin"}
+
+
+def reanudar(tid: str, origen: str, horas: float = 0) -> list[dict]:
+    """Reanuda la espera de un hilo SIN mensaje del cliente: llegó la respuesta de la entidad (webhook) o venció un
+    plazo (planificador). Los mensajes van al buzón, que la interfaz recoge por sondeo. [] si no había espera."""
+    lock = _locks.setdefault(tid, threading.Lock())
+    with lock:
+        if _pendiente(tid) is None:
+            return []
+        try:
+            msgs = list(_eventos(tid, Command(resume={"texto": "", "rol": "sistema", "horas": horas})))
+        except Exception as e:  # nunca se pierde: queda trazado y el personal lo ve en las alertas
+            log.exception("Error al reanudar %s (%s)", tid, origen)
+            gov.trazar(tid, "chat", "reanudar", "Sistema", "error", {"error": repr(e), "origen": origen})
+            crm.alerta("equipo_tecnico", f"No se pudo reanudar la conversación {tid} ({origen})")
+            return []
+        gov.trazar(tid, "chat", "reanudar", "Sistema", "reanudacion", {"origen": origen, "horas": horas,
+                                                                       "mensajes": len(msgs)})
+        buzon.guardar(tid, msgs)
+        _registrar_plazo(tid)
+        return msgs
+
+
+def _registrar_plazo(tid: str) -> None:
+    """El planificador toma (o suelta) el plazo de la espera en que quedó el hilo."""
+    try:
+        planificador.registrar(tid)
+    except Exception:
+        log.exception("No se pudo registrar el plazo de %s", tid)
 
 
 def responder(tid: str, texto: str) -> dict:

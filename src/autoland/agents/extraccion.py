@@ -142,6 +142,15 @@ def reglas_consulta(texto: str) -> dict:
             "descuento_pct": desc, "canal": canal, "condicion": cond}
 
 
+CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def extraer_correo(texto: str) -> str | None:
+    """Correo del cliente (por reglas: no es parte del formato entrenado del modelo, así no se reentrena)."""
+    m = CORREO.search(texto or "")
+    return m.group(0).strip(".").lower() if m else None
+
+
 def extraer_consulta(texto: str) -> dict:
     r = reglas_consulta(texto)
     llm = _propuesta(prompts.EXTRAER_CONSULTA, texto, ConsultaReserva)
@@ -151,6 +160,7 @@ def extraer_consulta(texto: str) -> dict:
         "descuento_pct": r["descuento_pct"] if r["descuento_pct"] is not None else _num(llm.get("descuento_pct")),
         "canal": llm.get("canal") if llm.get("canal") in {"whatsapp", "llamada", "visita"} else r["canal"],
         "condicion": llm.get("condicion") if llm.get("condicion") in {"nuevo", "seminuevo"} else r["condicion"],
+        "correo": extraer_correo(texto),
     }
     return out
 
@@ -190,6 +200,7 @@ def extraer_solicitud(texto: str) -> dict:
         "cuota_inicial": r["cuota_inicial"] if r["cuota_inicial"] is not None else _num(llm.get("cuota_inicial")),
         "plazo_meses": int(plazo) if isinstance(plazo, (int, float)) and plazo else r["plazo_meses"],
         "documentos": list(dict.fromkeys(r["documentos"] + docs)),
+        "correo": extraer_correo(texto),
     }
 
 

@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS expedientes (id TEXT PRIMARY KEY, clave TEXT UNIQUE, 
     modelo TEXT, vin TEXT, monto_financiar REAL, plazo_meses INT, entidad TEXT, estado TEXT, datos TEXT,
     creado TEXT, actualizado TEXT);
 CREATE TABLE IF NOT EXISTS alertas (id INTEGER PRIMARY KEY AUTOINCREMENT, destino TEXT, texto TEXT, creado TEXT);
+CREATE TABLE IF NOT EXISTS contactos (thread_id TEXT PRIMARY KEY, correo TEXT, actualizado TEXT);
 """
 
 
@@ -106,6 +107,16 @@ def reset() -> None:
 
 def _rows(sql: str, args: tuple = ()) -> list[dict]:
     return [dict(r) for r in conn().execute(sql, args).fetchall()]
+
+
+# ---------------- Contacto del cliente (correo para la mensajería real) ----------------
+def guardar_correo(thread_id: str, correo: str) -> None:
+    conn().execute("INSERT OR REPLACE INTO contactos VALUES (?,?,?)", (thread_id, correo.strip().lower(), _now()))
+
+
+def correo_de(thread_id: str) -> str | None:
+    r = _rows("SELECT correo FROM contactos WHERE thread_id=?", (thread_id,))
+    return r[0]["correo"] if r else None
 
 
 # ---------------- Inventario ----------------
@@ -188,6 +199,11 @@ def actualizar_consulta(cid: str, **campos) -> None:
 # ---------------- Expedientes de crédito ----------------
 def buscar_expediente(clave: str) -> dict | None:
     r = _rows("SELECT * FROM expedientes WHERE clave=?", (clave,))
+    return r[0] if r else None
+
+
+def expediente_por_id(eid: str) -> dict | None:
+    r = _rows("SELECT * FROM expedientes WHERE id=?", (eid,))
     return r[0] if r else None
 
 

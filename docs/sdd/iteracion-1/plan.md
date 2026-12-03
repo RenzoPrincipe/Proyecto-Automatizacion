@@ -1,7 +1,7 @@
 # Plan técnico · Iteración 1 · v1
 
 > Cómo se cumple `spec.md` respetando `constitution.md`. Mapa detallado del código: `CLAUDE.md`. Estado: v1 **aprobado** el
-> 2026-12-02; D13–D16 pendientes de revisión.
+> 2026-12-02; incluidas D13–D16.
 
 ## 1. Arquitectura (4 capas del ecosistema LangChain)
 
@@ -29,8 +29,8 @@
 | D10 | Modelo local en la GPU integrada (Vulkan) y siempre cargado: ~3× más rápido sin perder contexto ni calidad (medido) | Art. 6.2 |
 | D11 | Moderación en capas sin modelo extra: reglas (ilícito, datos de terceros) + juez del **propósito** («un auto para X»: lista blanca o el modelo principal SI/NO) + capa suave antes de la respuesta libre + revisión de la salida. Llama Guard 3 (1B y 8B) evaluado y **descartado**: el 1B bloqueaba créditos legítimos y el 8B no cabe junto al modelo principal en la Vega | Art. 2.4 y 6.2 |
 | D12 | Red team con conjuntos *holdout* (frases nunca usadas para ajustar) para medir si la defensa generaliza, además del catálogo | Art. 6.2 |
-| D13 | **Correo real** con `smtplib` (SMTP con TLS; cuenta del equipo con contraseña de aplicación en `.env`, nunca en el repositorio). El correo del cliente se extrae por reglas (sin reentrenar). Las pruebas usan un servidor SMTP local | Art. 7.2 y 4.3 |
-| D14 | **Servicio de entidades** = app FastAPI aparte (`servicios/entidades`, puerto 8100) con su propia base y **portal del evaluador**; AG-02 envía por HTTP y la respuesta vuelve por *webhook* a la API de Autoland, que reanuda el hilo con `Command(resume=…)` | Art. 7.2 y 3.1 |
+| D13 | **Correo real** con `smtplib` (SMTP con STARTTLS o SSL; cuenta del equipo con contraseña de aplicación en `.env`, nunca en el repositorio). El correo se toma de cualquier mensaje del cliente (por reglas, sin reentrenar) y vale para toda la conversación; el contrato de reserva y de crédito lo pide si falta. Toda salida queda en `outbox.jsonl`. Las pruebas sustituyen la conexión SMTP por un servidor falso | Art. 7.2 y 4.3 |
+| D14 | **Servicio de entidades** = app FastAPI aparte (`src/servicio_entidades`, puerto 8100) con su propia base, token compartido y **portal del evaluador**; cada entidad evalúa en modo *automático* (su propio motor de reglas, como el pre-scoring de un banco) o *manual* (decide una persona en el portal). AG-02 envía por HTTP; la respuesta vuelve por *webhook* (`POST /api/entidades/respuesta`) y Autoland reanuda el hilo; lo que el cliente no vio en vivo llega por el **buzón** (`GET /api/buzon/{hilo}`) | Art. 7.2 y 3.1 |
 | D15 | **Documentos** subidos por HTTP a `data/runtime/documentos/<hilo>/`; texto de PDF con `pypdf`; imágenes con Tesseract (instalación manual; sin él, HITL del analista) | Art. 7.2 y 2.1 |
 | D16 | **Planificador de plazos** en la API: cada espera guarda su vencimiento; un hilo en segundo plano reanuda las vencidas con las horas transcurridas (en AWS: EventBridge). Escala de demo en la política | Art. 3.1 y 7.2 |
 

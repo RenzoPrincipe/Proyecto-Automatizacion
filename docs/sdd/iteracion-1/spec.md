@@ -1,6 +1,6 @@
 # Especificación · Iteración 1 · v1
 
-> Versión 1.1 (v1 aprobada por el equipo el 2026-12-02; la §7 es la ampliación pendiente de revisión).
+> Versión 1.1 (aprobada por el equipo el 2026-12-02, incluida la ampliación §7).
 > Fuente: los BPMN TO-BE (`docs/*.bpmn`), `docs/sdd/organizacion.md` y `configs/policy.yaml`. Describe **qué** debe
 > hacer el sistema; el **cómo** está en `plan.md`. Cada criterio de aceptación (CA) tiene un identificador y se valida en
 > `validacion.md`.
@@ -98,7 +98,7 @@ manual · cancelado por el cliente.
 
 ## 7. Servicios reales (art. 7.2 de la constitución, vigente desde esta iteración)
 
-*Ampliación v1.1, derivada de la decisión del equipo del 2026-12-02 — pendiente de revisión.* Ningún proceso usa una
+*Ampliación v1.1, derivada de la decisión del equipo del 2026-12-02 — aprobada el mismo día.* Ningún proceso usa una
 simulación dentro del código; las simulaciones de fallas (`*_FALLA`) y `/avanzar` quedan solo para las pruebas.
 
 | CA | Criterio de aceptación |

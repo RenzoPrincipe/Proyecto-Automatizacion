@@ -118,10 +118,19 @@ Los prompts de `llm/prompts.py` son los mismos en entrenamiento e inferencia.
 
 ## 5. Ejecutar el chat
 
+Son dos programas (art. 7.2: nada simulado). En dos terminales:
+
 ```powershell
-uvicorn autoland.api.main:app --port 8000      # o F5 → "Autoland · Chat (API + interfaz)"
+uvicorn servicio_entidades.app:app --app-dir src --port 8100   # entidades financieras + portal del evaluador
 ```
-Abre http://localhost:8000. Sin GPU o sin modelo aún: F5 → **"Autoland · Chat sin GPU (mock)"** (agentes con reglas y plantillas).
+```powershell
+uvicorn autoland.api.main:app --app-dir src --port 8000         # o F5 → "Autoland · Chat (API + interfaz)"
+```
+Abre http://localhost:8000 (chat del cliente; el clip 📎 sube el DNI y la boleta en PDF) y
+http://localhost:8100/portal (evaluador de la entidad: aprueba, rechaza o pide un documento; el aviso llega solo al
+chat). Configura en `.env` el correo SMTP (contraseña de aplicación) y, para la demo, `PLAZOS_ESCALA=60` (una hora del
+negocio pasa en un minuto). Documentos de prueba de personas ficticias: `python scripts/documentos_demo.py`.
+Sin GPU o sin modelo aún: F5 → **"Autoland · Chat sin GPU (mock)"** (agentes con reglas y plantillas).
 
 ## 6. Guion de demostración (todo en la caja de texto)
 
